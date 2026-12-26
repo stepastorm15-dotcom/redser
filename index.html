@@ -50,7 +50,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
   <div class="adv-mission"><span class="mi">🧠</span><b>Мастер тем</b><small id="advMission2">Набери 15 верных ответов</small><div class="adv-track"><i id="advTrack2" style="width:0%"></i></div></div>
   <div class="adv-mission"><span class="mi">🚀</span><b>Большой забег</b><small id="advMission3">Заверши 3 тренировки</small><div class="adv-track"><i id="advTrack3" style="width:0%"></i></div></div>
  </div>
- <div class="adv-footer"><span id="advTip">Каждый верный ответ приносит опыт. Идеальная тренировка даёт бонус!</span><button type="button" id="advGo">К приключению →</button></div>
+ <div class="adv-footer"><span id="advTip">Каждый верный ответ приносит опыт. Идеальная тренировка даёт бонус!</span><button type="button" id="advGo">Начать приключение →</button></div>
 </section>
 <section>
 <h2>1. Выбери предмет</h2><div class="subjects" id="subjects"></div>
@@ -467,8 +467,9 @@ function advSave(){try{localStorage.setItem(ADV_KEY,JSON.stringify(adv))}catch(e
 function advLevel(){return Math.floor(Math.max(0,adv.xp)/100)+1}
 function advRender(){const level=advLevel(),within=adv.xp%100,rank=level>=20?'Легенда RED SER':level>=10?'Гений знаний':level>=5?'Исследователь':level>=3?'Ученик-мастер':'Новичок';const el=id=>document.getElementById(id);if(!el('advLevel'))return;el('advLevel').textContent=level;el('advRank').textContent=rank;el('advXpText').textContent=within+' / 100 XP';el('advXpBar').style.width=within+'%';const vals=[Math.min(data.daily||0,5),Math.min(data.correct||0,15),Math.min(adv.sessions,3)];const labels=['Ещё '+Math.max(0,5-vals[0])+' верных сегодня','Ещё '+Math.max(0,15-vals[1])+' верных ответов','Ещё '+Math.max(0,3-vals[2])+' тренировки'];for(let i=1;i<=3;i++){el('advTrack'+i).style.width=(vals[i-1]/[5,15,3][i-1]*100)+'%';el('advMission'+i).textContent=vals[i-1]>=[5,15,3][i-1]?'Выполнено! Отличная работа 🎉':labels[i-1]}const nodes=[...el('advPath').children];nodes.forEach((n,i)=>{n.className='adv-node'+(level>i+1?' done':level===i+1?' current':'')});el('advTip').textContent=adv.perfect?'Идеальных тренировок: '+adv.perfect+' · Продолжай исследование!':'За каждый верный ответ +10 XP. За 100% правильных ответов — бонусные редкоины.'}
 function advCorrect(){adv.xp+=10;advSave()}
-function advGo(){document.getElementById('setup').scrollIntoView({behavior:'smooth'});toast('Выбери предмет и отправляйся в тренировку!')}
-document.getElementById('advGo')?.addEventListener('click',advGo);
+function advGo(){document.getElementById('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>{if(typeof start==='function')start();else toast('Не удалось запустить тренировку. Обнови страницу.')},250)}
+document.getElementById('advGo')?.addEventListener('click',function(e){e.preventDefault();advGo()});
+window.startRedserAdventure=advGo;
 
 advRender();
 connectOnline();
