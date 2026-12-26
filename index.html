@@ -469,7 +469,9 @@ function advRender(){const level=advLevel(),within=adv.xp%100,rank=level>=20?'Л
 function advCorrect(){adv.xp+=10;advSave()}
 function advGo(){document.getElementById('setup').scrollIntoView({behavior:'smooth'});toast('Выбери предмет и отправляйся в тренировку!')}
 document.getElementById('advGo')?.addEventListener('click',advGo);
-\nadvRender();\nconnectOnline();
+
+advRender();
+connectOnline();
 
 
 </script></body></html>
