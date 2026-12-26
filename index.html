@@ -192,6 +192,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 #redserHub .hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 #redserHub .hub-card{background:var(--soft,#fff7f7);border:1px solid var(--line,#eee);border-radius:16px;padding:14px;min-width:0}
 #redserHub .hub-card h3{margin:0 0 12px;font-size:16px}
+#redserHub .hub-card:first-child{display:flex;align-items:center;gap:14px}
 #redserHub .hub-profile-fields{display:grid;gap:7px;flex:1}
 #redserHub .hub-profile-fields input,#redserHub .hub-profile-fields select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white}
 #redserHub .hub-profile{display:flex;align-items:center;gap:14px}
@@ -587,7 +588,7 @@ function hubClaimTask(id){hubInit();const t=hubTasks.find(x=>x.id===id),a=data.a
 $('hubSaveProfile').onclick=()=>{hubInit();data.activity.profile={name:$('hubName').value.trim().slice(0,18)||'Новичок',avatar:$('hubAvatar').value};save();hubRender();toast('Профиль сохранён!');};
 $('hubAvatar').onchange=()=>$('hubAvatarPreview').textContent=$('hubAvatar').value;
 $('hubWeekClaim').onclick=()=>{hubInit();const a=data.activity;if(a.weeklyCorrect<25||a.weekClaimedKey===a.weekKey)return;a.weekClaimedKey=a.weekKey;data.coins+=75;save();hubRender();toast('Сундук недели открыт! +75 редкоинов 🎁');};
-$('hubRandom').onclick=()=>{const available=subjects.filter(s=>data.unlocked.includes(s.id));if(!available.length)return;current=available[Math.floor(Math.random()*available.length)];topic=current.topics[Math.floor(Math.random()*current.topics.length)];$('count').value='10';$('difficulty').value='normal';renderSubjects();renderTopics();$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
+$('hubRandom').onclick=()=>{const choices=[];const previous=current,previousTopic=topic;subjects.filter(s=>data.unlocked.includes(s.id)).forEach(s=>s.topics.forEach(t=>{current=s;topic=t;try{if(getBank().length)choices.push({subject:s,topic:t});}catch(e){}}));if(!choices.length){current=previous;topic=previousTopic;toast('Пока нет доступных вопросов для случайной тренировки.');return;}const pick=choices[Math.floor(Math.random()*choices.length)];current=pick.subject;topic=pick.topic;$('count').value='10';$('difficulty').value='normal';renderSubjects();renderTopics();$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
 $('hubBoss').onclick=()=>{$('count').value='15';$('difficulty').value='hard';$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
 $('hubTop').onclick=()=>$('subjects').scrollIntoView({behavior:'smooth'});
 hubInit();hubRender();
