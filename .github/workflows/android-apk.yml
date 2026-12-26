@@ -39,6 +39,37 @@ jobs:
           cp index.html curriculum.js curriculum-questions.js grade1-questions.js www/
       - name: Add Android platform
         run: npx cap add android
+      - name: Apply RED SER launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#C47A35" android:pathData="M0,79 L108,79 L108,108 L0,108 Z"/>
+              <path android:fillColor="#D58B43" android:pathData="M0,73 L18,73 L18,108 L0,108 Z M90,73 L108,73 L108,108 L90,108 Z"/>
+              <path android:fillColor="#E7A24E" android:pathData="M0,77 L108,77 L108,82 L0,82 Z"/>
+              <path android:fillColor="#F2382E" android:pathData="M26,48 C26,34 34,25 46,25 C58,25 65,34 65,45 C65,49 64,53 62,57 C72,63 74,75 68,82 C61,91 42,91 31,83 C23,77 20,65 24,55 Z"/>
+              <path android:fillColor="#C91F20" android:pathData="M55,51 C64,49 73,59 78,72 C81,79 76,83 68,79 C59,75 52,65 51,57 Z"/>
+              <path android:fillColor="#E89B22" android:pathData="M26,43 L12,48 L27,52 Z"/>
+              <path android:fillColor="#351C1B" android:pathData="M38,40 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M39,38 m-1.1,0 a1.1,1.1 0,1 0,2.2 0 a1.1,1.1 0,1 0,-2.2 0"/>
+              <path android:fillColor="#512B24" android:pathData="M37,85 L34,94 L30,96 L29,94 L33,91 L35,84 Z M50,86 L49,94 L45,97 L44,95 L47,92 L48,85 Z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/white"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/white"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
