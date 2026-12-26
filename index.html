@@ -41,7 +41,18 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <section>
 <h2>1. Выбери предмет</h2><div class="subjects" id="subjects"></div>
 </section>
-<section class="panel" id="setup">
+<section class="panel" id="curriculumPanel">
+<h2 style="margin-top:0">📖 Полная школьная программа · 1–11 классы</h2>
+<p class="muted">Каталог основных разделов по российской школьной программе. Выбери класс и предмет, чтобы открыть темы. Состав и номера параграфов могут отличаться в зависимости от учебника.</p>
+<div class="row">
+<div class="field"><label for="currGrade">Класс</label><select id="currGrade"><option value="1" >1 класс</option><option value="2" >2 класс</option><option value="3" >3 класс</option><option value="4" >4 класс</option><option value="5" selected>5 класс</option><option value="6" >6 класс</option><option value="7" >7 класс</option><option value="8" >8 класс</option><option value="9" >9 класс</option><option value="10" >10 класс</option><option value="11" >11 класс</option></select></div>
+<div class="field"><label for="currSubject">Предмет</label><select id="currSubject"></select></div>
+</div>
+<div id="curriculumTopics" class="topics" style="margin-top:14px"></div>
+<div id="curriculumDetail" class="feature" style="margin-top:12px;display:none"></div>
+<p class="muted" style="margin-bottom:0">Это первый слой каталога. Точные параграфы и задания будут добавляться по выбранным учебникам; пока каталог не выдаёт непроверенные вопросы за готовые.</p>
+</section>
+\n<section class="panel" id="setup">
 <h2 style="margin-top:0">2. Настрой задания</h2>
 <div class="row">
 <div class="field"><label for="grade">Класс</label><select id="grade"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></div>
