@@ -152,6 +152,69 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <div class="shopitem"><div><b>⚗️ Открыть физику</b><p>Новые задания по физике.</p></div><button class="tiny" id="phyBuy">150 🪙</button></div>
 <div class="shopitem"><div><b>🌍 Открыть географию</b><p>Материки, океаны и страны.</p></div><button class="tiny" id="geoBuy">130 🪙</button></div>
 </section>
+<section class="panel" id="redserHub">
+<h2 style="margin-top:0">🚀 Центр активности RED SER</h2>
+<p class="muted">Твой профиль, ежедневные контракты, сундук недели и коллекция наград.</p>
+<div class="hub-grid">
+ <div class="hub-card">
+  <div class="hub-avatar" id="hubAvatarPreview">🐦</div>
+  <div class="hub-profile-fields">
+   <label for="hubName">Имя игрока</label><input id="hubName" maxlength="18" placeholder="Например, Суперученик">
+   <label for="hubAvatar">Аватар</label><select id="hubAvatar"><option>🐦</option><option>🦊</option><option>🐼</option><option>🐸</option><option>🦉</option><option>🐲</option><option>🦄</option><option>🐙</option></select>
+   <button class="secondary tiny" id="hubSaveProfile">Сохранить профиль</button>
+  </div>
+ </div>
+ <div class="hub-card">
+  <h3>📜 Контракты дня</h3>
+  <div id="hubDailyTasks"></div>
+  <small class="muted">Задания обновляются каждый день. Награду за каждое выполненное задание можно забрать один раз.</small>
+ </div>
+ <div class="hub-card">
+  <h3>🎁 Сундук недели</h3>
+  <div class="hub-big-progress"><b id="hubWeekCount">0 / 25</b><span>верных ответов за неделю</span></div>
+  <div class="hub-progress"><i id="hubWeekBar"></i></div>
+  <button id="hubWeekClaim" class="secondary tiny">Открыть сундук (+75 🪙)</button>
+  <small class="muted" id="hubWeekHint">Собирай верные ответы в течение недели.</small>
+ </div>
+ <div class="hub-card">
+  <h3>🏆 Коллекция карточек</h3>
+  <div class="hub-collection" id="hubCollection"></div>
+  <small class="muted">Карточки открываются за общий учебный прогресс.</small>
+ </div>
+</div>
+<div class="hub-actions">
+ <button id="hubRandom">🎲 Случайная тренировка</button>
+ <button id="hubBoss" class="secondary">👑 Босс-раунд · 15 вопросов</button>
+ <button id="hubTop" class="secondary">⬆ К выбору предмета</button>
+</div>
+</section>
+<style>
+#redserHub .hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+#redserHub .hub-card{background:var(--soft,#fff7f7);border:1px solid var(--line,#eee);border-radius:16px;padding:14px;min-width:0}
+#redserHub .hub-card h3{margin:0 0 12px;font-size:16px}
+#redserHub .hub-profile-fields{display:grid;gap:7px;flex:1}
+#redserHub .hub-profile-fields input,#redserHub .hub-profile-fields select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white}
+#redserHub .hub-profile{display:flex;align-items:center;gap:14px}
+#redserHub .hub-avatar{font-size:48px;min-width:62px;text-align:center}
+#redserHub .hub-task{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+#redserHub .hub-task:last-child{border:0}
+#redserHub .hub-task b{display:block;font-size:13px}
+#redserHub .hub-task small{color:var(--muted)}
+#redserHub .hub-task button{white-space:nowrap}
+#redserHub .hub-big-progress{display:flex;align-items:baseline;gap:8px;margin:12px 0}
+#redserHub .hub-big-progress b{font-size:24px}
+#redserHub .hub-big-progress span{font-size:12px;color:var(--muted)}
+#redserHub .hub-progress{height:10px;background:#e8e4e9;border-radius:20px;overflow:hidden;margin:10px 0}
+#redserHub .hub-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c5ce7,#32b8a0);border-radius:20px}
+#redserHub .hub-collection{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#redserHub .hub-card-item{border:1px solid var(--line);border-radius:12px;text-align:center;padding:8px 3px;background:white;min-width:0}
+#redserHub .hub-card-item span{display:block;font-size:24px}
+#redserHub .hub-card-item small{font-size:10px;color:var(--muted)}
+#redserHub .hub-card-item.locked{filter:grayscale(1);opacity:.45}
+#redserHub .hub-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+#redserHub .hub-profile-card{display:flex;align-items:center;gap:14px}
+@media(max-width:540px){#redserHub .hub-collection{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
 <footer>Redser · Учебный тренажёр с миссиями, значками и повторением ошибок. Прогресс сохраняется на устройстве и синхронизируется с Firebase для этого анонимного профиля. Для установки открой сайт по HTTPS и выбери «Установить приложение» в меню браузера.</footer>
 </main><div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -321,10 +384,10 @@ function showQuestion(){if(index>=questions.length){finish();return}let q=questi
  }else{q.a.forEach((a,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>check(i,b);$('answers').append(b)})}
  if(data.hint){$('quizNotice').textContent='Подсказка: подумай о теме «'+q.t+'». (Подсказка использована)';data.hint=false;save()}}
 function normalizeAnswer(v){return String(v).toLocaleLowerCase('ru-RU').replace(/\s+/g,'').replace(',', '.').replace(/^x=/,'').replace(/−/g,'-')}
-function awardCorrect(button){let completedKey=qkey(questions[index]);if(!data.seen.includes(completedKey))data.seen.push(completedKey);advCorrect();let mode=$('difficulty').value;let reward=mode==='easy'?3:mode==='hard'?12:5;data.coins+=reward;data.correct++;data.done++;data.daily=Math.min(5,data.daily+1);sessionCorrect++;if(data.done>=1&&!data.badges.includes('Первый шаг'))data.badges.push('Первый шаг');if(data.correct>=10&&!data.badges.includes('Десятка'))data.badges.push('Десятка');if(data.correct>=50&&!data.badges.includes('Знаток'))data.badges.push('Знаток');sessionEarned+=reward;save();if(button)button.classList.add('correct');$('quizNotice').textContent='Верно! +'+reward+' редкоинов';$('earned').textContent='+'+reward+' 🪙';[...$('answers').querySelectorAll('button,input')].forEach(b=>b.disabled=true);$('bar').style.width=((index+1)/questions.length*100)+'%';setTimeout(()=>{index++;showQuestion()},650)}
+function awardCorrect(button){let completedKey=qkey(questions[index]);if(!data.seen.includes(completedKey))data.seen.push(completedKey);advCorrect();let mode=$('difficulty').value;let reward=mode==='easy'?3:mode==='hard'?12:5;data.coins+=reward;data.correct++;data.done++;data.daily=Math.min(5,data.daily+1);hubRecordCorrect();sessionCorrect++;if(data.done>=1&&!data.badges.includes('Первый шаг'))data.badges.push('Первый шаг');if(data.correct>=10&&!data.badges.includes('Десятка'))data.badges.push('Десятка');if(data.correct>=50&&!data.badges.includes('Знаток'))data.badges.push('Знаток');sessionEarned+=reward;save();if(button)button.classList.add('correct');$('quizNotice').textContent='Верно! +'+reward+' редкоинов';$('earned').textContent='+'+reward+' 🪙';[...$('answers').querySelectorAll('button,input')].forEach(b=>b.disabled=true);$('bar').style.width=((index+1)/questions.length*100)+'%';setTimeout(()=>{index++;showQuestion()},650)}
 function checkMath(value){let q=questions[index],expected=q.a[q.c];if(normalizeAnswer(value)!==normalizeAnswer(expected)){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз. За неправильный ответ редкоины не снимаются и не начисляются.';return;}awardCorrect(null)}
 function check(choice,button){let q=questions[index];if(choice!==q.c){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз — редкоины начисляются только за верный ответ.';return;}awardCorrect(button)}
-function finish(){adv.sessions++;if(sessionCorrect===questions.length&&questions.length){adv.perfect++;data.coins+=20;adv.xp+=30;toast('Идеальная тренировка! +20 редкоинов и +30 XP 🌟')}advSave();save();$('question').textContent='Задания завершены!';$('answers').innerHTML='';$('qNumber').textContent='Готово';$('bar').style.width='100%';$('quizNotice').textContent='Верных ответов: '+sessionCorrect+' из '+questions.length+'. Заработано: '+sessionEarned+' редкоинов.';$('earned').textContent='';$('share').style.display='inline-block';}
+function finish(){hubRecordSession();adv.sessions++;if(sessionCorrect===questions.length&&questions.length){adv.perfect++;data.coins+=20;adv.xp+=30;toast('Идеальная тренировка! +20 редкоинов и +30 XP 🌟')}advSave();save();$('question').textContent='Задания завершены!';$('answers').innerHTML='';$('qNumber').textContent='Готово';$('bar').style.width='100%';$('quizNotice').textContent='Верных ответов: '+sessionCorrect+' из '+questions.length+'. Заработано: '+sessionEarned+' редкоинов.';$('earned').textContent='';$('share').style.display='inline-block';}
 async function shareResult(){const text='🐦 Мой результат в Redser!\\nПредмет: '+current.name+'\\nКласс: '+$('grade').value+'\\nВерных ответов: '+sessionCorrect+' из '+questions.length+'\\nЗаработано редкоинов: '+sessionEarned+'\\nВсего редкоинов: '+data.coins+'\\nПопробуй и ты!';try{if(window.RedserNative&&window.RedserNative.share){window.RedserNative.share(text);}else if(navigator.share){await navigator.share({title:'Мой результат Redser',text});}else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast('Результат скопирован — отправь его другу!')}else{window.prompt('Скопируй результат:',text)}}catch(e){if(e.name!=='AbortError')toast('Не удалось открыть меню отправки.')}}
 function repeatWrong(){if(!data.wrong.length){toast('Ошибок для повторения пока нет!');return}let w=data.wrong[0];let subj=subjects.find(s=>s.id===w.subject);current=subj;topic=w.topic;questions=data.wrong.map(x=>({t:x.topic,q:x.q,a:x.a,c:x.c}));index=0;sessionEarned=0;sessionCorrect=0;data.wrong=[];save();renderSubjects();renderTopics();$('quiz').style.display='block';$('quiz').scrollIntoView({behavior:'smooth'});showQuestion()}function claimDaily(){if(data.daily<5){toast('Сначала ответь правильно на 5 вопросов.');return}if(data.dailyClaimed){toast('Награда дня уже получена.');return}data.coins+=30;data.dailyClaimed=true;save();toast('Миссия выполнена! +30 редкоинов 🎉')}function buy(id,cost){if(data.unlocked.includes(id)){toast('Этот предмет уже открыт.');return}if(data.coins<cost){toast('Пока не хватает редкоинов.');return}data.coins-=cost;data.unlocked.push(id);save();renderSubjects();toast('Предмет открыт!')}
 let duel={active:false,players:['Игрок 1','Игрок 2'],scores:[0,0],round:0,turn:0,bank:[],current:null,answers:[],count:10};
@@ -495,6 +558,39 @@ function advCorrect(){adv.xp+=10;advSave()}
 function advGo(){document.getElementById('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>{if(typeof start==='function')start();else toast('Не удалось запустить тренировку. Обнови страницу.')},250)}
 document.getElementById('advGo')?.addEventListener('click',function(e){e.preventDefault();advGo()});
 window.startRedserAdventure=advGo;
+
+// RED SER HUB: профиль, ежедневные контракты, сундук недели и коллекция.
+function hubToday(){return new Date().toISOString().slice(0,10)}
+function hubWeekKey(){const d=new Date(),u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));const y=u.getUTCFullYear(),s=new Date(Date.UTC(y,0,1)),w=Math.ceil((((u-s)/86400000)+1)/7);return y+'-W'+String(w).padStart(2,'0')}
+function hubInit(){
+ const a=data.activity&&typeof data.activity==='object'?data.activity:{};
+ data.activity={dailyKey:a.dailyKey||hubToday(),dailyCorrect:Number(a.dailyCorrect)||0,dailySessions:Number(a.dailySessions)||0,dailyClaims:Array.isArray(a.dailyClaims)?a.dailyClaims:[],weekKey:a.weekKey||hubWeekKey(),weeklyCorrect:Number(a.weeklyCorrect)||0,weekClaimedKey:a.weekClaimedKey||'',profile:{name:a.profile?.name||'Новичок',avatar:a.profile?.avatar||'🐦'}};
+ if(data.activity.dailyKey!==hubToday()){data.activity.dailyKey=hubToday();data.activity.dailyCorrect=0;data.activity.dailySessions=0;data.activity.dailyClaims=[];}
+ if(data.activity.weekKey!==hubWeekKey()){data.activity.weekKey=hubWeekKey();data.activity.weeklyCorrect=0;data.activity.weekClaimedKey='';}
+}
+function hubRecordCorrect(){hubInit();data.activity.dailyCorrect++;data.activity.weeklyCorrect++;hubRender();}
+function hubRecordSession(){hubInit();data.activity.dailySessions++;hubRender();}
+const hubTasks=[{id:'five',title:'Пять точных ответов',desc:'Ответь правильно на 5 вопросов сегодня.',goal:5,reward:15,value:a=>a.dailyCorrect},{id:'session',title:'Не пропускай тренировку',desc:'Заверши одну тренировку.',goal:1,reward:20,value:a=>a.dailySessions},{id:'ten',title:'Серьёзный рывок',desc:'Ответь правильно на 10 вопросов сегодня.',goal:10,reward:30,value:a=>a.dailyCorrect}];
+const hubCards=[{n:1,icon:'🌱',name:'Первый шаг',need:1},{n:10,icon:'📘',name:'Ученик',need:10},{n:25,icon:'🧩',name:'Смекалка',need:25},{n:50,icon:'🦉',name:'Наблюдатель',need:50},{n:100,icon:'⚡',name:'Молния',need:100},{n:250,icon:'🧭',name:'Исследователь',need:250},{n:500,icon:'🏆',name:'Чемпион',need:500},{n:1000,icon:'👑',name:'Легенда',need:1000}];
+function hubRender(){
+ if(!$('hubDailyTasks'))return;hubInit();const a=data.activity;
+ $('hubName').value=a.profile.name;$('hubAvatar').value=a.profile.avatar;$('hubAvatarPreview').textContent=a.profile.avatar;
+ $('hubDailyTasks').innerHTML=hubTasks.map(t=>{const done=t.value(a)>=t.goal,claimed=a.dailyClaims.includes(t.id);return '<div class="hub-task"><div><b>'+t.title+'</b><small>'+t.desc+' · '+Math.min(t.goal,t.value(a))+'/'+t.goal+'</small></div><button class="tiny '+(claimed?'secondary':'')+'" data-hub-claim="'+t.id+'" '+(!done||claimed?'disabled':'')+'>'+(claimed?'Получено':done?'Забрать +'+t.reward+' 🪙':'В процессе')+'</button></div>'}).join('');
+ $('hubDailyTasks').querySelectorAll('[data-hub-claim]').forEach(b=>b.addEventListener('click',()=>hubClaimTask(b.dataset.hubClaim)));
+ $('hubWeekCount').textContent=Math.min(25,a.weeklyCorrect)+' / 25';$('hubWeekBar').style.width=Math.min(100,a.weeklyCorrect/25*100)+'%';
+ const weekReady=a.weeklyCorrect>=25&&a.weekClaimedKey!==a.weekKey;
+ $('hubWeekClaim').disabled=!weekReady;$('hubWeekClaim').textContent=a.weekClaimedKey===a.weekKey?'Сундук уже открыт':weekReady?'Открыть сундук (+75 🪙)':'Нужно ещё '+Math.max(0,25-a.weeklyCorrect)+' ответов';
+ $('hubWeekHint').textContent=a.weekClaimedKey===a.weekKey?'Новая награда появится на следующей неделе.':'За 25 правильных ответов — 75 редкоинов.';
+ $('hubCollection').innerHTML=hubCards.map(c=>{const unlocked=data.correct>=c.need;return '<div class="hub-card-item '+(unlocked?'':'locked')+'"><span>'+(unlocked?c.icon:'🔒')+'</span><b>'+c.need+'</b><small>'+(unlocked?c.name:'Ещё '+(c.need-data.correct))+'</small></div>'}).join('');
+}
+function hubClaimTask(id){hubInit();const t=hubTasks.find(x=>x.id===id),a=data.activity;if(!t||a.dailyClaims.includes(id)||t.value(a)<t.goal)return;a.dailyClaims.push(id);data.coins+=t.reward;save();hubRender();toast('Контракт выполнен! +'+t.reward+' редкоинов 🎉');}
+$('hubSaveProfile').onclick=()=>{hubInit();data.activity.profile={name:$('hubName').value.trim().slice(0,18)||'Новичок',avatar:$('hubAvatar').value};save();hubRender();toast('Профиль сохранён!');};
+$('hubAvatar').onchange=()=>$('hubAvatarPreview').textContent=$('hubAvatar').value;
+$('hubWeekClaim').onclick=()=>{hubInit();const a=data.activity;if(a.weeklyCorrect<25||a.weekClaimedKey===a.weekKey)return;a.weekClaimedKey=a.weekKey;data.coins+=75;save();hubRender();toast('Сундук недели открыт! +75 редкоинов 🎁');};
+$('hubRandom').onclick=()=>{const available=subjects.filter(s=>data.unlocked.includes(s.id));if(!available.length)return;current=available[Math.floor(Math.random()*available.length)];topic=current.topics[Math.floor(Math.random()*current.topics.length)];$('count').value='10';$('difficulty').value='normal';renderSubjects();renderTopics();$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
+$('hubBoss').onclick=()=>{$('count').value='15';$('difficulty').value='hard';$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
+$('hubTop').onclick=()=>$('subjects').scrollIntoView({behavior:'smooth'});
+hubInit();hubRender();
 
 advRender();
 connectOnline();
