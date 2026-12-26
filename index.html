@@ -1,1 +1,406 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c91f2d"><meta name="description" content="Тренируйся по школьным предметам, зарабатывай редкоины и делись результатами."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>Redser — повторять школьные вопросы</title>
+<style>
+:root{--red:#c91f2d;--red2:#ef3947;--ink:#25242a;--muted:#77747c;--paper:#fff;--bg:#f6f5f6;--line:#e9e6e9;--gold:#f2b632}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.top{max-width:980px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:23px;color:var(--red);letter-spacing:-.7px}.bird{width:45px;height:40px}
+.spacer{flex:1}.coins{background:#fff5d9;color:#805600;padding:8px 12px;border-radius:20px;font-weight:800;white-space:nowrap}
+main{max-width:980px;margin:22px auto;padding:0 16px 40px}.welcome{background:linear-gradient(115deg,#c91f2d,#ed4350);color:white;border-radius:22px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 22px #c91f2d20}
+.welcome h1{font-size:clamp(23px,4vw,32px);margin:0 0 5px}.welcome p{margin:0;opacity:.94}.welcome .mascot{font-size:55px;filter:drop-shadow(0 3px 1px #8b101b)}
+h2{font-size:21px;margin:24px 0 12px}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.subject{border:1px solid var(--line);background:#fff;border-radius:16px;padding:15px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:750;color:var(--ink);min-height:68px;transition:.15s}
+.subject:hover,.subject.active{border-color:var(--red);box-shadow:0 0 0 2px #c91f2d14}.subject .emoji{font-size:25px}.subject.locked{opacity:.62}.lock{margin-left:auto;color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:145px}label{font-size:13px;font-weight:750;color:#5d5961}
+select,input{font:inherit;border:1px solid #ded9df;border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink);width:100%;outline:none}
+select:focus,input:focus{border-color:var(--red);box-shadow:0 0 0 3px #c91f2d15}
+button{border:0;border-radius:12px;background:var(--red);color:white;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}button:hover{background:#ad1825}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#f4eef0;color:#6b2930}.secondary:hover{background:#eadfe2}.tiny{padding:8px 11px;font-size:13px}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}.chip{border:1px solid var(--line);background:#fff;color:#514c54;border-radius:30px;padding:8px 13px;font-size:14px;cursor:pointer}.chip.selected{background:#fff0f1;border-color:var(--red);color:var(--red);font-weight:800}
+#quiz{display:none}.quizhead{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:14px}.progress{height:8px;background:#eee9ed;border-radius:20px;overflow:hidden;margin:12px 0 20px}.progress span{height:100%;display:block;background:var(--red);width:0;transition:.2s}
+.question{font-size:clamp(23px,4vw,32px);font-weight:850;text-align:center;padding:24px 8px}.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.answer{background:#faf9fa;color:var(--ink);border:1px solid var(--line);font-size:19px}.answer:hover{background:#fff0f1;border-color:var(--red)}.answer.correct{background:#e8f7ed;border-color:#65b77c;color:#17632d}
+.math-entry{display:flex;gap:10px;max-width:520px;margin:0 auto;width:100%}.math-entry input{font-size:21px;text-align:center;min-width:0}.math-entry button{white-space:nowrap}
+.notice{color:var(--muted);font-size:13px;text-align:center;margin-top:12px;min-height:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#faf8fa;border-radius:14px;padding:13px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.featuregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.feature{background:#fff7f7;border:1px solid #f1dadd;border-radius:15px;padding:14px}.feature b{display:block;font-size:19px}.muted{color:var(--muted);font-size:13px}.shopitem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.shopitem:last-child{border:0}.shopitem p{margin:2px 0 0;color:var(--muted);font-size:13px}
+footer{text-align:center;color:#8b858d;font-size:12px;padding:18px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25242a;color:white;padding:11px 16px;border-radius:14px;box-shadow:0 6px 24px #0002;display:none;z-index:8}
+@media(max-width:540px){main{margin-top:14px}.welcome{padding:18px}.answers{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.panel{padding:14px}}
+</style></head>
+<body>
+<header><div class="top">
+<div class="brand">
+<svg class="bird" viewBox="0 0 100 85" aria-label="Красный воробей на заборе"><path d="M5 68h90M18 57v22M48 54v31M78 57v22" stroke="#9b653b" stroke-width="8" stroke-linecap="round"/><path d="M27 48c-3-15 9-30 27-30 14 0 24 10 23 23-1 13-13 22-29 21-10 0-17-5-21-14z" fill="#d92736" stroke="#9f1422" stroke-width="3"/><path d="M45 47c9-7 19-4 22 5-5 8-16 10-25 5z" fill="#fff"/><circle cx="64" cy="31" r="3.8" fill="#211e22"/><path d="M77 36l17 7-17 5z" fill="#eaa72e" stroke="#a56a13" stroke-width="2"/><path d="M32 44c-9 0-13 8-10 15 9 2 17-2 21-9z" fill="#ad1d2b"/></svg>
+Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop">0</span> редкоинов</div></div></header>
+<main>
+<section class="welcome"><div><h1>Повторяй. Учись. Открывай!</h1><p>Школьные вопросы в удобном игровом формате.</p></div><div class="mascot">🐦</div></section>
+<section>
+<h2>1. Выбери предмет</h2><div class="subjects" id="subjects"></div>
+</section>
+<section class="panel" id="setup">
+<h2 style="margin-top:0">2. Настрой задания</h2>
+<div class="row">
+<div class="field"><label for="grade">Класс</label><select id="grade"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></div>
+<div class="field"><label for="difficulty">Сложность</label><select id="difficulty"><option value="normal">Обычная</option><option value="easy">Облегчённая (−40% награды)</option><option value="hard">Повышенная (+50% награды)</option></select></div>
+<div class="field"><label for="count">Количество вопросов</label><select id="count"><option>5</option><option selected>10</option><option>15</option></select></div>
+</div>
+<div style="margin-top:14px"><label>Тема</label><div class="topics" id="topics"></div></div>
+<div class="row" style="margin-top:14px">
+<div class="field"><label for="paragraph">Параграф (необязательно)</label><input id="paragraph" placeholder="Например: §12 или Древний Египет"></div>
+<button id="start">Начать задания →</button>
+</div>
+<p class="notice" style="text-align:left">Параграф помогает обозначить нужную тему. Вопросы перемешиваются, а уже показанные сохраняются и не повторяются до полного прохождения набора.</p>
+</section>
+<section class="panel" id="quiz">
+<div class="quizhead"><span id="quizTitle">Математика · 5 класс</span><span id="qNumber">1 / 10</span></div><div class="progress"><span id="bar"></span></div>
+<div class="question" id="question">2 × 7² = ?</div><div class="answers" id="answers"></div>
+<div class="notice" id="quizNotice">Выбери правильный ответ.</div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><span id="earned" style="font-weight:800;color:#8a650e"></span><div class="row"><button class="secondary tiny" id="share" style="display:none">↗ Отправить результат</button><button class="secondary tiny" id="exit">Закончить</button></div></div>
+</section>
+<section class="panel" id="onlineSetup">
+<h2 style="margin-top:0">🌐 Redser Online — игра с другом через интернет</h2>
+<p class="muted">Создай комнату и отправь её код другу. Каждый играет со своего телефона. Оба получают одинаковые вопросы одновременно.</p>
+<div class="notice" style="text-align:left;background:#fff8df;color:#654d00">
+ <b>Первый запуск:</b> создай Firebase-проект, включи Anonymous Authentication и Realtime Database, затем вставь настройки веб-приложения ниже. Подробная инструкция есть в README.
+ </div>
+ <div class="field"><label for="firebaseConfig">Настройки Firebase (JSON)</label><textarea id="firebaseConfig" rows="4" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...","projectId":"...","appId":"..."}'></textarea></div>
+ <div class="row"><button class="secondary" id="saveFirebaseConfig">Сохранить настройки и подключиться</button></div>
+<div class="row">
+ <div class="field"><label for="onlineName">Твоё имя</label><input id="onlineName" maxlength="18" placeholder="Например, Саша"></div>
+ <div class="field"><label for="onlineCode">Код комнаты друга</label><input id="onlineCode" maxlength="6" placeholder="Например, RDS482" autocapitalize="characters"></div>
+</div>
+<div class="row" style="margin-top:12px">
+ <button id="onlineCreate">Создать комнату</button>
+ <button class="secondary" id="onlineJoin">Войти по коду</button>
+</div>
+<div class="notice" id="onlineStatus" style="text-align:left">Подключение к игровому серверу…</div>
+</section>
+<section class="panel" id="onlineRoom" style="display:none">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Комната <span id="onlineRoomCode" style="color:var(--red)"></span></h2><button class="secondary tiny" id="onlineCopy">Скопировать код</button></div>
+ <p id="onlinePlayers" class="muted">Ожидаем второго игрока…</p>
+ <div class="stats" style="margin:12px 0"><div class="stat"><b id="onlineScore1">0</b><span id="onlineLabel1">Игрок 1</span></div><div class="stat"><b id="onlineScore2">0</b><span id="onlineLabel2">Игрок 2</span></div><div class="stat"><b id="onlineRound">—</b><span>Раунд</span></div></div>
+ <button id="onlineStart" style="display:none">Начать игру</button>
+ <p class="muted" id="onlineRoomHint" style="margin-bottom:0">Отправь код другу. Когда он подключится, можно начинать.</p>
+</section>
+<section class="panel" id="onlineGame" style="display:none">
+ <div class="quizhead"><span id="onlineGameTitle">Redser Online</span><span id="onlineGameProgress">1 / 10</span></div>
+ <div class="progress"><span id="onlineGameBar"></span></div>
+ <div class="question" id="onlineQuestion"></div>
+ <div class="answers" id="onlineAnswers"></div>
+ <div class="notice" id="onlineGameNotice">Ответь на вопрос.</div>
+ <div class="stats" style="margin-top:12px"><div class="stat"><b id="onlineGameScore1">0</b><span id="onlineGameName1">Игрок 1</span></div><div class="stat"><b id="onlineGameScore2">0</b><span id="onlineGameName2">Игрок 2</span></div><div class="stat"><b id="onlineGameRound">0</b><span>Раунд</span></div></div>
+ <button id="onlineNext" style="display:none;margin-top:12px">Следующий вопрос →</button>
+ <button class="secondary tiny" id="onlineLeave" style="margin-top:12px">Выйти из комнаты</button>
+</section>
+<section class="panel" id="duelSetup">
+<h2 style="margin-top:0">⚔️ Дуэль с другом</h2>
+<p class="muted">Локальная дуэль на одном телефоне: передавайте устройство по очереди. Для игры с разных телефонов используйте Redser Online выше.</p>
+<div class="row">
+<div class="field"><label for="duelName1">Игрок 1</label><input id="duelName1" maxlength="18" value="Игрок 1"></div>
+<div class="field"><label for="duelName2">Игрок 2</label><input id="duelName2" maxlength="18" value="Игрок 2"></div>
+<div class="field"><label for="duelCount">Вопросов каждому</label><select id="duelCount"><option>5</option><option selected>10</option><option>15</option></select></div>
+</div>
+<button id="duelStart" style="margin-top:12px">Начать дуэль ⚔️</button>
+<p class="muted" style="margin-bottom:0">Важно: эта версия дуэли рассчитана на двух игроков рядом, на одном устройстве. Для игры с разных телефонов через интернет понадобится подключённый сервер.</p>
+</section>
+<section class="panel" id="duelPlay" style="display:none">
+<div class="quizhead"><span id="duelRound">Раунд 1</span><span id="duelTurn">Ход игрока 1</span></div>
+<div class="stats" style="margin:12px 0"><div class="stat"><b id="duelScore1">0</b><span id="duelLabel1">Игрок 1</span></div><div class="stat"><b id="duelScore2">0</b><span id="duelLabel2">Игрок 2</span></div><div class="stat"><b id="duelTotal">0</b><span>Вопросов</span></div></div>
+<div class="progress"><span id="duelBar"></span></div>
+<div class="question" id="duelQuestion"></div>
+<div class="answers" id="duelAnswers"></div>
+<div class="notice" id="duelNotice">Ответь на вопрос.</div>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><button id="duelNext" style="display:none">Следующий вопрос →</button><button class="secondary tiny" id="duelExit">Выйти из дуэли</button></div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Мой прогресс</h2><div class="stats"><div class="stat"><b id="statCoins">0</b><span>Редкоины</span></div><div class="stat"><b id="statCorrect">0</b><span>Верных ответов</span></div><div class="stat"><b id="statDone">0</b><span>Пройдено вопросов</span></div></div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Миссии и достижения</h2>
+<div class="featuregrid">
+<div class="feature"><span>🎯 Миссия дня</span><b id="dailyProgress">0 / 5</b><div class="muted">Ответь правильно на 5 вопросов сегодня.</div></div>
+<div class="feature"><span>🔥 Серия занятий</span><b id="streakValue">0 дней</b><div class="muted">Занимайся каждый день.</div></div>
+<div class="feature"><span>🏅 Значки</span><b id="badgeCount">0</b><div class="muted">Награды за учебные успехи.</div></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="secondary tiny" id="reviewBtn">Повторить ошибки</button><button class="secondary tiny" id="dailyBtn">Забрать награду дня</button></div>
+<p class="muted" id="reviewInfo">Ошибки, на которые ты отвечал неправильно, появятся здесь для повторения.</p>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Магазин редкоинов</h2>
+<div class="shopitem"><div><b>🪶 Подсказка на следующий вопрос</b><p>Показывает небольшую подсказку перед ответом.</p></div><button class="tiny" id="hintBuy">25 🪙</button></div>
+<div class="shopitem"><div><b>🌱 Открыть английский язык</b><p>Новые задания по английскому.</p></div><button class="tiny" id="engBuy">120 🪙</button></div>
+<div class="shopitem"><div><b>🧬 Открыть биологию</b><p>Новые задания по биологии.</p></div><button class="tiny" id="bioBuy">120 🪙</button></div>
+<div class="shopitem"><div><b>⚗️ Открыть физику</b><p>Новые задания по физике.</p></div><button class="tiny" id="phyBuy">150 🪙</button></div>
+<div class="shopitem"><div><b>🌍 Открыть географию</b><p>Материки, океаны и страны.</p></div><button class="tiny" id="geoBuy">130 🪙</button></div>
+</section>
+<footer>Redser · Учебный тренажёр с миссиями, значками и повторением ошибок. Прогресс сохраняется на этом устройстве. Для установки открой сайт по HTTPS и выбери «Установить приложение» в меню браузера.</footer>
+</main><div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const subjects=[
+{id:'ru',name:'Русский язык',icon:'📚',topics:['Корень слова','Части речи','Орфография','Состав слова']},
+{id:'math',name:'Математика',icon:'🧮',topics:['Степени и корни','Умножение и деление','Дроби','Уравнения']},
+{id:'hist',name:'История',icon:'🏛️',topics:['Древний Египет','Древняя Греция','История России','Средние века']},
+{id:'eng',name:'Английский язык',icon:'🇬🇧',topics:['Слова','Грамматика','Времена'] ,locked:true,cost:120},
+{id:'bio',name:'Биология',icon:'🌿',topics:['Клетка','Растения','Животные'],locked:true,cost:120},
+{id:'phy',name:'Физика',icon:'⚗️',topics:['Сила и движение','Величины','Энергия'],locked:true,cost:150},
+{id:'geo',name:'География',icon:'🌍',topics:['Материки и океаны','Страны и столицы','Природа Земли'],locked:true,cost:130}
+];
+const banks={
+math:[
+{t:'Степени и корни',q:'2 × 7² = ?',a:['49','72','98','64'],c:2},
+{t:'Умножение и деление',q:'36 ÷ 6 × 3 = ?',a:['2','18','12','6'],c:1},
+{t:'Дроби',q:'Чему равна половина от 18?',a:['6','8','9','12'],c:2},
+{t:'Уравнения',q:'x + 7 = 15. Чему равен x?',a:['7','8','9','22'],c:1},
+{t:'Степени и корни',q:'Чему равно 3² + 4?',a:['13','49','14','10'],c:0},
+{t:'Умножение и деление',q:'12 × 8 = ?',a:['86','92','96','108'],c:2}],
+ru:[
+{t:'Корень слова',q:'Какой корень в слове «лесной»?',a:['-лес-','-ной-','-лесной-','-ой-'],c:0},
+{t:'Корень слова',q:'Выбери однокоренное слово к слову «вода».',a:['водить','водный','водитель','ввод'],c:1},
+{t:'Части речи',q:'На какой вопрос отвечает имя прилагательное?',a:['Что делать?','Кто? Что?','Какой? Какая?','Где?'],c:2},
+{t:'Орфография',q:'В каком слове пишется непроизносимая согласная?',a:['чудесный','опасный','солнце','вкусный'],c:2},
+{t:'Состав слова',q:'Какая часть слова стоит перед корнем?',a:['Окончание','Приставка','Суффикс','Основа'],c:1}],
+hist:[
+{t:'Древний Египет',q:'Какая постройка стала символом Древнего Египта?',a:['Колизей','Пирамида','Акведук','Парфенон'],c:1},
+{t:'Древний Египет',q:'Как называли правителя Древнего Египта?',a:['Консул','Фараон','Император','Князь'],c:1},
+{t:'Древняя Греция',q:'В каком городе проходили древние Олимпийские игры?',a:['Афины','Спарта','Олимпия','Троя'],c:2},
+{t:'Средние века',q:'Как называли укреплённое жилище феодала?',a:['Вилла','Замок','Форум','Храм'],c:1},
+{t:'История России',q:'Как назывался древний торговый город на пути «из варяг в греки»?',a:['Новгород','Рим','Париж','Мадрид'],c:0}],
+eng:[{t:'Слова',q:'Как переводится слово «apple»?',a:['Груша','Яблоко','Слива','Персик'],c:1},{t:'Грамматика',q:'Выбери правильную форму: She ___ a student.',a:['am','are','is','be'],c:2},{t:'Времена',q:'Какое время в предложении «I play every day»?',a:['Present Simple','Past Simple','Future Simple','Present Continuous'],c:0}],
+bio:[{t:'Клетка',q:'Какая часть клетки содержит наследственную информацию?',a:['Ядро','Мембрана','Цитоплазма','Вакуоль'],c:0},{t:'Растения',q:'Как называется процесс, при котором растения используют свет для создания питательных веществ?',a:['Испарение','Фотосинтез','Дыхание','Опыление'],c:1},{t:'Животные',q:'К какой группе относятся киты?',a:['Рыбы','Земноводные','Млекопитающие','Пресмыкающиеся'],c:2}],
+phy:[{t:'Сила и движение',q:'В каких единицах измеряют силу?',a:['В ваттах','В ньютонах','В метрах','В секундах'],c:1},{t:'Величины',q:'Какой прибор измеряет температуру?',a:['Барометр','Термометр','Динамометр','Линейка'],c:1},{t:'Энергия',q:'Как называется энергия движущегося тела?',a:['Потенциальная','Кинетическая','Тепловая','Химическая'],c:1}],
+geo:[{t:'Материки и океаны',q:'Какой материк самый большой?',a:['Африка','Евразия','Австралия','Антарктида'],c:1},{t:'Страны и столицы',q:'Столица Франции — это…',a:['Рим','Берлин','Париж','Мадрид'],c:2},{t:'Природа Земли',q:'Как называется воздушная оболочка Земли?',a:['Гидросфера','Литосфера','Атмосфера','Биосфера'],c:2}]
+};
+const $=id=>document.getElementById(id);
+let data=JSON.parse(localStorage.getItem('redserData')||'null')||{coins:0,correct:0,done:0,unlocked:['ru','math','hist'],hint:false,seen:[],wrong:[],daily:0,dailyClaimed:false,lastDay:'',streak:0,badges:[]};data.seen=data.seen||[];const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?data.streak+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.wrong=data.wrong||[];data.daily=data.daily||0;data.badges=data.badges||[];
+let current=subjects[0],topic=current.topics[0],questions=[],index=0,sessionEarned=0,sessionCorrect=0;
+function save(){localStorage.setItem('redserData',JSON.stringify(data));renderStats()}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
+function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length}
+function renderSubjects(){$('subjects').innerHTML='';subjects.forEach(s=>{let unlocked=data.unlocked.includes(s.id);let b=document.createElement('button');b.className='subject'+(current.id===s.id?' active':'')+(!unlocked?' locked':'');b.innerHTML=`<span class="emoji">${s.icon}</span><span>${s.name}</span>${unlocked?'':'<span class="lock">🔒</span>'}`;b.onclick=()=>{if(!unlocked){toast('Открой этот предмет в магазине.');return}current=s;topic=s.topics[0];renderSubjects();renderTopics()};$('subjects').append(b)})}
+function renderTopics(){$('topics').innerHTML='';current.topics.forEach(t=>{let b=document.createElement('button');b.className='chip'+(topic===t?' selected':'');b.textContent=t;b.onclick=()=>{topic=t;renderTopics()};$('topics').append(b)})}
+function makeQuestion(t,q,correct,wrong){let opts=shuffle([correct,...wrong]).map(String);return {t,q,a:opts,c:opts.indexOf(String(correct))}}
+function extraRussianQuestions(){let out=[];
+if(topic==='Корень слова'){
+const sets=[['лес','лесной','лесник'],['вод','водный','водичка'],['мор','морской','мореход'],['сад','садовый','садовник'],['дом','домик','домовой'],['снег','снежок','снежный'],['гор','горный','горка'],['друж','дружить','дружный'],['книг','книжный','книжка'],['цвет','цветок','цветной'],['рыб','рыбак','рыбный'],['гриб','грибной','грибник'],['берёз','берёзка','берёзовый'],['полев','полевой','поле'],['ход','ходить','выход'],['лет','летать','полёт'],['свет','светлый','светить'],['мороз','морозный','морозец'],['сад','посадка','сад'],['звёзд','звёздный','звезда'],['мост','мостик','мостовой'],['ключ','ключик','ключевой'],['дожд','дождик','дождевой'],['трав','травка','травяной'],['камн','каменный','камень'],['пес','песок','песчаный'],['соль','солёный','соль'],['зим','зимний','зима'],['дуб','дубок','дубрава'],['сирен','сиреневый','сирень']];
+sets.forEach((x,i)=>{out.push(makeQuestion(topic,`Укажи корень в слове «${x[1]}».`,`-${x[0]}-`,[`-${sets[(i+3)%sets.length][0]}-`,`-${sets[(i+7)%sets.length][0]}-`,`-${sets[(i+11)%sets.length][0]}-`]));out.push(makeQuestion(topic,`Какое слово является однокоренным к слову «${x[1]}»?`,x[2],[sets[(i+4)%sets.length][1],sets[(i+8)%sets.length][1],sets[(i+13)%sets.length][1]]));});
+}
+if(topic==='Части речи'){
+const words=[['быстро','наречие'],['весёлый','имя прилагательное'],['ученик','имя существительное'],['читать','глагол'],['пять','имя числительное'],['я','местоимение'],['зелёный','имя прилагательное'],['прыгает','глагол'],['вчера','наречие'],['тетрадь','имя существительное'],['семь','имя числительное'],['мы','местоимение'],['громко','наречие'],['рисовать','глагол'],['зимний','имя прилагательное'],['река','имя существительное'],['они','местоимение'],['десятый','имя числительное'],['сладкий','имя прилагательное'],['говорит','глагол'],['внезапно','наречие'],['город','имя существительное'],['она','местоимение'],['три','имя числительное'],['мягкий','имя прилагательное'],['бежать','глагол'],['справа','наречие'],['облако','имя существительное'],['первый','имя числительное'],['вы','местоимение']];
+const types=['имя существительное','имя прилагательное','глагол','наречие','местоимение','имя числительное'];
+// 100 дополнительных уникальных слов для расширения тренировки 5 класса.
+const extraWords=[
+['арбуз','имя существительное'],['береговой','имя прилагательное'],['блестит','глагол'],['бережно','наречие'],['весна','имя существительное'],['высокий','имя прилагательное'],['взлетает','глагол'],['впереди','наречие'],['гнездо','имя существительное'],['гладкий','имя прилагательное'],
+['говорить','глагол'],['глубоко','наречие'],['дружба','имя существительное'],['дальний','имя прилагательное'],['дремлет','глагол'],['давно','наречие'],['ежевика','имя существительное'],['жёлтый','имя прилагательное'],['журчит','глагол'],['завтра','наречие'],
+['зеркало','имя существительное'],['звонкий','имя прилагательное'],['играет','глагол'],['издалека','наречие'],['капля','имя существительное'],['крепкий','имя прилагательное'],['кружится','глагол'],['кругом','наречие'],['ландыш','имя существительное'],['ласковый','имя прилагательное'],
+['лепить','глагол'],['легко','наречие'],['малина','имя существительное'],['могучий','имя прилагательное'],['мечтает','глагол'],['медленно','наречие'],['небо','имя существительное'],['нежный','имя прилагательное'],['ныряет','глагол'],['недалеко','наречие'],
+['область','имя существительное'],['огромный','имя прилагательное'],['охраняет','глагол'],['около','наречие'],['парус','имя существительное'],['полезный','имя прилагательное'],['победить','глагол'],['поздно','наречие'],['пшеница','имя существительное'],['пушистый','имя прилагательное'],
+['радуется','глагол'],['радостно','наречие'],['ромашка','имя существительное'],['робкий','имя прилагательное'],['сверкает','глагол'],['сначала','наречие'],['сосед','имя существительное'],['смелый','имя прилагательное'],['собирать','глагол'],['поблизости','наречие'],
+['тропинка','имя существительное'],['тёплый','имя прилагательное'],['трудиться','глагол'],['тщательно','наречие'],['улитка','имя существительное'],['удобный','имя прилагательное'],['улыбается','глагол'],['пополудни','наречие'],['фонарь','имя существительное'],['фруктовый','имя прилагательное'],
+['храбрится','глагол'],['хорошо','наречие'],['цветение','имя существительное'],['цветочный','имя прилагательное'],['ценить','глагол'],['часто','наречие'],['черёмуха','имя существительное'],['чуткий','имя прилагательное'],['шептать','глагол'],['широко','наречие'],
+['щенок','имя существительное'],['яркий','имя прилагательное'],['является','глагол'],['ясно','наречие'],['апельсин','имя существительное'],['бескрайний','имя прилагательное'],['восхищаться','глагол'],['всюду','наречие'],['голубика','имя существительное'],['глиняный','имя прилагательное'],
+['догадываться','глагол'],['изредка','наречие'],['календарь','имя существительное'],['крошечный','имя прилагательное'],['наблюдать','глагол'],['нарочно','наречие'],['переправа','имя существительное'],['прохладный','имя прилагательное'],['размышлять','глагол'],['снаружи','наречие']
+];
+extraWords.forEach(([w,type])=>words.push([w,type]));
+words.forEach(([w,type])=>out.push(makeQuestion(topic,`К какой части речи относится слово «${w}»?`,type,shuffle(types.filter(x=>x!==type)).slice(0,3))));
+}
+if(topic==='Орфография'){
+const pairs=[['солнце','сонце'],['чувство','чуство'],['лестница','лесница'],['праздник','празник'],['звёздный','звездный'],['сердце','серце'],['местный','месный'],['радостный','радосный'],['капустный','капусный'],['честный','чесный'],['сказка','сказька'],['мороз','мароз'],['берёза','бирёза'],['собака','сабака'],['вокзал','вогзал'],['пожалуйста','пожалуйстаа'],['ученик','учиник'],['чудесный','чюдесный'],['жи́знь','жы́знь'],['чаща','чяща'],['шиповник','шыповник'],['машина','мошина'],['камыш','камышь'],['ночной','ночьной'],['дружба','друшба'],['гриб','грип'],['дуб','дуп'],['морской','марской'],['снежинка','снижинка'],['площадка','площядка']];
+pairs.forEach(([good,bad],i)=>out.push(makeQuestion(topic,`Выбери слово, написанное правильно:`,good,[bad, pairs[(i+5)%pairs.length][1],pairs[(i+9)%pairs.length][1]])));
+}
+if(topic==='Состав слова'){
+const items=[['подводный','под-','приставка'],['лесник','-ник','суффикс'],['берёза','-а','окончание'],['морской','-ск-','суффикс'],['переход','пере-','приставка'],['домик','-ик','суффикс'],['книги','-и','окончание'],['полететь','по-','приставка'],['грибной','-н-','суффикс'],['река','-а','окончание'],['выход','вы-','приставка'],['зайчик','-чик','суффикс'],['столы','-ы','окончание'],['подснежник','под-','приставка'],['садовый','-ов-','суффикс'],['окна','-а','окончание'],['записка','за-','приставка'],['ключик','-ик','суффикс'],['моря','-я','окончание'],['прилетел','при-','приставка'],['дождливый','-лив-','суффикс'],['учителя','-я','окончание'],['перелесок','пере-','приставка'],['горошина','-ин-','суффикс'],['стены','-ы','окончание']];
+items.forEach(([w,part,type],i)=>out.push(makeQuestion(topic,`В слове «${w}» какую роль выполняет выделенная часть «${part}»?`,type,['корень','основа слова',type==='приставка'?'суффикс':'приставка'])));
+}
+return out;
+}
+function getBank(){let bank=[...(banks[current.id]||[])];
+if(current.id==='ru')bank=bank.concat(extraRussianQuestions());
+if(current.id==='math'&&topic==='Умножение и деление'){for(let i=0;i<240;i++){let a=3+(i*7)%47,b=2+(i*11)%19;let product=a*b;let q=`${a} × ${b} = ?`;bank.push({t:topic,q,a:[String(product+1),String(product),String(Math.max(0,product-2)),String(a+b)],c:1});let d=2+(i*5)%18;if((a*d)%d===0)bank.push({t:topic,q:`${a*d} ÷ ${d} = ?`,a:[String(a+1),String(a),String(a*d),String(Math.max(1,a-2))],c:1})}}
+if(current.id==='math'&&topic==='Степени и корни'){
+ for(let i=2;i<102;i++){let n=i;bank.push({t:topic,q:`${n}² = ?`,a:[String(n*n)],c:0,free:true});}
+ for(let i=2;i<52;i++){let n=i;bank.push({t:topic,q:`√${n*n} = ?`,a:[String(n)],c:0,free:true});}
+}
+if(current.id==='math'&&topic==='Дроби'){
+ for(let i=2;i<102;i++){let n=i;bank.push({t:topic,q:`Чему равна половина от ${n*2}?`,a:[String(n)],c:0,free:true});bank.push({t:topic,q:`Чему равна четверть от ${n*4}?`,a:[String(n)],c:0,free:true});}
+}
+if(current.id==='math'&&topic==='Уравнения'){
+ for(let i=1;i<=120;i++){let x=i;let a=2+(i*7)%9;let b=(i*11)%31;bank.push({t:topic,q:`${a}x + ${b} = ${a*x+b}. Чему равен x?`,a:[String(x)],c:0,free:true});}
+}
+let filtered=bank.filter(q=>q.t===topic);return filtered;
+}
+function shuffle(list){let a=[...list];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function qkey(q){return current.id+'|'+$('grade').value+'|'+topic+'|'+q.q+'|correct:'+String(q.a[q.c]).toLocaleLowerCase('ru-RU').trim()}
+function start(){let bank=getBank();if(!bank.length){toast('Для этой темы задания пока готовятся.');return}
+let unseen=bank.filter(q=>!data.seen.includes(qkey(q)));
+if(!unseen.length){toast('Ты прошёл все '+bank.length+' вопросов этой темы! Начинается новый цикл — повторы возможны только после полного прохождения.');data.seen=data.seen.filter(k=>!k.startsWith(current.id+'|'+$('grade').value+'|'+topic+'|'));unseen=bank;}
+let n=Math.min(+$('count').value,unseen.length);if(n<+$('count').value)toast('Осталось новых вопросов: '+n+'. Повторов в этой тренировке не будет.');
+questions=shuffle(unseen).slice(0,n).map(q=>({...q}));questions.forEach(q=>{let k=qkey(q);if(!data.seen.includes(k))data.seen.push(k)});save();
+index=0;sessionEarned=0;sessionCorrect=0;$('share').style.display='none';$('quiz').style.display='block';$('quiz').scrollIntoView({behavior:'smooth'});showQuestion()}
+function showQuestion(){if(index>=questions.length){finish();return}let q=questions[index];$('quizTitle').textContent=current.name+' · '+$('grade').value+' класс';$('qNumber').textContent=(index+1)+' / '+questions.length;$('bar').style.width=(index/questions.length*100)+'%';$('question').textContent=q.q;$('quizNotice').textContent=current.id==='math'?'Введи ответ самостоятельно.':'Выбери правильный ответ.';$('earned').textContent='';$('answers').innerHTML='';
+ if(current.id==='math'||q.free){let wrap=document.createElement('div');wrap.className='math-entry';let input=document.createElement('input');input.type='text';input.inputMode='decimal';input.autocomplete='off';input.placeholder='Твой ответ';input.setAttribute('aria-label','Введи ответ');let btn=document.createElement('button');btn.textContent='Проверить';btn.onclick=()=>checkMath(input.value);input.addEventListener('keydown',e=>{if(e.key==='Enter')checkMath(input.value)});wrap.append(input,btn);$('answers').append(wrap);setTimeout(()=>input.focus(),50);
+ }else{q.a.forEach((a,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>check(i,b);$('answers').append(b)})}
+ if(data.hint){$('quizNotice').textContent='Подсказка: подумай о теме «'+q.t+'». (Подсказка использована)';data.hint=false;save()}}
+function normalizeAnswer(v){return String(v).toLocaleLowerCase('ru-RU').replace(/\s+/g,'').replace(',', '.').replace(/^x=/,'').replace(/−/g,'-')}
+function awardCorrect(button){let mode=$('difficulty').value;let reward=mode==='easy'?3:mode==='hard'?12:5;data.coins+=reward;data.correct++;data.done++;data.daily=Math.min(5,data.daily+1);sessionCorrect++;if(data.done>=1&&!data.badges.includes('Первый шаг'))data.badges.push('Первый шаг');if(data.correct>=10&&!data.badges.includes('Десятка'))data.badges.push('Десятка');if(data.correct>=50&&!data.badges.includes('Знаток'))data.badges.push('Знаток');sessionEarned+=reward;save();if(button)button.classList.add('correct');$('quizNotice').textContent='Верно! +'+reward+' редкоинов';$('earned').textContent='+'+reward+' 🪙';[...$('answers').querySelectorAll('button,input')].forEach(b=>b.disabled=true);$('bar').style.width=((index+1)/questions.length*100)+'%';setTimeout(()=>{index++;showQuestion()},650)}
+function checkMath(value){let q=questions[index],expected=q.a[q.c];if(normalizeAnswer(value)!==normalizeAnswer(expected)){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз. За неправильный ответ редкоины не снимаются и не начисляются.';return;}awardCorrect(null)}
+function check(choice,button){let q=questions[index];if(choice!==q.c){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз — редкоины начисляются только за верный ответ.';return;}awardCorrect(button)}
+function finish(){$('question').textContent='Задания завершены!';$('answers').innerHTML='';$('qNumber').textContent='Готово';$('bar').style.width='100%';$('quizNotice').textContent='Верных ответов: '+sessionCorrect+' из '+questions.length+'. Заработано: '+sessionEarned+' редкоинов.';$('earned').textContent='';$('share').style.display='inline-block';}
+async function shareResult(){const text='🐦 Мой результат в Redser!\\nПредмет: '+current.name+'\\nКласс: '+$('grade').value+'\\nВерных ответов: '+sessionCorrect+' из '+questions.length+'\\nЗаработано редкоинов: '+sessionEarned+'\\nВсего редкоинов: '+data.coins+'\\nПопробуй и ты!';try{if(window.RedserNative&&window.RedserNative.share){window.RedserNative.share(text);}else if(navigator.share){await navigator.share({title:'Мой результат Redser',text});}else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast('Результат скопирован — отправь его другу!')}else{window.prompt('Скопируй результат:',text)}}catch(e){if(e.name!=='AbortError')toast('Не удалось открыть меню отправки.')}}
+function repeatWrong(){if(!data.wrong.length){toast('Ошибок для повторения пока нет!');return}let w=data.wrong[0];let subj=subjects.find(s=>s.id===w.subject);current=subj;topic=w.topic;questions=data.wrong.map(x=>({t:x.topic,q:x.q,a:x.a,c:x.c}));index=0;sessionEarned=0;sessionCorrect=0;data.wrong=[];save();renderSubjects();renderTopics();$('quiz').style.display='block';$('quiz').scrollIntoView({behavior:'smooth'});showQuestion()}function claimDaily(){if(data.daily<5){toast('Сначала ответь правильно на 5 вопросов.');return}if(data.dailyClaimed){toast('Награда дня уже получена.');return}data.coins+=30;data.dailyClaimed=true;save();toast('Миссия выполнена! +30 редкоинов 🎉')}function buy(id,cost){if(data.unlocked.includes(id)){toast('Этот предмет уже открыт.');return}if(data.coins<cost){toast('Пока не хватает редкоинов.');return}data.coins-=cost;data.unlocked.push(id);save();renderSubjects();toast('Предмет открыт!')}
+let duel={active:false,players:['Игрок 1','Игрок 2'],scores:[0,0],round:0,turn:0,bank:[],current:null,answers:[],count:10};
+function startDuel(){
+ const bank=getBank(); if(!bank.length){toast('Для этой темы пока нет вопросов.');return;}
+ const unique=[];const keys=new Set();for(const q of bank){const k=q.q+'|'+q.a[q.c];if(!keys.has(k)){keys.add(k);unique.push(q);}}
+ if(unique.length<2){toast('Для дуэли нужно хотя бы два разных вопроса.');return;}
+ duel.players=[$('duelName1').value.trim()||'Игрок 1',$('duelName2').value.trim()||'Игрок 2'];duel.scores=[0,0];duel.round=0;duel.turn=0;duel.count=Math.min(+$('duelCount').value,unique.length);duel.bank=shuffle(unique).slice(0,duel.count);duel.active=true;
+ $('duelSetup').style.display='none';$('setup').style.display='none';$('quiz').style.display='none';$('duelPlay').style.display='block';$('duelPlay').scrollIntoView({behavior:'smooth'});renderDuelQuestion();
+}
+function renderDuelQuestion(){
+ if(duel.round>=duel.bank.length){finishDuel();return;}
+ duel.current=duel.bank[duel.round];duel.turn=0;duel.answers=[];
+ $('duelRound').textContent='Вопрос '+(duel.round+1)+' из '+duel.bank.length;$('duelTotal').textContent=duel.bank.length;$('duelBar').style.width=(duel.round/duel.bank.length*100)+'%';
+ $('duelQuestion').textContent=duel.current.q;$('duelNotice').textContent='Сначала отвечает '+duel.players[0]+'. Не подсказывайте друг другу!';$('duelNext').style.display='none';renderDuelTurn();updateDuelScores();
+}
+function updateDuelScores(){$('duelScore1').textContent=duel.scores[0];$('duelScore2').textContent=duel.scores[1];$('duelLabel1').textContent=duel.players[0];$('duelLabel2').textContent=duel.players[1];}
+function renderDuelTurn(){
+ const q=duel.current,player=duel.players[duel.turn];$('duelTurn').textContent='Ход: '+player;$('duelAnswers').innerHTML='';
+ if(current.id==='math'||q.free){const wrap=document.createElement('div');wrap.className='math-entry';const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.placeholder='Ответ игрока '+(duel.turn+1);input.autocomplete='off';const btn=document.createElement('button');btn.textContent='Ответить';btn.onclick=()=>submitDuelAnswer(input.value);input.addEventListener('keydown',e=>{if(e.key==='Enter')submitDuelAnswer(input.value)});wrap.append(input,btn);$('duelAnswers').append(wrap);input.focus();}
+ else{q.a.forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>submitDuelAnswer(i);$('duelAnswers').append(b);});}
+}
+function submitDuelAnswer(value){const q=duel.current;let correct=false;if(current.id==='math'||q.free){correct=normalizeAnswer(value)===normalizeAnswer(q.a[q.c]);}else{correct=Number(value)===q.c;}
+ duel.answers[duel.turn]=correct;if(correct)duel.scores[duel.turn]++;updateDuelScores();
+ if(duel.turn===0){duel.turn=1;$('duelNotice').textContent=duel.players[0]+' ответил(а). Передайте телефон игроку '+duel.players[1]+'.';renderDuelTurn();}
+ else{$('duelAnswers').innerHTML='';const right=q.a[q.c];$('duelNotice').textContent='Ответ: '+right+'. '+duel.players[0]+': '+(duel.answers[0]?'верно':'неверно')+'; '+duel.players[1]+': '+(duel.answers[1]?'верно':'неверно')+'.';$('duelNext').style.display='inline-block';}
+}
+function finishDuel(){duel.active=false;$('duelQuestion').textContent='Дуэль завершена!';$('duelAnswers').innerHTML='';$('duelTurn').textContent='Итоги';$('duelBar').style.width='100%';const a=duel.scores[0],b=duel.scores[1];let result=a===b?'Ничья!':(a>b?duel.players[0]:duel.players[1])+' победил(а)!';$('duelNotice').textContent=result+' Счёт: '+duel.players[0]+' — '+a+', '+duel.players[1]+' — '+b+'.';$('duelNext').textContent='Сыграть ещё раз';$('duelNext').style.display='inline-block';$('duelNext').onclick=()=>{ $('duelPlay').style.display='none';$('duelSetup').style.display='block';$('setup').style.display='block';$('duelNext').textContent='Следующий вопрос →';$('duelNext').onclick=nextDuelQuestion;};}
+function nextDuelQuestion(){duel.round++;renderDuelQuestion();}
+function exitDuel(){duel.active=false;$('duelPlay').style.display='none';$('duelSetup').style.display='block';$('setup').style.display='block';$('setup').scrollIntoView({behavior:'smooth'});}
+$('duelStart').onclick=startDuel;$('duelNext').onclick=nextDuelQuestion;$('duelExit').onclick=exitDuel;
+$('start').onclick=start;$('share').onclick=shareResult;$('exit').onclick=()=>{$('quiz').style.display='none';$('setup').scrollIntoView({behavior:'smooth'})};
+$('hintBuy').onclick=()=>{if(data.coins<25){toast('Пока не хватает редкоинов.');return}data.coins-=25;data.hint=true;save();toast('Подсказка куплена для следующего вопроса.')};
+$('reviewBtn').onclick=repeatWrong;$('dailyBtn').onclick=claimDaily;$('engBuy').onclick=()=>buy('eng',120);$('bioBuy').onclick=()=>buy('bio',120);$('phyBuy').onclick=()=>buy('phy',150);$('geoBuy').onclick=()=>buy('geo',130);
+renderSubjects();renderTopics();renderStats();if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
+// --- Redser Online: Firebase Realtime Database multiplayer ---
+let onlineSocket=null, onlineRoomCode='', onlineIsHost=false, onlineMyId='', onlineRoundData=null, onlineHasAnswered=false, onlineGameActive=false, onlineRoomRef=null, onlineUnsubscribe=null, onlineLastQuestion=-1, onlineLastResult=-1, onlineLastStarted=false;
+const onlineHandlers={};
+function onlineStatus(message){$('onlineStatus').textContent=message;}
+function emitOnline(event,data){(onlineHandlers[event]||[]).forEach(fn=>{try{fn(data)}catch(e){console.error(e)}})}
+function onlineError(message){emitOnline('room_error',{message});}
+const REDSER_FIREBASE_CONFIG = {"apiKey":"AIzaSyBf__cSq0JfV2xaKXVNUcYiG8LC0bRgYSE","authDomain":"redser-bb884.firebaseapp.com","databaseURL":"https://redser-bb884-default-rtdb.europe-west1.firebasedatabase.app","projectId":"redser-bb884","storageBucket":"redser-bb884.firebasestorage.app","messagingSenderId":"1094644034146","appId":"1:1094644034146:web:a670917e94b13ae0367f3b"};
+function firebaseConfig(){try{const saved=JSON.parse(localStorage.getItem('redserFirebaseConfig')||'null');return saved&&saved.projectId===REDSER_FIREBASE_CONFIG.projectId?saved:REDSER_FIREBASE_CONFIG}catch(e){return REDSER_FIREBASE_CONFIG}}
+function connectOnline(){
+ const cfg=firebaseConfig();
+ if(!cfg){onlineStatus('Чтобы включить сетевую игру, сначала добавь настройки Firebase в поле выше.');return;}
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  firebase.auth().signInAnonymously().then(cred=>{
+   onlineMyId=cred.user.uid;
+   onlineSocket={connected:true,id:onlineMyId,on:(ev,fn)=>{(onlineHandlers[ev]||(onlineHandlers[ev]=[])).push(fn)},emit:(ev,data)=>handleFirebaseEvent(ev,data)};
+   onlineStatus('Firebase подключён. Можно создать комнату или войти по коду.');
+  }).catch(e=>{onlineStatus('Не удалось войти в Firebase: '+e.message);});
+ }catch(e){onlineStatus('Проверь JSON настроек Firebase: '+e.message);}
+}
+function roomPath(code){return firebase.database().ref('rooms/'+code)}
+function cleanOnlineName(v){return String(v||'Игрок').trim().slice(0,18)||'Игрок'}
+function normalizeOnline(v){return String(v??'').toLocaleLowerCase('ru-RU').replace(/\s+/g,'').replace(',','.').replace(/^x=/,'').replace(/−/g,'-')}
+async function handleFirebaseEvent(event,payload={}){
+ try{
+  if(event==='create_room'){
+   if(onlineRoomCode)return onlineError('Сначала выйди из предыдущей комнаты.');
+   const questions=(payload.questions||[]).slice(0,15).map(q=>({q:String(q.q||'').slice(0,300),a:(q.a||[]).slice(0,6),c:Number(q.c)||0,free:!!q.free})).filter(q=>q.q&&q.a.length&&q.c>=0&&q.c<q.a.length);
+   if(!questions.length)return onlineError('Не удалось подготовить вопросы.');
+   let code='';
+   for(let i=0;i<8;i++){const candidate='RDS'+Math.floor(100+Math.random()*900);const snap=await roomPath(candidate).once('value');if(!snap.exists()){code=candidate;break;}}
+   if(!code)return onlineError('Не удалось создать код. Попробуй ещё раз.');
+   const root=roomPath(code), now=Date.now();
+   await root.child('meta').set({hostUid:onlineMyId,subject:String(payload.subject||'Предмет'),subjectId:String(payload.subjectId||''),grade:String(payload.grade||'5'),topic:String(payload.topic||''),createdAt:now});
+   await root.child('players/'+onlineMyId).set({name:cleanOnlineName(payload.name),answer:null,answeredRound:-1});
+   await root.child('game').set({questions,started:false,finished:false,round:0,scores:[0,0],result:null,resolvedRound:-1});
+   onlineRoomCode=code;onlineIsHost=true;watchFirebaseRoom(code);emitOnline('room_created',await publicFirebaseRoom(code));
+  }
+  if(event==='join_room'){
+   if(onlineRoomCode)return onlineError('Сначала выйди из предыдущей комнаты.');
+   const code=String(payload.code||'').toUpperCase(), root=roomPath(code), snap=await root.once('value');
+   if(!snap.exists())return onlineError('Комната с таким кодом не найдена.');
+   const d=snap.val(), players=Object.keys(d.players||{});
+   if(players.includes(onlineMyId))return onlineError('Ты уже в этой комнате.');
+   if(players.length>=2||d.game?.started)return onlineError('Комната уже заполнена или игра началась.');
+   await root.child('players/'+onlineMyId).set({name:cleanOnlineName(payload.name),answer:null,answeredRound:-1});
+   onlineRoomCode=code;onlineIsHost=false;watchFirebaseRoom(code);emitOnline('room_joined',await publicFirebaseRoom(code));
+  }
+  if(event==='start_game'){
+   const d=(await roomPath(payload.code).once('value')).val();
+   if(!d||d.meta.hostUid!==onlineMyId)return onlineError('Начать игру может только создатель комнаты.');
+   if(Object.keys(d.players||{}).length!==2)return onlineError('Сначала дождись второго игрока.');
+   await roomPath(payload.code+'/game').update({started:true,finished:false,round:0,scores:[0,0],result:null,resolvedRound:-1});
+  }
+  if(event==='submit_answer'){
+   const root=roomPath(payload.code), snap=await root.once('value'), d=snap.val();
+   if(!d||!d.game?.started||d.game.finished)return;
+   const player=d.players?.[onlineMyId];if(!player||player.answeredRound===d.game.round)return;
+   await root.child('players/'+onlineMyId).update({answer:payload.answer,answeredRound:d.game.round});
+   emitOnline('answer_received',{message:'Ответ принят. Ждём второго игрока…'});
+  }
+  if(event==='next_round'){
+   const root=roomPath(payload.code), snap=await root.once('value'), d=snap.val();
+   if(!d||d.meta.hostUid!==onlineMyId||!d.game?.result)return;
+   if(d.game.round+1>=d.game.questions.length){await root.child('game').update({started:false,finished:true});return;}
+   const updates={round:d.game.round+1,result:null,resolvedRound:-1};await root.child('game').update(updates);
+   for(const uid of Object.keys(d.players||{}))await root.child('players/'+uid).update({answer:null,answeredRound:-1});
+  }
+  if(event==='leave_room')await leaveFirebaseRoom(payload.code);
+ }catch(e){onlineError('Ошибка сетевой игры: '+(e.message||'попробуй ещё раз'));}
+}
+async function publicFirebaseRoom(code){const d=(await roomPath(code).once('value')).val();if(!d)return null;const players=Object.values(d.players||{});return{code,players:players.map(p=>({name:p.name})),scores:d.game?.scores||[0,0],started:!!d.game?.started};}
+function watchFirebaseRoom(code){
+ if(onlineUnsubscribe)onlineUnsubscribe();onlineLastQuestion=-1;onlineLastResult=-1;onlineLastStarted=false;onlineRoomRef=roomPath(code);
+ const handler=snap=>{
+  const d=snap.val();if(!d){emitOnline('opponent_left');return;}
+  const ids=Object.keys(d.players||{}), players=Object.values(d.players||{});
+  emitOnline('room_update',{code,players:players.map(p=>({name:p.name})),scores:d.game?.scores||[0,0],started:!!d.game?.started});
+  if(!ids.includes(onlineMyId)){emitOnline('opponent_left');return;}
+  const g=d.game||{};
+  if(g.started&&!onlineLastStarted){onlineLastStarted=true;emitOnline('game_started',{subject:d.meta.subject,grade:d.meta.grade});}
+  if(g.started&&g.round!==onlineLastQuestion){onlineLastQuestion=g.round;onlineHasAnswered=false;const q=g.questions[g.round];if(q)emitOnline('new_question',{round:g.round+1,total:g.questions.length,question:q.q,options:q.free||d.meta.subjectId==='math'?[]:q.a,free:!!q.free||d.meta.subjectId==='math'});}
+  if(g.result&&g.resolvedRound===g.round&&onlineLastResult!==g.round){onlineLastResult=g.round;emitOnline('round_result',g.result);}
+  if(g.finished&&!g.started&&onlineGameActive){onlineGameActive=false;const a=g.scores[0],b=g.scores[1], winner=a===b?'draw':(a>b?0:1);emitOnline('game_over',{winner:winner==='draw'?'draw':'player',winnerName:winner==='draw'?'':players[winner]?.name,players:players.map(p=>p.name),scores:g.scores});}
+  if(onlineIsHost&&g.started&&ids.length===2&&g.resolvedRound!==g.round){
+   const all=ids.every(uid=>d.players[uid]?.answeredRound===g.round);
+   if(all){const q=g.questions[g.round], results=ids.map(uid=>{const ans=d.players[uid].answer;let ok=q.free||d.meta.subjectId==='math'?normalizeOnline(ans)===normalizeOnline(q.a[q.c]):Number(ans)===q.c;return{name:d.players[uid].name,correct:ok};});const scores=(g.scores||[0,0]).map((v,i)=>v+(results[i].correct?1:0));const result={round:g.round,results,scores,players:ids.map(uid=>d.players[uid].name),correctAnswer:q.a[q.c]};roomPath(code+'/game').transaction(cur=>{if(!cur||cur.resolvedRound===cur.round)return;cur.resolvedRound=cur.round;cur.scores=scores;cur.result=result;return cur;});}
+  }
+ };
+ onlineRoomRef.on('value',handler);onlineUnsubscribe=()=>onlineRoomRef.off('value',handler);
+}
+async function leaveFirebaseRoom(code){if(!code)return;try{const root=roomPath(code),snap=await root.once('value'),d=snap.val();if(d){if(d.meta.hostUid===onlineMyId)await root.remove();else{await root.child('players/'+onlineMyId).remove();emitOnline('opponent_left');}}}catch(e){}if(onlineUnsubscribe)onlineUnsubscribe();onlineUnsubscribe=null;onlineRoomRef=null;onlineRoomCode='';onlineIsHost=false;onlineLastQuestion=-1;onlineLastResult=-1;onlineLastStarted=false;}
+$('saveFirebaseConfig').onclick=()=>{try{const cfg=JSON.parse($('firebaseConfig').value);if(!cfg.apiKey||!cfg.databaseURL||!cfg.projectId||!cfg.appId)throw new Error('Нужны apiKey, databaseURL, projectId и appId.');localStorage.setItem('redserFirebaseConfig',JSON.stringify(cfg));location.reload();}catch(e){toast('Проверь настройки: '+e.message);}};
+const savedCfg=firebaseConfig();if(savedCfg)$('firebaseConfig').value=JSON.stringify(savedCfg,null,2);
+function onlineOn(event,fn){(onlineHandlers[event]||(onlineHandlers[event]=[])).push(fn)}
+onlineOn('room_created',d=>{onlineRoomCode=d.code;onlineIsHost=true;showOnlineRoom(d);});
+onlineOn('room_joined',d=>{onlineRoomCode=d.code;onlineIsHost=false;showOnlineRoom(d);});
+onlineOn('room_update',d=>{showOnlineRoom(d);});
+onlineOn('room_error',d=>toast(d.message||'Ошибка комнаты.'));
+onlineOn('game_started',d=>{onlineGameActive=true;$('onlineRoom').style.display='none';$('onlineGame').style.display='block';$('onlineGameTitle').textContent=d.subject+' · '+d.grade+' класс';});
+onlineOn('new_question',d=>renderOnlineQuestion(d));
+onlineOn('answer_received',d=>{$('onlineGameNotice').textContent=d.message||'Ответ принят. Ждём второго игрока…';disableOnlineAnswers();});
+onlineOn('round_result',d=>{$('onlineGameScore1').textContent=d.scores[0];$('onlineGameScore2').textContent=d.scores[1];$('onlineGameName1').textContent=d.players[0];$('onlineGameName2').textContent=d.players[1];$('onlineGameNotice').textContent='Правильный ответ: '+d.correctAnswer+'. '+d.results.map(x=>x.name+': '+(x.correct?'верно':'неверно')).join(' · ');$('onlineNext').style.display=onlineIsHost?'inline-block':'none';$('onlineNext').textContent='Следующий вопрос →';});
+onlineOn('game_over',d=>{onlineGameActive=false;$('onlineQuestion').textContent=d.winner==='draw'?'Ничья!':('Победил(а): '+d.winnerName+'!');$('onlineAnswers').innerHTML='';$('onlineGameNotice').textContent='Игра завершена. Итоговый счёт: '+d.players[0]+' — '+d.scores[0]+', '+d.players[1]+' — '+d.scores[1]+'.';$('onlineNext').style.display='none';});
+onlineOn('opponent_left',()=>{$('onlineGameNotice').textContent='Друг отключился. Комната больше не может продолжить этот матч.';});
+function showOnlineRoom(d){$('onlineRoom').style.display='block';$('onlineRoomCode').textContent=d.code;$('onlinePlayers').textContent=d.players.map(p=>p.name).join(' и ')+(d.players.length<2?' · ожидаем друга':' · оба игрока в комнате');$('onlineScore1').textContent=(d.scores||[0,0])[0]||0;$('onlineScore2').textContent=(d.scores||[0,0])[1]||0;$('onlineLabel1').textContent=d.players[0]?.name||'Игрок 1';$('onlineLabel2').textContent=d.players[1]?.name||'Игрок 2';$('onlineStart').style.display=onlineIsHost&&d.players.length===2&&!d.started?'inline-block':'none';$('onlineRoomHint').textContent=d.players.length===2?'Оба игрока готовы. Создатель комнаты может начинать!':'Отправь код другу. Когда он подключится, можно начинать.';}
+function onlineCreateRoom(){if(!onlineSocket||!onlineSocket.connected){toast('Сначала подключи Firebase в настройках выше.');return;}const bank=getBank(),unique=[],seen=new Set();bank.forEach(q=>{const k=q.q+'|'+q.a[q.c];if(!seen.has(k)){seen.add(k);unique.push(q);}});if(!unique.length){toast('Для этой темы пока нет вопросов.');return;}const amount=Math.min(+$('count').value,unique.length),selected=shuffle(unique).slice(0,amount);onlineSocket.emit('create_room',{name:$('onlineName').value.trim()||'Игрок',subject:current.name,subjectId:current.id,grade:$('grade').value,topic,questions:selected});}
+function onlineJoinRoom(){if(!onlineSocket||!onlineSocket.connected){toast('Сначала подключи Firebase в настройках выше.');return;}const code=$('onlineCode').value.trim().toUpperCase();if(!code){toast('Введи код комнаты.');return;}onlineSocket.emit('join_room',{code,name:$('onlineName').value.trim()||'Игрок'});}
+function renderOnlineQuestion(d){onlineRoundData=d;onlineHasAnswered=false;$('onlineGameProgress').textContent=d.round+' / '+d.total;$('onlineGameRound').textContent=d.round;$('onlineGameBar').style.width=((d.round-1)/d.total*100)+'%';$('onlineQuestion').textContent=d.question;$('onlineAnswers').innerHTML='';$('onlineNext').style.display='none';$('onlineGameNotice').textContent='Ответь самостоятельно. Друг отвечает со своего телефона.';if(d.free){const wrap=document.createElement('div');wrap.className='math-entry';const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.placeholder='Твой ответ';const btn=document.createElement('button');btn.textContent='Ответить';btn.onclick=()=>submitOnlineAnswer(input.value);input.addEventListener('keydown',e=>{if(e.key==='Enter')submitOnlineAnswer(input.value)});wrap.append(input,btn);$('onlineAnswers').append(wrap);}else{d.options.forEach((v,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=v;b.onclick=()=>submitOnlineAnswer(i);$('onlineAnswers').append(b);});}}
+function submitOnlineAnswer(answer){if(onlineHasAnswered||!onlineSocket||!onlineRoomCode)return;onlineHasAnswered=true;onlineSocket.emit('submit_answer',{code:onlineRoomCode,answer});$('onlineGameNotice').textContent='Ответ отправлен. Ждём второго игрока…';disableOnlineAnswers();}
+function disableOnlineAnswers(){[...$('onlineAnswers').querySelectorAll('button,input')].forEach(x=>x.disabled=true);}
+function leaveOnline(){if(onlineSocket&&onlineRoomCode)onlineSocket.emit('leave_room',{code:onlineRoomCode});onlineRoomCode='';onlineGameActive=false;$('onlineRoom').style.display='none';$('onlineGame').style.display='none';$('onlineSetup').style.display='block';onlineStatus('Ты вышел из комнаты.');}
+$('onlineCreate').onclick=onlineCreateRoom;$('onlineJoin').onclick=onlineJoinRoom;$('onlineStart').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('start_game',{code:onlineRoomCode});};$('onlineNext').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('next_round',{code:onlineRoomCode});};$('onlineLeave').onclick=leaveOnline;$('onlineCopy').onclick=async()=>{try{await navigator.clipboard.writeText(onlineRoomCode);toast('Код комнаты скопирован!')}catch(e){window.prompt('Скопируй код комнаты:',onlineRoomCode)}};
+connectOnline();
+
+</script></body></html>
