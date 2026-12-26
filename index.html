@@ -41,18 +41,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <section>
 <h2>1. Выбери предмет</h2><div class="subjects" id="subjects"></div>
 </section>
-<section class="panel" id="curriculumPanel">
-<h2 style="margin-top:0">📖 Полная школьная программа · 1–11 классы</h2>
-<p class="muted">Каталог основных разделов по российской школьной программе. Выбери класс и предмет, чтобы открыть темы. Состав и номера параграфов могут отличаться в зависимости от учебника.</p>
-<div class="row">
-<div class="field"><label for="currGrade">Класс</label><select id="currGrade"><option value="1" >1 класс</option><option value="2" >2 класс</option><option value="3" >3 класс</option><option value="4" >4 класс</option><option value="5" selected>5 класс</option><option value="6" >6 класс</option><option value="7" >7 класс</option><option value="8" >8 класс</option><option value="9" >9 класс</option><option value="10" >10 класс</option><option value="11" >11 класс</option></select></div>
-<div class="field"><label for="currSubject">Предмет</label><select id="currSubject"></select></div>
-</div>
-<div id="curriculumTopics" class="topics" style="margin-top:14px"></div>
-<div id="curriculumDetail" class="feature" style="margin-top:12px;display:none"></div>
-<p class="muted" style="margin-bottom:0">Это первый слой каталога. Точные параграфы и задания будут добавляться по выбранным учебникам; пока каталог не выдаёт непроверенные вопросы за готовые.</p>
-</section>
-\n<section class="panel" id="setup">
+<section class="panel" id="setup">
 <h2 style="margin-top:0">2. Настрой задания</h2>
 <div class="row">
 <div class="field"><label for="grade">Класс</label><select id="grade"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></div>
@@ -166,6 +155,25 @@ const subjects=[
 {id:'phy',name:'Физика',icon:'⚗️',topics:['Сила и движение','Величины','Энергия'],locked:true,cost:150},
 {id:'geo',name:'География',icon:'🌍',topics:['Материки и океаны','Страны и столицы','Природа Земли'],locked:true,cost:130}
 ];
+// Добавляем школьные темы в существующие предметы и создаём недостающие предметы.
+(function mergeCurriculumIntoSubjects(){
+ const catalog=window.REDSER_CURRICULUM||{};
+ const aliases={'Алгебра':'Математика','Геометрия':'Математика','Алгебра и начала анализа':'Математика','Литературное чтение':'Литература'};
+ const icons={'Литература':'📖','Окружающий мир':'🌱','Обществознание':'🏛️','Химия':'🧪','Информатика':'💻'};
+ const byName=new Map(subjects.map(s=>[s.name,s]));
+ Object.keys(catalog).sort((a,b)=>Number(a)-Number(b)).forEach(grade=>{
+  Object.entries(catalog[grade]).forEach(([rawName,lessons])=>{
+   const name=aliases[rawName]||rawName;
+   let subject=byName.get(name);
+   if(!subject){
+    const id='school_'+Object.keys(icons).indexOf(name);
+    subject={id:id+'_'+name.toLowerCase().replace(/[^a-zа-яё]/gi,''),name,icon:icons[name]||'📘',topics:[]};
+    subjects.push(subject);byName.set(name,subject);
+   }
+   lessons.forEach(lesson=>{if(!subject.topics.includes(lesson))subject.topics.push(lesson)});
+  });
+ });
+})();
 const banks={
 math:[
 {t:'Степени и корни',q:'2 × 7² = ?',a:['49','72','98','64'],c:2},
@@ -194,7 +202,6 @@ geo:[{t:'Материки и океаны',q:'Какой материк самы
 const $=id=>document.getElementById(id);
 let data=JSON.parse(localStorage.getItem('redserData')||'null')||{coins:0,correct:0,done:0,unlocked:['ru','math','hist'],hint:false,seen:[],wrong:[],daily:0,dailyClaimed:false,lastDay:'',streak:0,badges:[]};data.seen=data.seen||[];const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?data.streak+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.wrong=data.wrong||[];data.daily=data.daily||0;data.badges=data.badges||[];
 let current=subjects[0],topic=current.topics[0],questions=[],index=0,sessionEarned=0,sessionCorrect=0;
-let curriculumModeBank=null;
 let redserCloudUid='',redserCloudReady=false,redserCloudTimer=null,redserCloudLoading=false;
 function mergeProgress(local,cloud){
  const a=local||{},b=cloud||{};const merged={...a,...b};
@@ -247,7 +254,7 @@ items.forEach(([w,part,type],i)=>out.push(makeQuestion(topic,`В слове «${
 }
 return out;
 }
-function getBank(){if(Array.isArray(curriculumModeBank))return curriculumModeBank;let bank=[...(banks[current.id]||[])];
+function getBank(){const grade=$('grade').value;const curriculumKey=grade+'|'+current.name+'|'+topic;const curated=(window.REDSER_CURRICULUM_QUESTIONS||{})[curriculumKey];if(Array.isArray(curated)&&curated.length)return curated.map(q=>({...q,t:topic}));let bank=[...(banks[current.id]||[])];
 if(current.id==='ru')bank=bank.concat(extraRussianQuestions());
 if(current.id==='math'&&topic==='Умножение и деление'){for(let i=0;i<240;i++){let a=3+(i*7)%47,b=2+(i*11)%19;let product=a*b;let q=`${a} × ${b} = ?`;bank.push({t:topic,q,a:[String(product+1),String(product),String(Math.max(0,product-2)),String(a+b)],c:1});let d=2+(i*5)%18;if((a*d)%d===0)bank.push({t:topic,q:`${a*d} ÷ ${d} = ?`,a:[String(a+1),String(a),String(a*d),String(Math.max(1,a-2))],c:1})}}
 if(current.id==='math'&&topic==='Степени и корни'){
@@ -440,28 +447,5 @@ function leaveOnline(){if(onlineSocket&&onlineRoomCode)onlineSocket.emit('leave_
 $('onlineCreate').onclick=onlineCreateRoom;$('onlineJoin').onclick=onlineJoinRoom;$('onlineStart').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('start_game',{code:onlineRoomCode});};$('onlineNext').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('next_round',{code:onlineRoomCode});};$('onlineLeave').onclick=leaveOnline;$('onlineCopy').onclick=async()=>{try{await navigator.clipboard.writeText(onlineRoomCode);toast('Код комнаты скопирован!')}catch(e){window.prompt('Скопируй код комнаты:',onlineRoomCode)}};
 connectOnline();
 
-// Каталог школьной программы 1–11 классы
-function renderCurriculum(){
- const grade=document.getElementById('currGrade').value;
- const catalog=window.REDSER_CURRICULUM[grade]||{};
- const sel=document.getElementById('currSubject');
- const previous=sel.value;
- sel.innerHTML='';
- Object.keys(catalog).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;sel.append(o)});
- if(catalog[previous])sel.value=previous;
- renderCurriculumTopics();
-}
-function renderCurriculumTopics(){
- const grade=document.getElementById('currGrade').value;
- const subject=document.getElementById('currSubject').value;
- const topics=(window.REDSER_CURRICULUM[grade]||{})[subject]||[];
- const wrap=document.getElementById('curriculumTopics');
- const detail=document.getElementById('curriculumDetail');
- wrap.innerHTML='';detail.style.display='none';
- topics.forEach((name,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=(i+1)+'. '+name;b.onclick=()=>{const key=grade+'|'+subject+'|'+name;const bank=(window.REDSER_CURRICULUM_QUESTIONS||{})[key]||[];detail.style.display='block';detail.innerHTML='<b>'+name.replace(/</g,'&lt;')+'</b><p class="muted">Класс: '+grade+' · Предмет: '+subject+'. В стартовом наборе: '+bank.length+' вопросов.</p>';if(bank.length){const go=document.createElement('button');go.textContent='Начать тренировку →';go.onclick=()=>{curriculumModeBank=bank;current={id:'curriculum_'+grade+'_'+subject,name:subject,topics:[name]};topic=name;$('grade').value=grade;$('paragraph').value=name;start();};detail.append(go);}else{const note=document.createElement('p');note.className='muted';note.textContent='Задания для этой темы ещё готовятся. Сначала добавляются проверенные вопросы, затем расширяется банк.';detail.append(note);}};wrap.append(b);});
-}
-document.getElementById('currGrade').addEventListener('change',renderCurriculum);
-document.getElementById('currSubject').addEventListener('change',renderCurriculumTopics);
-renderCurriculum();
 
 </script></body></html>
