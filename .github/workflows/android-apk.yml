@@ -85,28 +85,21 @@ jobs:
               icon.save(f"{out}/{name}/ic_launcher_round.png",optimize=True)
           PY
           /usr/bin/python3 /tmp/redser-icon/draw_icon.py
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="432" android:viewportHeight="432">
-              <path android:fillColor="#D58B43" android:pathData="M14,300 L418,300 L418,416 L14,416 Z"/>
-              <path android:fillColor="#E9A451" android:pathData="M14,300 L418,300 L418,318 L14,318 Z"/>
-              <path android:fillColor="#C47A35" android:pathData="M14,260 L78,260 L78,342 L14,342 Z M354,260 L418,260 L418,342 L354,342 Z"/>
-              <path android:fillColor="#C91F20" android:pathData="M270,240 L365,302 L336,309 L290,278 Z M272,254 L355,326 L318,322 L278,285 Z"/>
-              <path android:fillColor="#F2382E" android:pathData="M217,72 C263,72 300,109 300,154 C316,198 316,271 282,303 C242,341 158,326 132,284 C101,234 118,150 145,112 C162,85 187,72 217,72 Z"/>
-              <path android:fillColor="#C91F20" android:pathData="M287,237 C325,252 350,284 350,300 C350,312 328,305 307,292 C278,274 251,244 224,216 C248,193 269,209 287,237 Z"/>
-              <path android:fillColor="#F6A623" android:pathData="M151,158 L105,178 L154,190 L174,176 Z"/>
-              <path android:fillColor="#241615" android:pathData="M205,132 m-15,0 a15,15 0,1 0,30 0 a15,15 0,1 0,-30 0"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M202,142 m-5,0 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0"/>
-              <path android:fillColor="#512B24" android:pathData="M189,304 L182,337 L163,344 L198,344 Z M243,304 L238,337 L220,344 L255,344 Z"/>
-          </vector>
-          EOF
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@android:color/white"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          # Use classic raster launcher icons for reliable compatibility with Android installers.
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p='android/app/src/main/AndroidManifest.xml'
+          tree=ET.parse(p)
+          root=tree.getroot()
+          android='{http://schemas.android.com/apk/res/android}'
+          app=root.find('application')
+          app.set(android+'icon','@mipmap/ic_launcher')
+          app.set(android+'roundIcon','@mipmap/ic_launcher_round')
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          PY
+          test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          file android/app/src/main/res/mipmap-mdpi/ic_launcher.png
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
