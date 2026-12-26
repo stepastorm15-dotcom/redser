@@ -69,6 +69,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
  </div>
  <div class="field"><label for="firebaseConfig">Настройки Firebase (JSON)</label><textarea id="firebaseConfig" rows="4" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...","projectId":"...","appId":"..."}'></textarea></div>
  <div class="row"><button class="secondary" id="saveFirebaseConfig">Сохранить настройки и подключиться</button></div>
+<p class="muted" id="cloudSaveStatus" role="status">☁️ Проверяем подключение и облачное сохранение…</p>
 <div class="row">
  <div class="field"><label for="onlineName">Твоё имя</label><input id="onlineName" maxlength="18" placeholder="Например, Саша"></div>
  <div class="field"><label for="onlineCode">Код комнаты друга</label><input id="onlineCode" maxlength="6" placeholder="Например, RDS482" autocapitalize="characters"></div>
@@ -137,7 +138,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <div class="shopitem"><div><b>⚗️ Открыть физику</b><p>Новые задания по физике.</p></div><button class="tiny" id="phyBuy">150 🪙</button></div>
 <div class="shopitem"><div><b>🌍 Открыть географию</b><p>Материки, океаны и страны.</p></div><button class="tiny" id="geoBuy">130 🪙</button></div>
 </section>
-<footer>Redser · Учебный тренажёр с миссиями, значками и повторением ошибок. Прогресс сохраняется на этом устройстве. Для установки открой сайт по HTTPS и выбери «Установить приложение» в меню браузера.</footer>
+<footer>Redser · Учебный тренажёр с миссиями, значками и повторением ошибок. Прогресс сохраняется на устройстве и синхронизируется с Firebase для этого анонимного профиля. Для установки открой сайт по HTTPS и выбери «Установить приложение» в меню браузера.</footer>
 </main><div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -180,7 +181,19 @@ geo:[{t:'Материки и океаны',q:'Какой материк самы
 const $=id=>document.getElementById(id);
 let data=JSON.parse(localStorage.getItem('redserData')||'null')||{coins:0,correct:0,done:0,unlocked:['ru','math','hist'],hint:false,seen:[],wrong:[],daily:0,dailyClaimed:false,lastDay:'',streak:0,badges:[]};data.seen=data.seen||[];const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?data.streak+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.wrong=data.wrong||[];data.daily=data.daily||0;data.badges=data.badges||[];
 let current=subjects[0],topic=current.topics[0],questions=[],index=0,sessionEarned=0,sessionCorrect=0;
-function save(){localStorage.setItem('redserData',JSON.stringify(data));renderStats()}
+let redserCloudUid='',redserCloudReady=false,redserCloudTimer=null,redserCloudLoading=false;
+function mergeProgress(local,cloud){
+ const a=local||{},b=cloud||{};const merged={...a,...b};
+ ['coins','correct','done','daily','streak'].forEach(k=>merged[k]=Math.max(Number(a[k]||0),Number(b[k]||0)));
+ ['seen','wrong','badges','unlocked'].forEach(k=>{const x=[...(a[k]||[]),...(b[k]||[])];const seen=new Set();merged[k]=x.filter(v=>{const key=typeof v==='string'?v:JSON.stringify(v);if(seen.has(key))return false;seen.add(key);return true;});});
+ merged.dailyClaimed=!!(a.dailyClaimed||b.dailyClaimed);merged.hint=!!(a.hint||b.hint);
+ if((a.lastDay||'')>(b.lastDay||'')){merged.lastDay=a.lastDay;merged.daily=a.daily;merged.dailyClaimed=a.dailyClaimed;merged.streak=Math.max(a.streak||0,b.streak||0);}
+ return merged;
+}
+
+function save(){localStorage.setItem('redserData',JSON.stringify(data));renderStats();
+ if(redserCloudReady&&redserCloudUid&&window.firebase?.database){clearTimeout(redserCloudTimer);redserCloudTimer=setTimeout(()=>{firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data).then(()=>{const el=$('cloudSaveStatus');if(el)el.textContent='☁️ Прогресс сохранён';}).catch(e=>{const el=$('cloudSaveStatus');if(el)el.textContent='⚠️ Нет связи — прогресс пока сохранён на устройстве';console.warn('Redser cloud save:',e);});},450);}
+}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length}
 function renderSubjects(){$('subjects').innerHTML='';subjects.forEach(s=>{let unlocked=data.unlocked.includes(s.id);let b=document.createElement('button');b.className='subject'+(current.id===s.id?' active':'')+(!unlocked?' locked':'');b.innerHTML=`<span class="emoji">${s.icon}</span><span>${s.name}</span>${unlocked?'':'<span class="lock">🔒</span>'}`;b.onclick=()=>{if(!unlocked){toast('Открой этот предмет в магазине.');return}current=s;topic=s.topics[0];renderSubjects();renderTopics()};$('subjects').append(b)})}
@@ -301,11 +314,21 @@ function connectOnline(){
  if(!cfg){onlineStatus('Чтобы включить сетевую игру, сначала добавь настройки Firebase в поле выше.');return;}
  try{
   if(!firebase.apps.length)firebase.initializeApp(cfg);
-  firebase.auth().signInAnonymously().then(cred=>{
-   onlineMyId=cred.user.uid;
+  firebase.auth().signInAnonymously().then(async cred=>{
+   onlineMyId=cred.user.uid;redserCloudUid=cred.user.uid;redserCloudReady=false;redserCloudLoading=true;
+   try{
+    const snap=await firebase.database().ref('userProgress/'+redserCloudUid+'/data').once('value');
+    const cloud=snap.val();
+    if(cloud){data=mergeProgress(JSON.parse(localStorage.getItem('redserData')||'null')||data,cloud);}
+    localStorage.setItem('redserData',JSON.stringify(data));
+    redserCloudReady=true;redserCloudLoading=false;
+    const status=$('cloudSaveStatus');if(status)status.textContent='☁️ Прогресс синхронизирован';
+    await firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data);
+    renderStats();renderSubjects();renderTopics();
+   }catch(syncError){redserCloudLoading=false;redserCloudReady=true;const status=$('cloudSaveStatus');if(status)status.textContent='⚠️ Облачная синхронизация недоступна — работает локальное сохранение';console.warn('Redser progress sync:',syncError);}
    onlineSocket={connected:true,id:onlineMyId,on:(ev,fn)=>{(onlineHandlers[ev]||(onlineHandlers[ev]=[])).push(fn)},emit:(ev,data)=>handleFirebaseEvent(ev,data)};
-   onlineStatus('Firebase подключён. Можно создать комнату или войти по коду.');
-  }).catch(e=>{onlineStatus('Не удалось войти в Firebase: '+e.message);});
+   onlineStatus('Firebase подключён. Прогресс привязан к этому профилю. Можно создать комнату или войти по коду.');
+  }).catch(e=>{onlineStatus('Не удалось войти в Firebase: '+e.message);const status=$('cloudSaveStatus');if(status)status.textContent='⚠️ Нет подключения — прогресс сохранится на устройстве';});
  }catch(e){onlineStatus('Проверь JSON настроек Firebase: '+e.message);}
 }
 function roomPath(code){return firebase.database().ref('rooms/'+code)}
