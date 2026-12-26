@@ -218,9 +218,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 </style>
 <footer>Redser · Учебный тренажёр с миссиями, значками и повторением ошибок. Прогресс сохраняется на устройстве и синхронизируется с Firebase для этого анонимного профиля. Для установки открой сайт по HTTPS и выбери «Установить приложение» в меню браузера.</footer>
 </main><div class="toast" id="toast"></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<!-- Firebase загружается по требованию, чтобы интернет не блокировал запуск игры. -->
 <script src="./curriculum.js"></script>
 <script src="./curriculum-questions.js"></script>
 <script src="./grade1-questions.js"></script>
@@ -433,27 +431,59 @@ function emitOnline(event,data){(onlineHandlers[event]||[]).forEach(fn=>{try{fn(
 function onlineError(message){emitOnline('room_error',{message});}
 const REDSER_FIREBASE_CONFIG = {"apiKey":"AIzaSyBf__cSq0JfV2xaKXVNUcYiG8LC0bRgYSE","authDomain":"redser-bb884.firebaseapp.com","databaseURL":"https://redser-bb884-default-rtdb.europe-west1.firebasedatabase.app","projectId":"redser-bb884","storageBucket":"redser-bb884.firebasestorage.app","messagingSenderId":"1094644034146","appId":"1:1094644034146:web:a670917e94b13ae0367f3b"};
 function firebaseConfig(){try{const saved=JSON.parse(localStorage.getItem('redserFirebaseConfig')||'null');return saved&&saved.projectId===REDSER_FIREBASE_CONFIG.projectId?saved:REDSER_FIREBASE_CONFIG}catch(e){return REDSER_FIREBASE_CONFIG}}
+let redserFirebaseLoadPromise=null;
+function loadFirebaseSdk(){
+ if(window.firebase?.apps&&window.firebase?.database)return Promise.resolve();
+ if(redserFirebaseLoadPromise)return redserFirebaseLoadPromise;
+ redserFirebaseLoadPromise=(async()=>{
+  const files=[
+   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+   'https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js'
+  ];
+  for(const src of files){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=src;script.async=true;
+    const timer=setTimeout(()=>{script.remove();reject(new Error('Превышено время загрузки сетевого модуля.'))},9000);
+    script.onload=()=>{clearTimeout(timer);resolve()};
+    script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('Не удалось загрузить сетевой модуль.'))};
+    document.head.appendChild(script);
+   });
+  }
+ })().catch(error=>{redserFirebaseLoadPromise=null;throw error});
+ return redserFirebaseLoadPromise;
+}
 function connectOnline(){
  const cfg=firebaseConfig();
  if(!cfg){onlineStatus('Чтобы включить сетевую игру, сначала добавь настройки Firebase в поле выше.');return;}
- try{
+ onlineStatus('Игра уже работает. Подключаем сетевые функции отдельно…');
+ loadFirebaseSdk().then(()=>{
   if(!firebase.apps.length)firebase.initializeApp(cfg);
-  firebase.auth().signInAnonymously().then(async cred=>{
-   onlineMyId=cred.user.uid;redserCloudUid=cred.user.uid;redserCloudReady=false;redserCloudLoading=true;
-   try{
-    const snap=await firebase.database().ref('userProgress/'+redserCloudUid+'/data').once('value');
-    const cloud=snap.val();
-    if(cloud){data=mergeProgress(JSON.parse(localStorage.getItem('redserData')||'null')||data,cloud);}
-    localStorage.setItem('redserData',JSON.stringify(data));
-    redserCloudReady=true;redserCloudLoading=false;
-    const status=$('cloudSaveStatus');if(status)status.textContent='☁️ Прогресс синхронизирован';
-    await firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data);
-    renderStats();renderSubjects();renderTopics();
-   }catch(syncError){redserCloudLoading=false;redserCloudReady=true;const status=$('cloudSaveStatus');if(status)status.textContent='⚠️ Облачная синхронизация недоступна — работает локальное сохранение';console.warn('Redser progress sync:',syncError);}
-   onlineSocket={connected:true,id:onlineMyId,on:(ev,fn)=>{(onlineHandlers[ev]||(onlineHandlers[ev]=[])).push(fn)},emit:(ev,data)=>handleFirebaseEvent(ev,data)};
-   onlineStatus('Firebase подключён. Прогресс привязан к этому профилю. Можно создать комнату или войти по коду.');
-  }).catch(e=>{onlineStatus('Не удалось войти в Firebase: '+e.message);const status=$('cloudSaveStatus');if(status)status.textContent='⚠️ Нет подключения — прогресс сохранится на устройстве';});
- }catch(e){onlineStatus('Проверь JSON настроек Firebase: '+e.message);}
+  return firebase.auth().signInAnonymously();
+ }).then(async cred=>{
+  onlineMyId=cred.user.uid;redserCloudUid=cred.user.uid;redserCloudReady=false;redserCloudLoading=true;
+  try{
+   const snap=await firebase.database().ref('userProgress/'+redserCloudUid+'/data').once('value');
+   const cloud=snap.val();
+   if(cloud)data=mergeProgress(JSON.parse(localStorage.getItem('redserData')||'null')||data,cloud);
+   localStorage.setItem('redserData',JSON.stringify(data));
+   redserCloudReady=true;redserCloudLoading=false;
+   const status=$('cloudSaveStatus');if(status)status.textContent='☁️ Прогресс синхронизирован';
+   await firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data);
+   renderStats();renderSubjects();renderTopics();
+  }catch(syncError){
+   redserCloudLoading=false;redserCloudReady=false;
+   const status=$('cloudSaveStatus');if(status)status.textContent='⚠️ Облако недоступно — прогресс сохраняется на устройстве';
+   console.warn('Redser progress sync:',syncError);
+  }
+  onlineSocket={connected:true,id:onlineMyId,on:(ev,fn)=>{(onlineHandlers[ev]||(onlineHandlers[ev]=[])).push(fn)},emit:(ev,data)=>handleFirebaseEvent(ev,data)};
+  onlineStatus('Сетевые функции подключены. Можно создать комнату или войти по коду.');
+ }).catch(e=>{
+  onlineSocket=null;
+  onlineStatus('Офлайн-режим: игра работает, сетевые комнаты пока недоступны.');
+  const status=$('cloudSaveStatus');if(status)status.textContent='📱 Прогресс сохраняется на устройстве. Для облака нужен интернет.';
+  console.warn('RED SER Firebase:',e);
+ });
 }
 function roomPath(code){return firebase.database().ref('rooms/'+code)}
 function cleanOnlineName(v){return String(v||'Игрок').trim().slice(0,18)||'Игрок'}
