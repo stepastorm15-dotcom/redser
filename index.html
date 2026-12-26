@@ -154,6 +154,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="./curriculum.js"></script>
 <script>
 const subjects=[
 {id:'ru',name:'Русский язык',icon:'📚',topics:['Корень слова','Части речи','Орфография','Состав слова']},
@@ -436,5 +437,29 @@ function disableOnlineAnswers(){[...$('onlineAnswers').querySelectorAll('button,
 function leaveOnline(){if(onlineSocket&&onlineRoomCode)onlineSocket.emit('leave_room',{code:onlineRoomCode});onlineRoomCode='';onlineGameActive=false;$('onlineRoom').style.display='none';$('onlineGame').style.display='none';$('onlineSetup').style.display='block';onlineStatus('Ты вышел из комнаты.');}
 $('onlineCreate').onclick=onlineCreateRoom;$('onlineJoin').onclick=onlineJoinRoom;$('onlineStart').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('start_game',{code:onlineRoomCode});};$('onlineNext').onclick=()=>{if(onlineSocket&&onlineRoomCode)onlineSocket.emit('next_round',{code:onlineRoomCode});};$('onlineLeave').onclick=leaveOnline;$('onlineCopy').onclick=async()=>{try{await navigator.clipboard.writeText(onlineRoomCode);toast('Код комнаты скопирован!')}catch(e){window.prompt('Скопируй код комнаты:',onlineRoomCode)}};
 connectOnline();
+
+// Каталог школьной программы 1–11 классы
+function renderCurriculum(){
+ const grade=document.getElementById('currGrade').value;
+ const catalog=window.REDSER_CURRICULUM[grade]||{};
+ const sel=document.getElementById('currSubject');
+ const previous=sel.value;
+ sel.innerHTML='';
+ Object.keys(catalog).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;sel.append(o)});
+ if(catalog[previous])sel.value=previous;
+ renderCurriculumTopics();
+}
+function renderCurriculumTopics(){
+ const grade=document.getElementById('currGrade').value;
+ const subject=document.getElementById('currSubject').value;
+ const topics=(window.REDSER_CURRICULUM[grade]||{})[subject]||[];
+ const wrap=document.getElementById('curriculumTopics');
+ const detail=document.getElementById('curriculumDetail');
+ wrap.innerHTML='';detail.style.display='none';
+ topics.forEach((name,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=(i+1)+'. '+name;b.onclick=()=>{detail.style.display='block';detail.innerHTML='<b>'+name.replace(/</g,'&lt;')+'</b><p class="muted">Класс: '+grade+' · Предмет: '+subject+'. Точные параграфы зависят от выбранного учебника.</p>';};wrap.append(b);});
+}
+document.getElementById('currGrade').addEventListener('change',renderCurriculum);
+document.getElementById('currSubject').addEventListener('change',renderCurriculumTopics);
+renderCurriculum();
 
 </script></body></html>
