@@ -215,21 +215,45 @@ phy:[{t:'Сила и движение',q:'В каких единицах изм�
 geo:[{t:'Материки и океаны',q:'Какой материк самый большой?',a:['Африка','Евразия','Австралия','Антарктида'],c:1},{t:'Страны и столицы',q:'Столица Франции — это…',a:['Рим','Берлин','Париж','Мадрид'],c:2},{t:'Природа Земли',q:'Как называется воздушная оболочка Земли?',a:['Гидросфера','Литосфера','Атмосфера','Биосфера'],c:2}]
 };
 const $=id=>document.getElementById(id);
-let data=JSON.parse(localStorage.getItem('redserData')||'null')||{coins:0,correct:0,done:0,unlocked:['ru','math','hist'],hint:false,seen:[],wrong:[],daily:0,dailyClaimed:false,lastDay:'',streak:0,badges:[]};data.seen=data.seen||[];const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?data.streak+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.wrong=data.wrong||[];data.daily=data.daily||0;data.badges=data.badges||[];
+const REDSER_DATA_KEY='redserData', REDSER_BACKUP_KEY='redserDataBackup', REDSER_DATA_VERSION=2;
+function readRedserData(){
+ const defaults={coins:0,correct:0,done:0,unlocked:['ru','math','hist'],hint:false,seen:[],wrong:[],daily:0,dailyClaimed:false,lastDay:'',streak:0,badges:[]};
+ for(const key of [REDSER_DATA_KEY,REDSER_BACKUP_KEY]){
+  try{const raw=localStorage.getItem(key);if(!raw)continue;const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))return {...defaults,...parsed};}catch(e){console.warn('RED SER: не удалось прочитать сохранение',key,e);}
+ }
+ return defaults;
+}
+let data=readRedserData();
+data.coins=Math.max(0,Number(data.coins)||0);data.correct=Math.max(0,Number(data.correct)||0);data.done=Math.max(0,Number(data.done)||0);
+data.seen=Array.isArray(data.seen)?data.seen:[];data.wrong=Array.isArray(data.wrong)?data.wrong:[];data.badges=Array.isArray(data.badges)?data.badges:[];data.unlocked=Array.isArray(data.unlocked)?data.unlocked:['ru','math','hist'];data.dataVersion=REDSER_DATA_VERSION;
+const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?(Number(data.streak)||0)+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.daily=Number(data.daily)||0;data.streak=Number(data.streak)||0;data.dailyClaimed=!!data.dailyClaimed;
 let current=subjects[0],topic=current.topics[0],questions=[],index=0,sessionEarned=0,sessionCorrect=0;
 let redserCloudUid='',redserCloudReady=false,redserCloudTimer=null,redserCloudLoading=false;
 function mergeProgress(local,cloud){
- const a=local||{},b=cloud||{};const merged={...a,...b};
+ const a=local||{},b=cloud||{},merged={...a,...b};
  ['coins','correct','done','daily','streak'].forEach(k=>merged[k]=Math.max(Number(a[k]||0),Number(b[k]||0)));
- ['seen','wrong','badges','unlocked'].forEach(k=>{const x=[...(a[k]||[]),...(b[k]||[])];const seen=new Set();merged[k]=x.filter(v=>{const key=typeof v==='string'?v:JSON.stringify(v);if(seen.has(key))return false;seen.add(key);return true;});});
+ ['seen','wrong','badges','unlocked'].forEach(k=>{const x=[...(Array.isArray(a[k])?a[k]:[]),...(Array.isArray(b[k])?b[k]:[])];const seen=new Set();merged[k]=x.filter(v=>{const key=typeof v==='string'?v:JSON.stringify(v);if(seen.has(key))return false;seen.add(key);return true;});});
  merged.dailyClaimed=!!(a.dailyClaimed||b.dailyClaimed);merged.hint=!!(a.hint||b.hint);
+ const aa=a.adventure||{},bb=b.adventure||{};
+ merged.adventure={...aa,...bb,xp:Math.max(Number(aa.xp)||0,Number(bb.xp)||0),sessions:Math.max(Number(aa.sessions)||0,Number(bb.sessions)||0),perfect:Math.max(Number(aa.perfect)||0,Number(bb.perfect)||0),claimed:[...new Set([...(aa.claimed||[]),...(bb.claimed||[])])],lastPerfectDay:[aa.lastPerfectDay||'',bb.lastPerfectDay||''].sort().at(-1)};
  if((a.lastDay||'')>(b.lastDay||'')){merged.lastDay=a.lastDay;merged.daily=a.daily;merged.dailyClaimed=a.dailyClaimed;merged.streak=Math.max(a.streak||0,b.streak||0);}
- return merged;
+ merged.dataVersion=REDSER_DATA_VERSION;return merged;
 }
-
-function save(){localStorage.setItem('redserData',JSON.stringify(data));renderStats();
+function persistRedserLocal(){
+ const serialized=JSON.stringify(data);
+ try{
+  const previous=localStorage.getItem(REDSER_DATA_KEY);
+  if(previous&&previous!==serialized)localStorage.setItem(REDSER_BACKUP_KEY,previous);
+  localStorage.setItem(REDSER_DATA_KEY,serialized);
+  return true;
+ }catch(e){console.error('RED SER: ошибка локального сохранения',e);const el=$('cloudSaveStatus');if(el)el.textContent='⚠️ Браузер не смог сохранить данные. Освободи место в хранилище.';return false;}
+}
+function save(){
+ data.dataVersion=REDSER_DATA_VERSION;persistRedserLocal();renderStats();
  if(redserCloudReady&&redserCloudUid&&window.firebase?.database){clearTimeout(redserCloudTimer);redserCloudTimer=setTimeout(()=>{firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data).then(()=>{const el=$('cloudSaveStatus');if(el)el.textContent='☁️ Прогресс сохранён';}).catch(e=>{const el=$('cloudSaveStatus');if(el)el.textContent='⚠️ Нет связи — прогресс пока сохранён на устройстве';console.warn('Redser cloud save:',e);});},450);}
 }
+window.addEventListener('pagehide',()=>{persistRedserLocal();if(redserCloudReady&&redserCloudUid&&window.firebase?.database){try{firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data);}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistRedserLocal();});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length}
 function renderSubjects(){$('subjects').innerHTML='';subjects.forEach(s=>{let unlocked=data.unlocked.includes(s.id);let b=document.createElement('button');b.className='subject'+(current.id===s.id?' active':'')+(!unlocked?' locked':'');b.innerHTML=`<span class="emoji">${s.icon}</span><span>${s.name}</span>${unlocked?'':'<span class="lock">🔒</span>'}`;b.onclick=()=>{if(!unlocked){toast('Открой этот предмет в магазине.');return}current=s;topic=s.topics[0];renderSubjects();renderTopics()};$('subjects').append(b)})}
@@ -463,8 +487,8 @@ $('onlineCreate').onclick=onlineCreateRoom;$('onlineJoin').onclick=onlineJoinRoo
 
 // REDSER ADVENTURE: XP, уровни, маршрут и понятные игровые цели.
 const ADV_KEY='redserAdventure_v1';
-let adv=(()=>{try{return Object.assign({xp:0,sessions:0,perfect:0,lastPerfectDay:'',claimed:[]},JSON.parse(localStorage.getItem(ADV_KEY)||'{}'))}catch(e){return{xp:0,sessions:0,perfect:0,lastPerfectDay:'',claimed:[]}}})();
-function advSave(){try{localStorage.setItem(ADV_KEY,JSON.stringify(adv))}catch(e){}advRender()}
+let adv=(()=>{const defaults={xp:0,sessions:0,perfect:0,lastPerfectDay:'',claimed:[]};try{const legacy=JSON.parse(localStorage.getItem(ADV_KEY)||'{}')||{};const stored=data.adventure||{};return {...defaults,...legacy,...stored,xp:Math.max(Number(legacy.xp)||0,Number(stored.xp)||0),sessions:Math.max(Number(legacy.sessions)||0,Number(stored.sessions)||0),perfect:Math.max(Number(legacy.perfect)||0,Number(stored.perfect)||0),claimed:[...new Set([...(legacy.claimed||[]),...(stored.claimed||[])])]};}catch(e){return {...defaults,...(data.adventure||{})}}})();
+function advSave(){data.adventure={...adv,claimed:[...(adv.claimed||[])]};try{localStorage.setItem(ADV_KEY,JSON.stringify(adv))}catch(e){}save();advRender()}
 function advLevel(){return Math.floor(Math.max(0,adv.xp)/100)+1}
 function advRender(){const level=advLevel(),within=adv.xp%100,rank=level>=20?'Легенда RED SER':level>=10?'Гений знаний':level>=5?'Исследователь':level>=3?'Ученик-мастер':'Новичок';const el=id=>document.getElementById(id);if(!el('advLevel'))return;el('advLevel').textContent=level;el('advRank').textContent=rank;el('advXpText').textContent=within+' / 100 XP';el('advXpBar').style.width=within+'%';const vals=[Math.min(data.daily||0,5),Math.min(data.correct||0,15),Math.min(adv.sessions,3)];const labels=['Ещё '+Math.max(0,5-vals[0])+' верных сегодня','Ещё '+Math.max(0,15-vals[1])+' верных ответов','Ещё '+Math.max(0,3-vals[2])+' тренировки'];for(let i=1;i<=3;i++){el('advTrack'+i).style.width=(vals[i-1]/[5,15,3][i-1]*100)+'%';el('advMission'+i).textContent=vals[i-1]>=[5,15,3][i-1]?'Выполнено! Отличная работа 🎉':labels[i-1]}const nodes=[...el('advPath').children];nodes.forEach((n,i)=>{n.className='adv-node'+(level>i+1?' done':level===i+1?' current':'')});el('advTip').textContent=adv.perfect?'Идеальных тренировок: '+adv.perfect+' · Продолжай исследование!':'За каждый верный ответ +10 XP. За 100% правильных ответов — бонусные редкоины.'}
 function advCorrect(){adv.xp+=10;advSave()}
