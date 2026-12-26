@@ -89,6 +89,7 @@ jobs:
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
+          ET.register_namespace('android','http://schemas.android.com/apk/res/android')
           p='android/app/src/main/AndroidManifest.xml'
           tree=ET.parse(p)
           root=tree.getroot()
