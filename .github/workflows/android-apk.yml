@@ -39,23 +39,65 @@ jobs:
           cp index.html curriculum.js curriculum-questions.js grade1-questions.js www/
       - name: Add Android platform
         run: npx cap add android
-      - name: Apply RED SER launcher icon
+      - name: Generate visible RED SER launcher icons
         run: |
-          mkdir -p android/app/src/main/res/drawable
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+          mkdir -p /tmp/redser-icon
+          cat > /tmp/redser-icon/draw_icon.py <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          S=432
+          im=Image.new("RGBA",(S,S),(255,255,255,255))
+          d=ImageDraw.Draw(im)
+          # Wooden fence
+          d.rounded_rectangle((14,300,418,416),radius=28,fill="#D58B43")
+          d.rectangle((14,300,418,318),fill="#E9A451")
+          d.rectangle((14,390,418,416),fill="#B96F32")
+          d.rounded_rectangle((14,260,78,342),radius=13,fill="#C47A35")
+          d.rounded_rectangle((354,260,418,342),radius=13,fill="#C47A35")
+          # Bird tail behind body
+          d.polygon([(270,240),(365,302),(336,309),(290,278)],fill="#C91F20")
+          d.polygon([(272,254),(355,326),(318,322),(278,285)],fill="#B91E20")
+          # Main body and head
+          d.ellipse((118,110,316,320),fill="#F2382E")
+          d.ellipse((145,72,300,236),fill="#F2382E")
+          # Wing
+          d.ellipse((224,175,350,300),fill="#C91F20")
+          # Beak
+          d.polygon([(151,158),(105,178),(154,190),(174,176)],fill="#F6A623")
+          # Eye and highlight
+          d.ellipse((190,132,220,162),fill="#241615")
+          d.ellipse((198,137,207,146),fill="#FFFFFF")
+          # Feet
+          d.line((193,304,182,337),fill="#512B24",width=8)
+          d.line((247,304,238,337),fill="#512B24",width=8)
+          d.line((182,337,163,344),fill="#512B24",width=7)
+          d.line((182,337,198,344),fill="#512B24",width=7)
+          d.line((238,337,220,344),fill="#512B24",width=7)
+          d.line((238,337,255,344),fill="#512B24",width=7)
+          # Export high-quality square legacy launcher icons at every density
+          out="android/app/src/main/res"
+          for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              os.makedirs(f"{out}/{name}",exist_ok=True)
+              icon=im.resize((size,size),Image.Resampling.LANCZOS)
+              icon.save(f"{out}/{name}/ic_launcher.png",optimize=True)
+              icon.save(f"{out}/{name}/ic_launcher_round.png",optimize=True)
+          PY
+          /usr/bin/python3 /tmp/redser-icon/draw_icon.py
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable
           cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#C47A35" android:pathData="M0,79 L108,79 L108,108 L0,108 Z"/>
-              <path android:fillColor="#D58B43" android:pathData="M0,73 L18,73 L18,108 L0,108 Z M90,73 L108,73 L108,108 L90,108 Z"/>
-              <path android:fillColor="#E7A24E" android:pathData="M0,77 L108,77 L108,82 L0,82 Z"/>
-              <path android:fillColor="#F2382E" android:pathData="M26,48 C26,34 34,25 46,25 C58,25 65,34 65,45 C65,49 64,53 62,57 C72,63 74,75 68,82 C61,91 42,91 31,83 C23,77 20,65 24,55 Z"/>
-              <path android:fillColor="#C91F20" android:pathData="M55,51 C64,49 73,59 78,72 C81,79 76,83 68,79 C59,75 52,65 51,57 Z"/>
-              <path android:fillColor="#E89B22" android:pathData="M26,43 L12,48 L27,52 Z"/>
-              <path android:fillColor="#351C1B" android:pathData="M38,40 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M39,38 m-1.1,0 a1.1,1.1 0,1 0,2.2 0 a1.1,1.1 0,1 0,-2.2 0"/>
-              <path android:fillColor="#512B24" android:pathData="M37,85 L34,94 L30,96 L29,94 L33,91 L35,84 Z M50,86 L49,94 L45,97 L44,95 L47,92 L48,85 Z"/>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="432" android:viewportHeight="432">
+              <path android:fillColor="#D58B43" android:pathData="M14,300 L418,300 L418,416 L14,416 Z"/>
+              <path android:fillColor="#E9A451" android:pathData="M14,300 L418,300 L418,318 L14,318 Z"/>
+              <path android:fillColor="#C47A35" android:pathData="M14,260 L78,260 L78,342 L14,342 Z M354,260 L418,260 L418,342 L354,342 Z"/>
+              <path android:fillColor="#C91F20" android:pathData="M270,240 L365,302 L336,309 L290,278 Z M272,254 L355,326 L318,322 L278,285 Z"/>
+              <path android:fillColor="#F2382E" android:pathData="M217,72 C263,72 300,109 300,154 C316,198 316,271 282,303 C242,341 158,326 132,284 C101,234 118,150 145,112 C162,85 187,72 217,72 Z"/>
+              <path android:fillColor="#C91F20" android:pathData="M287,237 C325,252 350,284 350,300 C350,312 328,305 307,292 C278,274 251,244 224,216 C248,193 269,209 287,237 Z"/>
+              <path android:fillColor="#F6A623" android:pathData="M151,158 L105,178 L154,190 L174,176 Z"/>
+              <path android:fillColor="#241615" android:pathData="M205,132 m-15,0 a15,15 0,1 0,30 0 a15,15 0,1 0,-30 0"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M202,142 m-5,0 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0"/>
+              <path android:fillColor="#512B24" android:pathData="M189,304 L182,337 L163,344 L198,344 Z M243,304 L238,337 L220,344 L255,344 Z"/>
           </vector>
           EOF
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
@@ -64,12 +106,7 @@ jobs:
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           EOF
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@android:color/white"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
