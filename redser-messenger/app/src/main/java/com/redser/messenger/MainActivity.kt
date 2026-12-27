@@ -225,6 +225,8 @@ private fun HomeScreen(
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
+    var showCreateGroup by remember { mutableStateOf(false) }
+    var newGroupName by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showProfileEditor by remember { mutableStateOf(false) }
@@ -253,6 +255,18 @@ private fun HomeScreen(
     }
     LaunchedEffect(myChannels.toList()) {
         channelPrefs.edit().putString("local_channels", JSONArray(myChannels).toString()).apply()
+    }
+    val myGroups = remember {
+        mutableStateListOf<String>().apply {
+            val saved = runCatching {
+                val array = JSONArray(channelPrefs.getString("local_groups", "[]") ?: "[]")
+                (0 until array.length()).map(array::getString)
+            }.getOrDefault(emptyList())
+            addAll(saved)
+        }
+    }
+    LaunchedEffect(myGroups.toList()) {
+        channelPrefs.edit().putString("local_groups", JSONArray(myGroups).toString()).apply()
     }
     Scaffold(
         topBar = {
@@ -365,6 +379,19 @@ private fun HomeScreen(
                     }
                 }
             } else {
+                if (activeTab == "Чаты") {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Text("ГРУППЫ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            myGroups.filter { it.contains(searchQuery, ignoreCase = true) }.forEach { group ->
+                                FeatureRow("👥", group, "Локальная группа · пока только на этом устройстве", onFeature)
+                            }
+                            OutlinedButton(onClick = { showCreateGroup = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                Text("＋ Создать группу")
+                            }
+                        }
+                    }
+                }
                 val visiblePeople = when (activeTab) {
                     "Контакты" -> people
                     "Чаты" -> people.filter { it.hasChat }
@@ -386,6 +413,28 @@ private fun HomeScreen(
             }
             }
         }
+    }
+    if (showCreateGroup) {
+        AlertDialog(
+            onDismissRequest = { showCreateGroup = false },
+            title = { Text("Новая группа") },
+            text = {
+                Column {
+                    Text("Создай название группы. Пока группа будет сохранена только на этом устройстве; приглашение участников появится после подключения сервера.", color = Muted)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = newGroupName, onValueChange = { newGroupName = it }, label = { Text("Название группы") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = newGroupName.trim()
+                    if (name.isNotEmpty() && name !in myGroups) myGroups.add(name)
+                    newGroupName = ""
+                    showCreateGroup = false
+                }) { Text("Создать") }
+            },
+            dismissButton = { TextButton(onClick = { showCreateGroup = false }) { Text("Отмена") } }
+        )
     }
     if (showProfileEditor) {
         AlertDialog(
