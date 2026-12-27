@@ -1,6 +1,8 @@
 package com.redser.messenger
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,11 +32,11 @@ private val Muted = Color(0xFF858B98)
 private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
-private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false)
+private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true)
 private val demoPeople = listOf(
     Person(1, "Алексей", "🧑🏻", "Привет! Как дела?", "12:42", true),
     Person(2, "Мария", "👩🏼", "Отправила фотографию", "Вчера"),
-    Person(3, "Данил", "🧑🏽", "Увидимся позже", "Пн"),
+    Person(3, "Данил", "🧑🏽", "Пока нет переписки", "Пн", hasChat = false),
     Person(4, "Команда Redser", "🐦", "Добро пожаловать в Redser!", "Вс")
 )
 
@@ -57,6 +59,8 @@ private fun RedserMessengerApp() {
     var localNames by remember { mutableStateOf(mapOf<Int, String>()) }
     var editPerson by remember { mutableStateOf<Person?>(null) }
     var editedName by remember { mutableStateOf("") }
+    var showOtherDialog by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var draft by remember { mutableStateOf("") }
     var localMessages by remember { mutableStateOf(mapOf<Int, List<String>>()) }
 
@@ -103,7 +107,7 @@ private fun RedserMessengerApp() {
                     onOpenChat = { selectedPerson = it },
                     onEdit = { editPerson = it; editedName = localNames[it.id] ?: it.name },
                     onFeature = { notice = "Раздел подготовлен в интерфейсе. Для реальной работы нужны серверы и безопасная синхронизация." },
-                    onOther = { notice = "Переход во внешний хаб будет добавлен отдельно. Сначала появится экран подтверждения ссылки." }
+                    onOther = { showOtherDialog = true }
                 )
             }
         }
@@ -111,6 +115,21 @@ private fun RedserMessengerApp() {
 
     if (notice != null) {
         AlertDialog(onDismissRequest = { notice = null }, title = { Text("Redser Messenger") }, text = { Text(notice!!) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Понятно") } })
+    }
+    if (showOtherDialog) {
+        AlertDialog(
+            onDismissRequest = { showOtherDialog = false },
+            title = { Text("Открыть Redser?") },
+            text = { Text("Сейчас откроется внешний хаб приложений Redser в браузере.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showOtherDialog = false
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://stepastorm15-dotcom.github.io/redser/"))
+                    context.startActivity(intent)
+                }) { Text("Открыть") }
+            },
+            dismissButton = { TextButton(onClick = { showOtherDialog = false }) { Text("Отмена") } }
+        )
     }
     if (editPerson != null) {
         AlertDialog(
@@ -215,10 +234,21 @@ private fun HomeScreen(
                     OutlinedButton(onClick = onFeature, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
                 }
             } else {
-                items(people) { person ->
+                val visiblePeople = when (activeTab) {
+                    "Контакты" -> people
+                    "Чаты" -> people.filter { it.hasChat }
+                    else -> people
+                }
+                items(visiblePeople) { person ->
                     PersonRow(person, localNames[person.id] ?: person.name, { onOpenChat(person) }, { onEdit(person) })
                 }
-                item { Text("Нажми на контакт, чтобы открыть переписку. Нажми на меню справа, чтобы изменить имя только у себя.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)) }
+                item {
+                    Text(
+                        if (activeTab == "Контакты") "Демонстрационные контакты. Реальный поиск по телефонной книге будет только после вашего разрешения."
+                        else "Нажми на контакт, чтобы открыть переписку. Меню справа позволяет изменить имя только у себя.",
+                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)
+                    )
+                }
             }
         }
     }
