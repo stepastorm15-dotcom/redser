@@ -225,6 +225,7 @@ private fun HomeScreen(
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
+    var selectedChannel by remember { mutableStateOf<String?>(null) }
     var showCreateGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(false) }
@@ -352,7 +353,7 @@ private fun HomeScreen(
             if (activeTab == "Каналы") {
                 item {
                     myChannels.filter { it.contains(searchQuery, ignoreCase = true) }.forEach { channel ->
-                        FeatureRow("📢", channel, "Локальный канал · пока виден только на этом устройстве", onFeature)
+                        FeatureRow("📢", channel, "Открыть управление каналом · локально", { selectedChannel = channel })
                     }
                     OutlinedButton(onClick = { showCreateChannel = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
                     if (showCreateChannel) {
@@ -419,6 +420,28 @@ private fun HomeScreen(
             }
             }
         }
+    }
+    selectedChannel?.let { channel ->
+        AlertDialog(
+            onDismissRequest = { selectedChannel = null },
+            title = { Text(channel) },
+            text = {
+                Column {
+                    Text("Это локальный канал Redser. Пока он доступен только на этом устройстве.", color = Muted)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Публикации, подписчики и общая лента появятся после подключения серверной части.", color = Muted, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedChannel = null }) { Text("Закрыть") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    myChannels.remove(channel)
+                    selectedChannel = null
+                }) { Text("Удалить канал") }
+            }
+        )
     }
     if (showCreateGroup) {
         AlertDialog(
