@@ -1,0 +1,12 @@
+name = "redser-messenger-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-27"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "redser-messenger"
+database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Set SESSION_SECRET with: npx wrangler secret put SESSION_SECRET
+# Use a randomly generated secret with at least 32 characters.
