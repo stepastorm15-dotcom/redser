@@ -576,14 +576,37 @@ private fun ChatScreen(
             Text(person.emoji, fontSize = 26.sp)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(displayName, fontWeight = FontWeight.Bold, color = Ink)
-                Text(if (person.online) "был(а) недавно · демо" else "демо-профиль", color = Muted, fontSize = 11.sp)
+                Text(
+                    when {
+                        person.id < 0 -> "группа · локально на этом устройстве"
+                        person.online -> "был(а) недавно · демо"
+                        else -> "демо-профиль"
+                    },
+                    color = Muted,
+                    fontSize = 11.sp
+                )
             }
             IconButton(onClick = onFeature) { Icon(Icons.Default.Call, contentDescription = "Позвонить") }
             IconButton(onClick = onFeature) { Icon(Icons.Default.Videocam, contentDescription = "Видеозвонок") }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Bottom) {
-            Text("Это демонстрационная переписка. Сообщения пока сохраняются только на этом устройстве.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
-            Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+            Text(
+                if (person.id < 0) "Сообщения группы сохраняются только на этом устройстве."
+                else "Это демонстрационная переписка. Сообщения пока сохраняются только на этом устройстве.",
+                color = Muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            if (person.id < 0 && messages.isEmpty()) {
+                Text(
+                    "Группа создана. Напиши первое сообщение!",
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                    color = Muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            } else if (person.id >= 0) {
+                Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+            }
             messages.forEach { msg ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text(msg, modifier = Modifier.padding(top = 8.dp).background(Color(0xFFFFE4E7), RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
