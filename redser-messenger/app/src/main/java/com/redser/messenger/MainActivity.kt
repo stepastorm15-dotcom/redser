@@ -37,6 +37,14 @@ private val CardWhite = Color.White
 
 private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
 private data class ChatDisplayMessage(val body: String, val outgoing: Boolean)
+
+private fun mergeRemoteMessages(
+    current: List<RemoteMessage>,
+    incoming: List<RemoteMessage>
+): List<RemoteMessage> =
+    (current + incoming)
+        .distinctBy { it.id }
+        .sortedWith(compareBy<RemoteMessage> { it.createdAt }.thenBy { it.id })
 private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
@@ -107,7 +115,7 @@ private fun RedserMessengerApp() {
         val token = apiToken
         if (chatId != null && token != null) {
             while (true) {
-                RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = it }
+                RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = mergeRemoteMessages(remoteMessages, it) }
                 kotlinx.coroutines.delay(4000)
             }
         }
@@ -137,7 +145,7 @@ private fun RedserMessengerApp() {
                                         draft = ""
                                         authScope.launch {
                                             RedserApi.sendMessage(chatId, messageText, token).fold(
-                                                onSuccess = { sent -> remoteMessages = remoteMessages + sent },
+                                                onSuccess = { sent -> remoteMessages = mergeRemoteMessages(remoteMessages, listOf(sent)) },
                                                 onFailure = {
                                                     if (draft.isBlank()) draft = messageText
                                                     notice = "Не удалось отправить сообщение: ${it.message}. Текст оставлен в поле ввода."
@@ -240,7 +248,7 @@ private fun RedserMessengerApp() {
                                 RedserApi.openChat(remoteId, token).fold(
                                     onSuccess = { chatId ->
                                         activeRemoteChatId = chatId
-                                        RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = it }
+                                        RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = mergeRemoteMessages(remoteMessages, it) }
                                     },
                                     onFailure = { notice = "Не удалось открыть чат: ${it.message}" }
                                 )
