@@ -227,6 +227,8 @@ private fun HomeScreen(
     var newChannelName by remember { mutableStateOf("") }
     var selectedChannel by remember { mutableStateOf<String?>(null) }
     var channelPostDraft by remember { mutableStateOf("") }
+    var editingPostIndex by remember { mutableStateOf<Int?>(null) }
+    var editingPostDraft by remember { mutableStateOf("") }
     var showCreateGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(false) }
@@ -458,25 +460,73 @@ private fun HomeScreen(
                     if (posts.isEmpty()) {
                         Text("Пока публикаций нет. Напиши первую!", color = Muted, modifier = Modifier.padding(vertical = 12.dp))
                     } else {
-                        posts.asReversed().forEach { post ->
-                            Text(
-                                post,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                    .background(Back, RoundedCornerShape(12.dp)).padding(12.dp),
-                                color = Ink
-                            )
+                        posts.indices.reversed().forEach { postIndex ->
+                            val post = posts[postIndex]
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    .background(Back, RoundedCornerShape(12.dp)).padding(10.dp)
+                            ) {
+                                Text(post, color = Ink)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(onClick = {
+                                        editingPostIndex = postIndex
+                                        editingPostDraft = post
+                                    }) { Text("Изменить") }
+                                    TextButton(onClick = {
+                                        val updated = posts.toMutableList().also { it.removeAt(postIndex) }
+                                        channelPosts = channelPosts + (channel to updated)
+                                        if (editingPostIndex == postIndex) {
+                                            editingPostIndex = null
+                                            editingPostDraft = ""
+                                        }
+                                    }) { Text("Удалить") }
+                                }
+                            }
                         }
+                    }
+                    if (editingPostIndex != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = editingPostDraft,
+                            onValueChange = { editingPostDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Редактирование публикации") },
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                        TextButton(onClick = {
+                            editingPostIndex = null
+                            editingPostDraft = ""
+                        }) { Text("Отменить редактирование") }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val post = channelPostDraft.trim()
-                    if (post.isNotEmpty()) {
-                        channelPosts = channelPosts + (channel to (channelPosts[channel].orEmpty() + post))
-                        channelPostDraft = ""
+                    val index = editingPostIndex
+                    if (index != null) {
+                        val updated = channelPosts[channel].orEmpty().toMutableList()
+                        val edited = editingPostDraft.trim()
+                        if (edited.isNotEmpty() && index in updated.indices) {
+                            updated[index] = edited
+                            channelPosts = channelPosts + (channel to updated)
+                            editingPostIndex = null
+                            editingPostDraft = ""
+                        }
+                    } else {
+                        val post = channelPostDraft.trim()
+                        if (post.isNotEmpty()) {
+                            channelPosts = channelPosts + (channel to (channelPosts[channel].orEmpty() + post))
+                            channelPostDraft = ""
+                        }
                     }
-                }, enabled = channelPostDraft.isNotBlank()) { Text("Опубликовать") }
+                }, enabled = if (editingPostIndex != null) editingPostDraft.isNotBlank() else channelPostDraft.isNotBlank()) {
+                    Text(if (editingPostIndex != null) "Сохранить изменения" else "Опубликовать")
+                }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -484,6 +534,8 @@ private fun HomeScreen(
                     channelPosts = channelPosts - channel
                     selectedChannel = null
                     channelPostDraft = ""
+                    editingPostIndex = null
+                    editingPostDraft = ""
                 }) { Text("Удалить канал") }
             }
         )
