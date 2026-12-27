@@ -14,11 +14,49 @@ internal data class RemoteUser(
     val avatarUrl: String?
 )
 
+internal data class AccountSession(val token: String, val user: RemoteUser)
+
 internal object RedserApi {
     // Replace only after deploying the Worker. Never point production users at a placeholder.
     private const val BASE_URL = "https://YOUR-WORKER.workers.dev"
 
     fun isConfigured(): Boolean = !BASE_URL.contains("YOUR-WORKER")
+
+    suspend fun createAccount(username: String, displayName: String, password: String): Result<AccountSession> =
+        accountRequest("/v1/register", mapOf("username" to username, "displayName" to displayName, "password" to password))
+
+    suspend fun signIn(username: String, password: String): Result<AccountSession> =
+        accountRequest("/v1/login", mapOf("username" to username, "password" to password))
+
+    private suspend fun accountRequest(path: String, payload: Map<String, String>): Result<AccountSession> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(isConfigured()) { "Сервер Redser ещё не опубликован." }
+                val connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    connection.outputStream.use { it.write(JSONObject(payload).toString().toByteArray(Charsets.UTF_8)) }
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val response = stream.bufferedReader().use { it.readText() }
+                    val data = JSONObject(response)
+                    if (status !in 200..299) throw IllegalStateException(data.optString("error", "Ошибка сервера: $status"))
+                    val user = data.getJSONObject("user")
+                    AccountSession(
+                        token = data.getString("token"),
+                        user = RemoteUser(user.getString("id"), user.getString("displayName"),
+                            user.optString("username").takeIf { it.isNotBlank() },
+                            user.optString("avatarUrl").takeIf { it.isNotBlank() })
+                    )
+                } finally { connection.disconnect() }
+            }
+        }
 
     suspend fun searchUsers(query: String, token: String): Result<List<RemoteUser>> =
         withContext(Dispatchers.IO) {
