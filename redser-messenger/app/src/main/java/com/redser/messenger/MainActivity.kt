@@ -225,7 +225,20 @@ private fun HomeScreen(
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
-    val myChannels = remember { mutableStateListOf("Новости Redser", "Учёба и идеи") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val channelPrefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
+    val myChannels = remember {
+        mutableStateListOf<String>().apply {
+            val saved = runCatching {
+                val array = JSONArray(channelPrefs.getString("local_channels", "[]") ?: "[]")
+                (0 until array.length()).map(array::getString)
+            }.getOrDefault(listOf("Новости Redser", "Учёба и идеи"))
+            addAll(saved)
+        }
+    }
+    LaunchedEffect(myChannels.toList()) {
+        channelPrefs.edit().putString("local_channels", JSONArray(myChannels).toString()).apply()
+    }
     Scaffold(
         topBar = {
             Column(Modifier.background(CardWhite)) {
