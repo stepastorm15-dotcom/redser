@@ -42,17 +42,18 @@ async function issueToken(userId: string, secret: string): Promise<string> {
   return input + "." + b64url(await hmac(secret, input));
 }
 async function authenticatedUser(request: Request, env: Env): Promise<string | null> {
-  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!token || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const input = parts[0] + "." + parts[1];
-  const expected = await hmac(env.SESSION_SECRET, input);
-  const actual = fromB64url(parts[2]);
-  if (actual.length !== expected.length || !actual.every((v, i) => v === expected[i])) return null;
   try {
+    const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    if (!token || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const input = parts[0] + "." + parts[1];
+    const expected = await hmac(env.SESSION_SECRET, input);
+    const actual = fromB64url(parts[2]);
+    if (actual.length !== expected.length || !actual.every((v, i) => v === expected[i])) return null;
     const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
-    if (typeof payload.sub !== "string" || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    if (typeof payload.sub !== "string" || typeof payload.exp !== "number" ||
+        payload.exp < Math.floor(Date.now() / 1000)) return null;
     return payload.sub;
   } catch { return null; }
 }
