@@ -9,6 +9,8 @@ on:
       - "grade1-questions.js"
       - "extra-questions.js"
       - "extra-game-features.js"
+      - "redser-region.js"
+      - "redser-app-icon.png"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
@@ -38,55 +40,24 @@ jobs:
       - name: Prepare bundled game files
         run: |
           mkdir -p www
-          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js www/
+          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-app-icon.png www/
       - name: Add Android platform
         run: npx cap add android
-      - name: Generate visible RED SER launcher icons
+      - name: Generate RED SER launcher icons from the app avatar
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-pil
-          mkdir -p /tmp/redser-icon
-          cat > /tmp/redser-icon/draw_icon.py <<'PY'
-          from PIL import Image, ImageDraw
+          python3 - <<'PY'
+          from PIL import Image
           import os
-          S=432
-          im=Image.new("RGBA",(S,S),(255,255,255,255))
-          d=ImageDraw.Draw(im)
-          # Wooden fence
-          d.rounded_rectangle((14,300,418,416),radius=28,fill="#D58B43")
-          d.rectangle((14,300,418,318),fill="#E9A451")
-          d.rectangle((14,390,418,416),fill="#B96F32")
-          d.rounded_rectangle((14,260,78,342),radius=13,fill="#C47A35")
-          d.rounded_rectangle((354,260,418,342),radius=13,fill="#C47A35")
-          # Bird tail behind body
-          d.polygon([(270,240),(365,302),(336,309),(290,278)],fill="#C91F20")
-          d.polygon([(272,254),(355,326),(318,322),(278,285)],fill="#B91E20")
-          # Main body and head
-          d.ellipse((118,110,316,320),fill="#F2382E")
-          d.ellipse((145,72,300,236),fill="#F2382E")
-          # Wing
-          d.ellipse((224,175,350,300),fill="#C91F20")
-          # Beak
-          d.polygon([(151,158),(105,178),(154,190),(174,176)],fill="#F6A623")
-          # Eye and highlight
-          d.ellipse((190,132,220,162),fill="#241615")
-          d.ellipse((198,137,207,146),fill="#FFFFFF")
-          # Feet
-          d.line((193,304,182,337),fill="#512B24",width=8)
-          d.line((247,304,238,337),fill="#512B24",width=8)
-          d.line((182,337,163,344),fill="#512B24",width=7)
-          d.line((182,337,198,344),fill="#512B24",width=7)
-          d.line((238,337,220,344),fill="#512B24",width=7)
-          d.line((238,337,255,344),fill="#512B24",width=7)
-          # Export high-quality square legacy launcher icons at every density
+          source=Image.open("redser-app-icon.png").convert("RGBA")
           out="android/app/src/main/res"
           for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
               os.makedirs(f"{out}/{name}",exist_ok=True)
-              icon=im.resize((size,size),Image.Resampling.LANCZOS)
+              icon=source.resize((size,size),Image.Resampling.LANCZOS)
               icon.save(f"{out}/{name}/ic_launcher.png",optimize=True)
               icon.save(f"{out}/{name}/ic_launcher_round.png",optimize=True)
           PY
-          /usr/bin/python3 /tmp/redser-icon/draw_icon.py
       - name: Sync Android project
         run: npx cap sync android
       - name: Set launcher icon after Capacitor sync
