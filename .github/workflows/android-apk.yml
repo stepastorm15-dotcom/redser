@@ -8,6 +8,7 @@ on:
       - "curriculum-questions.js"
       - "grade1-questions.js"
       - "extra-questions.js"
+      - "extra-game-features.js"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
@@ -37,7 +38,7 @@ jobs:
       - name: Prepare bundled game files
         run: |
           mkdir -p www
-          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js www/
+          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js www/
       - name: Add Android platform
         run: npx cap add android
       - name: Generate visible RED SER launcher icons
