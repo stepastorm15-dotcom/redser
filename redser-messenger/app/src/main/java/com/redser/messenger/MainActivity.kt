@@ -802,7 +802,14 @@ private fun HomeScreen(
                         person.preview.contains(searchQuery, ignoreCase = true)
                 }
                 items(visiblePeople) { person ->
-                    PersonRow(person, localNames[person.id] ?: person.name, { onOpenChat(person) }, { onEdit(person) })
+                    PersonRow(person, localNames[person.id] ?: person.name, {
+                        if (person.remoteUserId != null && person.unreadCount > 0) {
+                            remoteChats = remoteChats.map { chat ->
+                                if (chat.remoteUserId == person.remoteUserId) chat.copy(unreadCount = 0) else chat
+                            }
+                        }
+                        onOpenChat(person)
+                    }, { onEdit(person) })
                 }
                 item {
                     Text(
