@@ -54,7 +54,7 @@ jobs:
           mkdir -p assets/android
           python3 - <<'PY'
           from PIL import Image
-          source = Image.open("redser-app-icon.png").convert("RGBA")
+          source = Image.open("redser-approved.webp").convert("RGBA")
           source = source.resize((1024, 1024), Image.Resampling.LANCZOS)
           source.save("assets/android/icon.png")
           source.save("assets/android/icon-foreground.png")
