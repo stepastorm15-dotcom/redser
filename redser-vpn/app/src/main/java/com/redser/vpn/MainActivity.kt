@@ -1,11 +1,19 @@
 package com.redser.vpn
 
 import android.os.Bundle
+import android.app.Activity
+import android.net.VpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.wireguard.android.backend.GoBackend
+import com.wireguard.android.backend.Tunnel
+import com.wireguard.config.Config
 import org.json.JSONObject
 import java.net.URL
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +48,11 @@ private data class RedserServer(
     val flag: String,
     val available: Boolean
 )
+
+private class RedserTunnel : Tunnel {
+    override fun getName(): String = "redser"
+    override fun onStateChange(newState: Tunnel.State) = Unit
+}
 
 // The list stays empty until real Redser VPN endpoints and credentials are deployed.
 // Never show placeholder locations as working VPN servers.
@@ -89,6 +103,52 @@ private fun RedserVpnScreen() {
     var selectedServer by remember { mutableStateOf<RedserServer?>(null) }
     var showServerPicker by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(false) }
+    var wireguardConfig by remember { mutableStateOf<Config?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val backend = remember(context) { GoBackend(context.applicationContext) }
+    val tunnel = remember { RedserTunnel() }
+
+    val connectToVpn: () -> Unit = {
+        val config = wireguardConfig
+        if (config == null) {
+            message = "Сначала импортируйте конфигурацию WireGuard от администратора VPN-сервера."
+        } else {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { backend.setState(tunnel, Tunnel.State.UP, config) }
+                    connected = true
+                    message = "WireGuard подключён."
+                } catch (error: Exception) {
+                    connected = false
+                    message = "Не удалось подключиться: " + (error.message ?: "ошибка WireGuard")
+                }
+            }
+        }
+    }
+
+    val vpnPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) connectToVpn()
+        else message = "Разрешение Android на VPN не предоставлено."
+    }
+
+    val configPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val parsed = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri).use { stream ->
+                        requireNotNull(stream) { "Не удалось открыть файл" }
+                        Config.parse(stream)
+                    }
+                }
+                wireguardConfig = parsed
+                message = "Конфигурация WireGuard загружена на устройство."
+            } catch (_: Exception) {
+                wireguardConfig = null
+                message = "Не удалось прочитать файл .conf WireGuard."
+            }
+        }
+    }
     var servers by remember { mutableStateOf<List<RedserServer>>(emptyList()) }
     var catalogLoading by remember { mutableStateOf(true) }
     var refreshCounter by remember { mutableIntStateOf(0) }
@@ -125,7 +185,7 @@ private fun RedserVpnScreen() {
                         Text("VPN", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("v0.6.0", color = Muted, fontSize = 12.sp)
+                    Text("v0.7.0", color = Muted, fontSize = 12.sp)
                 }
 
                 Spacer(Modifier.height(34.dp))
@@ -173,6 +233,14 @@ private fun RedserVpnScreen() {
 
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(
+                    onClick = { configPicker.launch(arrayOf("text/plain", "application/octet-stream")) },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Muted)
+                ) { Text(if (wireguardConfig == null) "Импортировать конфигурацию WireGuard" else "Заменить конфигурацию WireGuard") }
+
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
                     onClick = {
                         val best = servers.filter { it.available }.firstOrNull()
                         if (best == null) {
@@ -208,8 +276,24 @@ private fun RedserVpnScreen() {
 
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = { message = "Настоящие серверы ещё не настроены. Подключение пока недоступно." },
-                    enabled = false,
+                    onClick = {
+                        if (connected) {
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+                                    connected = false
+                                    message = "VPN отключён."
+                                } catch (error: Exception) {
+                                    message = "Не удалось отключить VPN: " + (error.message ?: "ошибка")
+                                }
+                            }
+                        } else {
+                            val permissionIntent = VpnService.prepare(context)
+                            if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
+                            else connectToVpn()
+                        }
+                    },
+                    enabled = wireguardConfig != null || connected,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -217,7 +301,7 @@ private fun RedserVpnScreen() {
                         disabledContainerColor = Color(0xFF383B43)
                     )
                 ) {
-                    Text("Подключить", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (connected) "Отключить" else "Подключить", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -238,7 +322,7 @@ private fun RedserVpnScreen() {
                     Text("Загружаем список серверов…", color = Muted)
                 } else if (servers.isEmpty()) {
                     Text(
-                        "Проверенных серверов пока нет. Список появится здесь после настройки серверной инфраструктуры Redser.",
+                        "Проверенных серверов пока нет. Для тестирования импортируйте конфигурацию от владельца VPN-сервера.",
                         color = Muted
                     )
                 } else {
