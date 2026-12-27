@@ -41,7 +41,7 @@ private val Muted = Color(0xFF9AA3B2)
 
 private class RedserTunnel : Tunnel {
     override fun getName(): String = "redser"
-    override fun onStateChange(newState: State) = Unit
+    override fun onStateChange(newState: Tunnel.State) = Unit
 }
 
 class MainActivity : ComponentActivity() {
