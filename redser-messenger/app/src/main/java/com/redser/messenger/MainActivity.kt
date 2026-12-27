@@ -1,0 +1,297 @@
+package com.redser.messenger
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Red = Color(0xFFD52B3A)
+private val Ink = Color(0xFF20232B)
+private val Muted = Color(0xFF858B98)
+private val Back = Color(0xFFF6F7FA)
+private val CardWhite = Color.White
+
+private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false)
+private val demoPeople = listOf(
+    Person(1, "Алексей", "🧑🏻", "Привет! Как дела?", "12:42", true),
+    Person(2, "Мария", "👩🏼", "Отправила фотографию", "Вчера"),
+    Person(3, "Данил", "🧑🏽", "Увидимся позже", "Пн"),
+    Person(4, "Команда Redser", "🐦", "Добро пожаловать в Redser!", "Вс")
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { RedserMessengerApp() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RedserMessengerApp() {
+    var registered by remember { mutableStateOf(false) }
+    var verificationScreen by remember { mutableStateOf(false) }
+    var phone by remember { mutableStateOf("") }
+    var activeTab by remember { mutableStateOf("Всё") }
+    var selectedPerson by remember { mutableStateOf<Person?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var localNames by remember { mutableStateOf(mapOf<Int, String>()) }
+    var editPerson by remember { mutableStateOf<Person?>(null) }
+    var editedName by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    var localMessages by remember { mutableStateOf(mapOf<Int, List<String>>()) }
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = Red, background = Back, surface = CardWhite)) {
+        Surface(Modifier.fillMaxSize(), color = Back) {
+            when {
+                selectedPerson != null -> {
+                    val person = selectedPerson!!
+                    ChatScreen(
+                        person = person,
+                        displayName = localNames[person.id] ?: person.name,
+                        messages = localMessages[person.id].orEmpty(),
+                        draft = draft,
+                        onDraft = { draft = it },
+                        onBack = { selectedPerson = null; draft = "" },
+                        onSend = {
+                            if (draft.isNotBlank()) {
+                                localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + draft.trim()))
+                                draft = ""
+                            }
+                        },
+                        onFeature = { notice = "Эта функция появится после подключения серверной части Redser Messenger." }
+                    )
+                }
+                !registered && !verificationScreen -> WelcomeScreen(
+                    phone = phone,
+                    onPhone = { phone = it },
+                    onContinue = {
+                        if (phone.filter { it.isDigit() }.length >= 7) verificationScreen = true
+                        else notice = "Введите номер телефона полностью."
+                    },
+                    onDemo = { registered = true; notice = "Открыт демонстрационный режим. Аккаунт не создан." }
+                )
+                !registered && verificationScreen -> VerificationScreen(
+                    phone = phone,
+                    onBack = { verificationScreen = false },
+                    onDemo = { registered = true; verificationScreen = false; notice = "SMS-подтверждение пока не подключено. Вы открыли демонстрационный режим." }
+                )
+                else -> HomeScreen(
+                    activeTab = activeTab,
+                    people = demoPeople,
+                    localNames = localNames,
+                    onTab = { activeTab = it },
+                    onOpenChat = { selectedPerson = it },
+                    onEdit = { editPerson = it; editedName = localNames[it.id] ?: it.name },
+                    onFeature = { notice = "Раздел подготовлен в интерфейсе. Для реальной работы нужны серверы и безопасная синхронизация." },
+                    onOther = { notice = "Переход во внешний хаб будет добавлен отдельно. Сначала появится экран подтверждения ссылки." }
+                )
+            }
+        }
+    }
+
+    if (notice != null) {
+        AlertDialog(onDismissRequest = { notice = null }, title = { Text("Redser Messenger") }, text = { Text(notice!!) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Понятно") } })
+    }
+    if (editPerson != null) {
+        AlertDialog(
+            onDismissRequest = { editPerson = null },
+            title = { Text("Имя контакта") },
+            text = { OutlinedTextField(value = editedName, onValueChange = { editedName = it }, label = { Text("Имя только у вас") }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = {
+                    editPerson?.let { localNames = localNames + (it.id to editedName.ifBlank { it.name }) }
+                    editPerson = null
+                }) { Text("Сохранить") }
+            },
+            dismissButton = { TextButton(onClick = { editPerson = null }) { Text("Отмена") } }
+        )
+    }
+}
+
+@Composable
+private fun WelcomeScreen(phone: String, onPhone: (String) -> Unit, onContinue: () -> Unit, onDemo: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(104.dp).background(Color(0xFFFFE8EA), CircleShape), contentAlignment = Alignment.Center) { Text("🐦", fontSize = 58.sp) }
+        Spacer(Modifier.height(20.dp))
+        Text("redser", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Red)
+        Text("messenger", fontSize = 16.sp, color = Muted)
+        Spacer(Modifier.height(34.dp))
+        Text("Добро пожаловать!", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text("Общайся, делись историями и создавай сообщества.", color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp))
+        OutlinedTextField(value = phone, onValueChange = onPhone, modifier = Modifier.fillMaxWidth(), label = { Text("Номер телефона") }, placeholder = { Text("+358 ...") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+        Spacer(Modifier.height(14.dp))
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(15.dp)) { Text("Продолжить") }
+        TextButton(onClick = onDemo) { Text("Посмотреть демонстрацию") }
+        Text("Подтверждение номера по SMS будет подключено после настройки сервера.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(26.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Проверка номера", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Spacer(Modifier.height(12.dp))
+        Text("Для номера $phone будет отправлен код после подключения SMS-сервиса.", color = Muted)
+        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), label = { Text("Код из SMS") }, placeholder = { Text("SMS пока не отправляется") })
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onDemo, modifier = Modifier.fillMaxWidth()) { Text("Открыть деморежим") }
+        TextButton(onClick = onBack) { Text("Назад") }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    activeTab: String,
+    people: List<Person>,
+    localNames: Map<Int, String>,
+    onTab: (String) -> Unit,
+    onOpenChat: (Person) -> Unit,
+    onEdit: (Person) -> Unit,
+    onFeature: () -> Unit,
+    onOther: () -> Unit
+) {
+    val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
+    Scaffold(
+        topBar = {
+            Column(Modifier.background(CardWhite)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("redser", color = Red, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(" messenger", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onFeature) { Icon(Icons.Default.Add, contentDescription = "Создать") }
+                    IconButton(onClick = onFeature) { Icon(Icons.Default.Search, contentDescription = "Поиск") }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    tabs.forEach { tab -> TextButton(onClick = { onTab(tab) }) { Text(tab, color = if (activeTab == tab) Red else Muted, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium) } }
+                }
+            }
+        },
+        bottomBar = {
+            NavigationBar(containerColor = CardWhite) {
+                NavigationBarItem(selected = false, onClick = onFeature, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Истории") })
+                NavigationBarItem(selected = false, onClick = onOther, icon = { Icon(Icons.Default.Apps, null) }, label = { Text("Другие") })
+                NavigationBarItem(selected = false, onClick = onFeature, icon = { Icon(Icons.Default.Person, null) }, label = { Text("Профиль") })
+            }
+        },
+        floatingActionButton = { FloatingActionButton(onClick = onFeature, containerColor = Red, contentColor = Color.White) { Icon(Icons.Default.Edit, contentDescription = "Создать чат") } },
+        containerColor = Back
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 20.dp)) {
+            item {
+                Text("ИСТОРИИ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StoryBubble("＋", "Моя история", onFeature)
+                    StoryBubble("🧑🏻", "Алексей", onFeature)
+                    StoryBubble("👩🏼", "Мария", onFeature)
+                    StoryBubble("🐦", "Redser", onFeature)
+                }
+                Text(when (activeTab) { "Контакты" -> "КОНТАКТЫ"; "Каналы" -> "КАНАЛЫ"; else -> "СООБЩЕНИЯ" }, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, top = 22.dp, bottom = 8.dp))
+            }
+            if (activeTab == "Каналы") {
+                item {
+                    FeatureRow("📢", "Новости Redser", "Канал-пример · демонстрация", onFeature)
+                    FeatureRow("🎓", "Учёба и идеи", "Канал-пример · демонстрация", onFeature)
+                    OutlinedButton(onClick = onFeature, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
+                }
+            } else {
+                items(people) { person ->
+                    PersonRow(person, localNames[person.id] ?: person.name, { onOpenChat(person) }, { onEdit(person) })
+                }
+                item { Text("Нажми на контакт, чтобы открыть переписку. Нажми на меню справа, чтобы изменить имя только у себя.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoryBubble(emoji: String, label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp).clickable(onClick = onClick)) {
+        Box(Modifier.size(58.dp).background(Color(0xFFFFE7E9), CircleShape), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 26.sp) }
+        Text(label, fontSize = 11.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PersonRow(person: Person, displayName: String, onClick: () -> Unit, onEdit: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(52.dp).background(Color(0xFFE9EDF5), CircleShape), contentAlignment = Alignment.Center) { Text(person.emoji, fontSize = 27.sp) }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(displayName, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(person.preview, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(person.time, color = Muted, fontSize = 11.sp)
+        IconButton(onClick = onEdit) { Icon(Icons.Default.MoreVert, contentDescription = "Изменить контакт", tint = Muted) }
+    }
+}
+
+@Composable
+private fun FeatureRow(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 28.sp)
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(subtitle, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ChatScreen(
+    person: Person,
+    displayName: String,
+    messages: List<String>,
+    draft: String,
+    onDraft: (String) -> Unit,
+    onBack: () -> Unit,
+    onSend: () -> Unit,
+    onFeature: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Back)) {
+        Row(Modifier.fillMaxWidth().background(CardWhite).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Назад") }
+            Text(person.emoji, fontSize = 26.sp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(displayName, fontWeight = FontWeight.Bold, color = Ink)
+                Text(if (person.online) "был(а) недавно · демо" else "демо-профиль", color = Muted, fontSize = 11.sp)
+            }
+            IconButton(onClick = onFeature) { Icon(Icons.Default.Call, contentDescription = "Позвонить") }
+            IconButton(onClick = onFeature) { Icon(Icons.Default.Videocam, contentDescription = "Видеозвонок") }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Bottom) {
+            Text("Это демонстрационная переписка. Сообщения пока сохраняются только на этом устройстве.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+            Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+            messages.forEach { msg ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text(msg, modifier = Modifier.padding(top = 8.dp).background(Color(0xFFFFE4E7), RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(CardWhite).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onFeature) { Icon(Icons.Default.EmojiEmotions, contentDescription = "Эмодзи") }
+            OutlinedTextField(value = draft, onValueChange = onDraft, modifier = Modifier.weight(1f), placeholder = { Text("Сообщение") }, maxLines = 4)
+            IconButton(onClick = onFeature) { Icon(Icons.Default.Mic, contentDescription = "Голосовое") }
+            IconButton(onClick = onSend) { Icon(Icons.Default.Send, contentDescription = "Отправить", tint = Red) }
+        }
+    }
+}
