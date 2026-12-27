@@ -223,6 +223,9 @@ private fun HomeScreen(
     onOther: () -> Unit
 ) {
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
+    var showCreateChannel by remember { mutableStateOf(false) }
+    var newChannelName by remember { mutableStateOf("") }
+    val myChannels = remember { mutableStateListOf("Новости Redser", "Учёба и идеи") }
     Scaffold(
         topBar = {
             Column(Modifier.background(CardWhite)) {
@@ -293,9 +296,32 @@ private fun HomeScreen(
             }
             if (activeTab == "Каналы") {
                 item {
-                    FeatureRow("📢", "Новости Redser", "Канал-пример · демонстрация", onFeature)
-                    FeatureRow("🎓", "Учёба и идеи", "Канал-пример · демонстрация", onFeature)
-                    OutlinedButton(onClick = onFeature, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
+                    myChannels.forEach { channel ->
+                        FeatureRow("📢", channel, "Локальный канал · пока виден только на этом устройстве", onFeature)
+                    }
+                    OutlinedButton(onClick = { showCreateChannel = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
+                    if (showCreateChannel) {
+                        AlertDialog(
+                            onDismissRequest = { showCreateChannel = false },
+                            title = { Text("Новый канал") },
+                            text = {
+                                Column {
+                                    Text("Придумай название канала. Пока он будет сохранён только в текущем сеансе демоверсии.", color = Muted)
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(value = newChannelName, onValueChange = { newChannelName = it }, label = { Text("Название канала") }, singleLine = true)
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val name = newChannelName.trim()
+                                    if (name.isNotEmpty()) myChannels.add(name)
+                                    newChannelName = ""
+                                    showCreateChannel = false
+                                }) { Text("Создать") }
+                            },
+                            dismissButton = { TextButton(onClick = { showCreateChannel = false }) { Text("Отмена") } }
+                        )
+                    }
                 }
             } else {
                 val visiblePeople = when (activeTab) {
