@@ -37,6 +37,7 @@ private val CardWhite = Color.White
 
 private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
 private data class ChatDisplayMessage(val body: String, val outgoing: Boolean)
+private data class PendingRemoteMessage(val localId: String, val body: String)
 
 private fun mergeRemoteMessages(
     current: List<RemoteMessage>,
@@ -80,6 +81,37 @@ private fun writeCachedRemoteMessages(
     }
 }
 
+private fun readPendingRemoteMessages(
+    prefs: android.content.SharedPreferences,
+    accountId: String?,
+    chatId: String
+): List<PendingRemoteMessage> = runCatching {
+    val root = JSONObject(prefs.getString("pending_remote_${accountId ?: "guest"}", "{}") ?: "{}")
+    val array = root.optJSONArray(chatId) ?: JSONArray()
+    (0 until array.length()).mapNotNull { index ->
+        val item = array.optJSONObject(index) ?: return@mapNotNull null
+        val id = item.optString("localId")
+        val body = item.optString("body")
+        if (id.isBlank() || body.isBlank()) null else PendingRemoteMessage(id, body)
+    }
+}.getOrDefault(emptyList())
+
+private fun writePendingRemoteMessages(
+    prefs: android.content.SharedPreferences,
+    accountId: String?,
+    chatId: String,
+    messages: List<PendingRemoteMessage>
+) {
+    runCatching {
+        val key = "pending_remote_${accountId ?: "guest"}"
+        val root = JSONObject(prefs.getString(key, "{}") ?: "{}")
+        val array = JSONArray()
+        messages.forEach { array.put(JSONObject().put("localId", it.localId).put("body", it.body)) }
+        if (messages.isEmpty()) root.remove(chatId) else root.put(chatId, array)
+        prefs.edit().putString(key, root.toString()).apply()
+    }
+}
+
 private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
@@ -101,6 +133,7 @@ private fun RedserMessengerApp() {
     var apiToken by remember { mutableStateOf<String?>(null) }
     var activeRemoteChatId by remember { mutableStateOf<String?>(null) }
     var remoteMessages by remember { mutableStateOf<List<RemoteMessage>>(emptyList()) }
+    var pendingRemoteMessages by remember { mutableStateOf<List<PendingRemoteMessage>>(emptyList()) }
     var remoteHasOlder by remember { mutableStateOf(false) }
     var remoteLoadingOlder by remember { mutableStateOf(false) }
     var remoteBefore by remember { mutableStateOf<String?>(null) }
@@ -171,6 +204,32 @@ private fun RedserMessengerApp() {
         }
     }
 
+    LaunchedEffect(activeRemoteChatId, pendingRemoteMessages, currentUserId) {
+        val chatId = activeRemoteChatId
+        if (chatId != null) writePendingRemoteMessages(prefs, currentUserId, chatId, pendingRemoteMessages)
+    }
+
+    LaunchedEffect(activeRemoteChatId, apiToken) {
+        val chatId = activeRemoteChatId
+        val token = apiToken
+        if (chatId != null && !token.isNullOrBlank()) {
+            while (true) {
+                val pending = pendingRemoteMessages.firstOrNull()
+                if (pending != null) {
+                    val result = RedserApi.sendMessage(chatId, pending.body, token)
+                    result.onSuccess { sent ->
+                        remoteMessages = mergeRemoteMessages(remoteMessages, listOf(sent))
+                        pendingRemoteMessages = pendingRemoteMessages.filterNot { it.localId == pending.localId }
+                    }
+                    if (result.isFailure) kotlinx.coroutines.delay(12000)
+                    else kotlinx.coroutines.delay(300)
+                } else {
+                    kotlinx.coroutines.delay(1500)
+                }
+            }
+        }
+    }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Red, background = Back, surface = CardWhite)) {
         Surface(Modifier.fillMaxSize(), color = Back) {
             when {
@@ -179,10 +238,10 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = if (person.remoteUserId != null) remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId) } else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
+                        messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId) } + pendingRemoteMessages.map { ChatDisplayMessage(it.body, true) }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
                         onDraft = { draft = it },
-                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
+                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); pendingRemoteMessages = emptyList(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
                         hasOlderMessages = person.remoteUserId != null && remoteHasOlder,
                         loadingOlderMessages = remoteLoadingOlder,
                         onLoadOlderMessages = {
@@ -212,16 +271,12 @@ private fun RedserMessengerApp() {
                                     if (token == null || chatId == null) {
                                         notice = "Подключаем личный чат. Попробуй отправить сообщение ещё раз через секунду."
                                     } else {
+                                        pendingRemoteMessages = pendingRemoteMessages + PendingRemoteMessage(
+                                            localId = java.util.UUID.randomUUID().toString(),
+                                            body = messageText
+                                        )
                                         draft = ""
-                                        authScope.launch {
-                                            RedserApi.sendMessage(chatId, messageText, token).fold(
-                                                onSuccess = { sent -> remoteMessages = mergeRemoteMessages(remoteMessages, listOf(sent)) },
-                                                onFailure = {
-                                                    if (draft.isBlank()) draft = messageText
-                                                    notice = "Не удалось отправить сообщение: ${it.message}. Текст оставлен в поле ввода."
-                                                }
-                                            )
-                                        }
+                                        notice = "Сообщение добавлено в очередь отправки. Redser попробует отправить его автоматически."
                                     }
                                 } else {
                                     localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + messageText))
@@ -311,6 +366,7 @@ private fun RedserMessengerApp() {
                         selectedPerson = person
                         activeRemoteChatId = null
                         remoteMessages = emptyList()
+                        pendingRemoteMessages = emptyList()
                         remoteHasOlder = false
                         remoteLoadingOlder = false
                         remoteBefore = null
@@ -322,6 +378,7 @@ private fun RedserMessengerApp() {
                                 RedserApi.openChat(remoteId, token).fold(
                                     onSuccess = { chatId ->
                                         remoteMessages = readCachedRemoteMessages(prefs, currentUserId, chatId)
+                                        pendingRemoteMessages = readPendingRemoteMessages(prefs, currentUserId, chatId)
                                         activeRemoteChatId = chatId
                                         RedserApi.getMessages(chatId, token).onSuccess { page ->
                                             remoteMessages = mergeRemoteMessages(remoteMessages, page.messages)
