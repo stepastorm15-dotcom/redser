@@ -225,8 +225,15 @@ private fun HomeScreen(
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
+    var showProfileEditor by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val channelPrefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
+    var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
+    var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
+    var profileAvatar by remember { mutableStateOf(channelPrefs.getString("profile_avatar", "🐦") ?: "🐦") }
+    var editProfileName by remember { mutableStateOf(profileName) }
+    var editProfileAbout by remember { mutableStateOf(profileAbout) }
+    var editProfileAvatar by remember { mutableStateOf(profileAvatar) }
     val myChannels = remember {
         mutableStateListOf<String>().apply {
             val saved = runCatching {
@@ -273,13 +280,15 @@ private fun HomeScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(104.dp).background(Color(0xFFFFE7E9), CircleShape), contentAlignment = Alignment.Center) {
-                            Text("🐦", fontSize = 54.sp)
+                            Text(profileAvatar, fontSize = 54.sp)
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Мой профиль", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-                        Text("Демонстрационный режим", color = Muted)
+                        Text(profileName, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Text(profileAbout, color = Muted)
+                        Text("Демонстрационный режим", color = Muted, fontSize = 12.sp)
+                        Button(onClick = { editProfileName = profileName; editProfileAbout = profileAbout; editProfileAvatar = profileAvatar; showProfileEditor = true }) { Text("Изменить профиль") }
                         Spacer(Modifier.height(24.dp))
-                        FeatureRow("👤", "Имя пользователя", "Настройка появится после подключения аккаунтов", onFeature)
+                        FeatureRow("👤", "Имя пользователя", profileName, { showProfileEditor = true })
                         FeatureRow("🔒", "Конфиденциальность", "Настройки приватности появятся здесь", onFeature)
                         FeatureRow("🔔", "Уведомления", "Настройки уведомлений", onFeature)
                         FeatureRow("ℹ️", "О приложении", "Redser Messenger · тестовая версия", onFeature)
@@ -355,6 +364,29 @@ private fun HomeScreen(
             }
             }
         }
+    }
+    if (showProfileEditor) {
+        AlertDialog(
+            onDismissRequest = { showProfileEditor = false },
+            title = { Text("Редактировать профиль") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = editProfileAvatar, onValueChange = { editProfileAvatar = it.take(4) }, label = { Text("Аватар (эмодзи)") }, singleLine = true)
+                    OutlinedTextField(value = editProfileName, onValueChange = { editProfileName = it }, label = { Text("Имя") }, singleLine = true)
+                    OutlinedTextField(value = editProfileAbout, onValueChange = { editProfileAbout = it }, label = { Text("О себе") }, maxLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    profileName = editProfileName.trim().ifBlank { "Мой профиль" }
+                    profileAbout = editProfileAbout.trim()
+                    profileAvatar = editProfileAvatar.ifBlank { "🐦" }
+                    channelPrefs.edit().putString("profile_name", profileName).putString("profile_about", profileAbout).putString("profile_avatar", profileAvatar).apply()
+                    showProfileEditor = false
+                }) { Text("Сохранить") }
+            },
+            dismissButton = { TextButton(onClick = { showProfileEditor = false }) { Text("Отмена") } }
+        )
     }
 }
 
