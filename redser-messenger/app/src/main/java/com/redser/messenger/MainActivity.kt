@@ -138,7 +138,10 @@ private fun RedserMessengerApp() {
                                         authScope.launch {
                                             RedserApi.sendMessage(chatId, messageText, token).fold(
                                                 onSuccess = { sent -> remoteMessages = remoteMessages + sent },
-                                                onFailure = { notice = "Не удалось отправить сообщение: ${it.message}" }
+                                                onFailure = {
+                                                    if (draft.isBlank()) draft = messageText
+                                                    notice = "Не удалось отправить сообщение: ${it.message}. Текст оставлен в поле ввода."
+                                                }
                                             )
                                         }
                                     }
