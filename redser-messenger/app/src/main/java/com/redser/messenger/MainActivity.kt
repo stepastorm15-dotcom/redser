@@ -61,6 +61,13 @@ private fun RedserMessengerApp() {
     val authScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
+    LaunchedEffect(Unit) {
+        val savedToken = RedserTokenStore.read(context)
+        if (!savedToken.isNullOrBlank()) {
+            apiToken = savedToken
+            registered = true
+        }
+    }
     var localNames by remember {
         mutableStateOf(runCatching {
             val json = JSONObject(prefs.getString("local_names", "{}") ?: "{}")
@@ -127,6 +134,7 @@ private fun RedserMessengerApp() {
                             authMessage = null
                             RedserApi.createAccount(username, displayName, password).fold(
                                 onSuccess = { session ->
+                                    RedserTokenStore.save(context, session.token)
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
@@ -142,6 +150,7 @@ private fun RedserMessengerApp() {
                             authMessage = null
                             RedserApi.signIn(username, password).fold(
                                 onSuccess = { session ->
+                                    RedserTokenStore.save(context, session.token)
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
