@@ -436,7 +436,7 @@ private fun HomeScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        placeholder = { Text("Найти человека по номеру или имени") },
+                        placeholder = { Text("Найти по имени или @username") },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "Очистить") } }
@@ -566,9 +566,9 @@ private fun HomeScreen(
                 item {
                     Text(
                         when {
-                            activeTab == "Контакты" && searchQuery.isBlank() -> "Здесь нет заранее добавленных людей. Нажми поиск и введи номер телефона или имя. Поиск пользователей в интернете появится после подключения сервера."
+                            activeTab == "Контакты" && searchQuery.isBlank() -> "Здесь пока нет контактов. Нажми поиск и введи имя или @username зарегистрированного пользователя."
                             activeTab == "Контакты" && remoteSearchMessage != null -> remoteSearchMessage!!
-                            activeTab == "Контакты" -> "Пользователи пока не найдены. Для глобального поиска нужен вход в аккаунт и опубликованный сервер Redser."
+                            activeTab == "Контакты" -> "Пользователи пока не найдены. Для онлайн-поиска нужен вход в аккаунт и опубликованный сервер Redser."
                             else -> "Пока нет чатов с пользователями. Найти человека можно через поиск после подключения сервера."
                         },
                         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)
