@@ -43,7 +43,7 @@ async function issueToken(userId: string, secret: string): Promise<string> {
 }
 async function authenticatedUser(request: Request, env: Env): Promise<string | null> {
   try {
-    const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return null;
     const parts = token.split(".");
     if (parts.length !== 3) return null;
@@ -173,6 +173,69 @@ export default {
         .bind(displayName, userId).run();
       if (!result.meta.changes) return fail(404, "Аккаунт не найден.");
       return json({ displayName });
+    }
+
+    if (url.pathname === "/v1/chats" && request.method === "GET") {
+      const chats = await env.DB.prepare(
+        "SELECT c.id, c.user_a, c.user_b, c.updated_at, u.id AS other_id, u.display_name AS other_display_name, u.username AS other_username, u.avatar_url AS other_avatar_url, m.body AS last_message, m.created_at AS last_message_at FROM conversations c JOIN users u ON u.id = CASE WHEN c.user_a = ? THEN c.user_b ELSE c.user_a END LEFT JOIN messages m ON m.id = (SELECT m2.id FROM messages m2 WHERE m2.conversation_id = c.id ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) WHERE c.user_a = ? OR c.user_b = ? ORDER BY COALESCE(m.created_at, c.updated_at) DESC LIMIT 100"
+      ).bind(userId, userId, userId).all();
+      return json({ chats: (chats.results ?? []).map((row: any) => ({
+        id: row.id,
+        user: { id: row.other_id, displayName: row.other_display_name, username: row.other_username, avatarUrl: row.other_avatar_url },
+        lastMessage: row.last_message ?? null,
+        lastMessageAt: row.last_message_at ?? null
+      })) });
+    }
+
+    if (url.pathname === "/v1/chats" && request.method === "POST") {
+      const body = await bodyObject(request);
+      const otherUserId = typeof body?.userId === "string" ? body.userId : "";
+      if (!otherUserId || otherUserId === userId || otherUserId.length > 64) return fail(400, "Укажите другого пользователя.");
+      const other = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(otherUserId).first();
+      if (!other) return fail(404, "Пользователь не найден.");
+      const [userA, userB] = [userId, otherUserId].sort();
+      const conversationId = await opaqueKey(userA + ":" + userB);
+      await env.DB.prepare(
+        "INSERT INTO conversations (id, user_a, user_b) VALUES (?, ?, ?) ON CONFLICT(user_a, user_b) DO NOTHING"
+      ).bind(conversationId, userA, userB).run();
+      const conversation = await env.DB.prepare("SELECT id FROM conversations WHERE user_a = ? AND user_b = ?")
+        .bind(userA, userB).first<{ id: string }>();
+      return json({ chatId: conversation?.id ?? conversationId }, 201);
+    }
+
+    const messagesMatch = url.pathname.match(/^\\/v1\\/chats\\/([a-f0-9]+)\\/messages$/);
+    if (messagesMatch && request.method === "GET") {
+      const chatId = messagesMatch[1];
+      const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
+        .bind(chatId, userId, userId).first();
+      if (!member) return fail(404, "Чат не найден.");
+      const before = url.searchParams.get("before");
+      const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50) || 50, 1), 100);
+      const rows = before
+        ? await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? AND created_at < ? ORDER BY created_at DESC, id DESC LIMIT ?")
+            .bind(chatId, before, limit).all()
+        : await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT ?")
+            .bind(chatId, limit).all();
+      return json({ messages: (rows.results ?? []).reverse() });
+    }
+
+    if (messagesMatch && request.method === "POST") {
+      const chatId = messagesMatch[1];
+      const body = await bodyObject(request);
+      const message = typeof body?.body === "string" ? body.body.trim() : "";
+      if (!message || message.length > 4000) return fail(400, "Сообщение должно содержать от 1 до 4000 символов.");
+      const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
+        .bind(chatId, userId, userId).first();
+      if (!member) return fail(404, "Чат не найден.");
+      const messageId = crypto.randomUUID();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, body) VALUES (?, ?, ?, ?)")
+          .bind(messageId, chatId, userId, message),
+        env.DB.prepare("UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(chatId)
+      ]);
+      const saved = await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE id = ?")
+        .bind(messageId).first();
+      return json({ message: saved }, 201);
     }
 
     if (url.pathname === "/v1/me/discovery" && request.method === "PATCH") {
