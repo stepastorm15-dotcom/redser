@@ -17,6 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,13 +59,37 @@ private fun RedserMessengerApp() {
     var activeTab by remember { mutableStateOf("Всё") }
     var selectedPerson by remember { mutableStateOf<Person?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var localNames by remember { mutableStateOf(mapOf<Int, String>()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
+    var localNames by remember {
+        mutableStateOf(runCatching {
+            val json = JSONObject(prefs.getString("local_names", "{}") ?: "{}")
+            json.keys().asSequence().associate { it.toInt() to json.getString(it) }
+        }.getOrDefault(emptyMap()))
+    }
     var editPerson by remember { mutableStateOf<Person?>(null) }
     var editedName by remember { mutableStateOf("") }
     var showOtherDialog by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
     var draft by remember { mutableStateOf("") }
-    var localMessages by remember { mutableStateOf(mapOf<Int, List<String>>()) }
+    var localMessages by remember {
+        mutableStateOf(runCatching {
+            val json = JSONObject(prefs.getString("local_messages", "{}") ?: "{}")
+            json.keys().asSequence().associate { key ->
+                key.toInt() to json.getJSONArray(key).let { array -> (0 until array.length()).map(array::getString) }
+            }
+        }.getOrDefault(emptyMap()))
+    }
+
+    LaunchedEffect(localNames, localMessages) {
+        val namesJson = JSONObject()
+        localNames.forEach { (id, name) -> namesJson.put(id.toString(), name) }
+        val messagesJson = JSONObject()
+        localMessages.forEach { (id, messages) -> messagesJson.put(id.toString(), JSONArray(messages)) }
+        prefs.edit()
+            .putString("local_names", namesJson.toString())
+            .putString("local_messages", messagesJson.toString())
+            .apply()
+    }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Red, background = Back, surface = CardWhite)) {
         Surface(Modifier.fillMaxSize(), color = Back) {
