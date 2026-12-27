@@ -36,6 +36,15 @@ npx wrangler deploy
 
 After deployment, test `GET /health`. Configure HTTPS only; never use a plain HTTP production endpoint.
 
+## Optional GitHub Actions deployment
+
+The repository includes a manual workflow named **Deploy Redser Messenger API**. Before running it, add these repository Actions secrets in GitHub:
+
+- `CLOUDFLARE_API_TOKEN` — a scoped Cloudflare API token with permission to deploy Workers and manage the named D1 database.
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
+
+The D1 database ID must already be set in `wrangler.toml`, and `SESSION_SECRET` must already be configured as a Worker secret. Then run the workflow manually from the Actions tab. Do not put these secrets in source files or commit them.
+
 ## Connect the Android client
 
 After a successful deployment, replace `https://YOUR-WORKER.workers.dev` in `app/src/main/java/com/redser/messenger/RedserApi.kt` with the exact HTTPS Worker URL. Then build and test the Android app.
