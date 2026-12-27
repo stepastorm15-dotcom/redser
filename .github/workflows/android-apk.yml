@@ -48,12 +48,11 @@ jobs:
       - name: Generate RED SER launcher icons from the app avatar
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pil python3-cairosvg
+          sudo apt-get install -y python3-pil
           python3 - <<'PY'
           from PIL import Image
           import cairosvg, os
-          cairosvg.svg2png(url="redser-avatar.svg",write_to="/tmp/redser-avatar.png",output_width=512,output_height=512)
-          source=Image.open("/tmp/redser-avatar.png").convert("RGBA")
+          source=Image.open("redser-app-icon.png").convert("RGBA")
           out="android/app/src/main/res"
           for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
               os.makedirs(f"{out}/{name}",exist_ok=True)
