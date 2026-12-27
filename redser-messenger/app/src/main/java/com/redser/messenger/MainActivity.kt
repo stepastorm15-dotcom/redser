@@ -45,6 +45,41 @@ private fun mergeRemoteMessages(
     (current + incoming)
         .distinctBy { it.id }
         .sortedWith(compareBy<RemoteMessage> { it.createdAt }.thenBy { it.id })
+private fun readCachedRemoteMessages(prefs: android.content.SharedPreferences, accountId: String?, chatId: String): List<RemoteMessage> =
+    runCatching {
+        val key = "remote_messages_${accountId ?: "guest"}"
+        val root = JSONObject(prefs.getString(key, "{}") ?: "{}")
+        val array = root.optJSONArray(chatId) ?: JSONArray()
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            RemoteMessage(
+                id = item.optString("id"),
+                senderId = item.optString("senderId"),
+                body = item.optString("body"),
+                createdAt = item.optString("createdAt")
+            ).takeIf { it.id.isNotBlank() }
+        }
+    }.getOrDefault(emptyList())
+
+private fun writeCachedRemoteMessages(
+    prefs: android.content.SharedPreferences,
+    accountId: String?,
+    chatId: String,
+    messages: List<RemoteMessage>
+) {
+    runCatching {
+        val key = "remote_messages_${accountId ?: "guest"}"
+        val root = JSONObject(prefs.getString(key, "{}") ?: "{}")
+        val array = JSONArray()
+        messages.takeLast(500).forEach { message ->
+            array.put(JSONObject().put("id", message.id).put("senderId", message.senderId)
+                .put("body", message.body).put("createdAt", message.createdAt))
+        }
+        root.put(chatId, array)
+        prefs.edit().putString(key, root.toString()).apply()
+    }
+}
+
 private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
@@ -126,6 +161,13 @@ private fun RedserMessengerApp() {
                 }
                 kotlinx.coroutines.delay(4000)
             }
+        }
+    }
+
+    LaunchedEffect(activeRemoteChatId, remoteMessages, currentUserId) {
+        val chatId = activeRemoteChatId
+        if (chatId != null && remoteMessages.isNotEmpty()) {
+            writeCachedRemoteMessages(prefs, currentUserId, chatId, remoteMessages)
         }
     }
 
@@ -279,6 +321,7 @@ private fun RedserMessengerApp() {
                             authScope.launch {
                                 RedserApi.openChat(remoteId, token).fold(
                                     onSuccess = { chatId ->
+                                        remoteMessages = readCachedRemoteMessages(prefs, currentUserId, chatId)
                                         activeRemoteChatId = chatId
                                         RedserApi.getMessages(chatId, token).onSuccess { page ->
                                             remoteMessages = mergeRemoteMessages(remoteMessages, page.messages)
