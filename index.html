@@ -8,8 +8,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
 .top{max-width:980px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:23px;color:var(--red);letter-spacing:-.7px}.bird{width:45px;height:40px}
-.spacer{flex:1}.coins{background:#fff5d9;color:#805600;padding:8px 12px;border-radius:20px;font-weight:800;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:23px;color:var(--red);letter-spacing:-.7px}.bird{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff}
+.spacer{flex:1}.coins{background:#fff5d9;color:#805600;padding:8px 12px;border-radius:20px;font-weight:800;white-space:nowrap;display:flex;align-items:center;gap:5px}.coin-symbol{width:19px;height:19px;flex:none;display:inline-block}
 main{max-width:980px;margin:22px auto;padding:0 16px 40px}.welcome{background:linear-gradient(115deg,#c91f2d,#ed4350);color:white;border-radius:22px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 22px #c91f2d20}
 .welcome h1{font-size:clamp(23px,4vw,32px);margin:0 0 5px}.welcome p{margin:0;opacity:.94}.welcome .mascot{font-size:55px;filter:drop-shadow(0 3px 1px #8b101b)}
 h2{font-size:21px;margin:24px 0 12px}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
@@ -37,8 +37,8 @@ footer{text-align:center;color:#8b858d;font-size:12px;padding:18px}
 <body>
 <header><div class="top">
 <div class="brand">
-<svg class="bird" viewBox="0 0 100 85" aria-label="Красный воробей на заборе"><path d="M5 68h90M18 57v22M48 54v31M78 57v22" stroke="#9b653b" stroke-width="8" stroke-linecap="round"/><path d="M27 48c-3-15 9-30 27-30 14 0 24 10 23 23-1 13-13 22-29 21-10 0-17-5-21-14z" fill="#d92736" stroke="#9f1422" stroke-width="3"/><path d="M45 47c9-7 19-4 22 5-5 8-16 10-25 5z" fill="#fff"/><circle cx="64" cy="31" r="3.8" fill="#211e22"/><path d="M77 36l17 7-17 5z" fill="#eaa72e" stroke="#a56a13" stroke-width="2"/><path d="M32 44c-9 0-13 8-10 15 9 2 17-2 21-9z" fill="#ad1d2b"/></svg>
-Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop">0</span> редкоинов</div></div></header>
+<img class="bird" src="./redser-app-icon.png" alt="RED SER">
+Redser</div><div class="spacer"></div><div class="coins"><svg class="coin-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f2b632" stroke="#a87512" stroke-width="1.5"/><circle cx="12" cy="12" r="6.7" fill="none" stroke="#fff1b8" stroke-width="1.2"/><path d="M14.8 8.6c-.7-.6-1.6-.9-2.7-.9-1.6 0-2.7.8-2.7 2 0 2.8 5.4 1.1 5.4 4 0 1.2-1.1 2.2-2.9 2.2-1.2 0-2.2-.4-3-1.1M12 6.6v10.8" fill="none" stroke="#805600" stroke-width="1.3" stroke-linecap="round"/></svg> <span id="coinTop">0</span> редкоинов</div></div></header>
 <main>
 <section class="welcome"><div><h1>Повторяй. Учись. Открывай!</h1><p>Школьные вопросы в удобном игровом формате.</p></div><div class="mascot">🐦</div></section>
 <section class="adventure" id="adventure">
@@ -139,7 +139,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <div class="featuregrid">
 <div class="feature"><span>🎯 Миссия дня</span><b id="dailyProgress">0 / 5</b><div class="muted">Ответь правильно на 5 вопросов сегодня.</div></div>
 <div class="feature"><span>🔥 Серия занятий</span><b id="streakValue">0 дней</b><div class="muted">Занимайся каждый день.</div></div>
-<div class="feature"><span>🏅 Значки</span><b id="badgeCount">0</b><div class="muted">Награды за учебные успехи.</div></div>
+<div class="feature"><span>🏅 Значки</span><b id="badgeCount">0</b><div class="muted">Награды за учебные успехи.</div></div><div class="feature"><span>🔥 Огненная серия</span><b id="streakFlames">🔥</b><div class="muted"><strong id="streakMultiplier">x1 монеты</strong> · бонус каждые 3 дня</div></div>
 </div>
 <div class="row" style="margin-top:12px"><button class="secondary tiny" id="reviewBtn">Повторить ошибки</button><button class="secondary tiny" id="dailyBtn">Забрать награду дня</button></div>
 <p class="muted" id="reviewInfo">Ошибки, на которые ты отвечал неправильно, появятся здесь для повторения.</p>
@@ -223,6 +223,7 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
 <script src="./curriculum-questions.js"></script>
 <script src="./extra-questions.js"></script>
 <script src="./grade1-questions.js"></script>
+<script src="./redser-region.js"></script>
 <script>
 (function(){
  function report(message){
@@ -314,7 +315,8 @@ function readRedserData(){
 let data=readRedserData();
 data.coins=Math.max(0,Number(data.coins)||0);data.correct=Math.max(0,Number(data.correct)||0);data.done=Math.max(0,Number(data.done)||0);
 data.seen=Array.isArray(data.seen)?data.seen:[];data.wrong=Array.isArray(data.wrong)?data.wrong:[];data.badges=Array.isArray(data.badges)?data.badges:[];data.unlocked=Array.isArray(data.unlocked)?data.unlocked:['ru','math','hist'];data.dataVersion=REDSER_DATA_VERSION;
-const today=new Date().toISOString().slice(0,10);if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?(Number(data.streak)||0)+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.daily=Number(data.daily)||0;data.streak=Number(data.streak)||0;data.dailyClaimed=!!data.dailyClaimed;
+if(window.REDSER_REGION_APPLY)window.REDSER_REGION_APPLY(subjects,data);
+const dateNow=new Date();const today=dateNow.getFullYear()+'-'+String(dateNow.getMonth()+1).padStart(2,'0')+'-'+String(dateNow.getDate()).padStart(2,'0');if(data.lastDay!==today){if(data.lastDay){const prev=new Date(data.lastDay),now=new Date(today);const diff=Math.round((now-prev)/86400000);data.streak=diff===1?(Number(data.streak)||0)+1:1;}else data.streak=1;data.lastDay=today;data.daily=0;data.dailyClaimed=false;}data.daily=Number(data.daily)||0;data.streak=Number(data.streak)||0;data.dailyClaimed=!!data.dailyClaimed;
 let current=subjects[0],topic=current.topics[0],questions=[],index=0,sessionEarned=0,sessionCorrect=0;
 let redserCloudUid='',redserCloudReady=false,redserCloudTimer=null,redserCloudLoading=false;
 function mergeProgress(local,cloud){
@@ -343,7 +345,8 @@ function save(){
 window.addEventListener('pagehide',()=>{persistRedserLocal();if(redserCloudReady&&redserCloudUid&&window.firebase?.database){try{firebase.database().ref('userProgress/'+redserCloudUid+'/data').set(data);}catch(e){}}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistRedserLocal();});
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
-function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length}
+function streakMultiplier(){const days=Number(data.streak)||0;return days>=9?8:days>=6?4:days>=3?2:1}
+function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length;if($('streakFlames'))$('streakFlames').textContent='🔥'.repeat(Math.max(1,Math.min(9,Number(data.streak)||0)))+((data.streak||0)>9?' +'+(data.streak-9):'');if($('streakMultiplier'))$('streakMultiplier').textContent='x'+streakMultiplier()+' монеты'}
 function renderSubjects(){$('subjects').innerHTML='';subjects.forEach(s=>{let unlocked=data.unlocked.includes(s.id);let b=document.createElement('button');b.className='subject'+(current.id===s.id?' active':'')+(!unlocked?' locked':'');b.innerHTML=`<span class="emoji">${s.icon}</span><span>${s.name}</span>${unlocked?'':'<span class="lock">🔒</span>'}`;b.onclick=()=>{if(!unlocked){toast('Открой этот предмет в магазине.');return}current=s;topic=s.topics[0];renderSubjects();renderTopics()};$('subjects').append(b)})}
 function topicsForSubject(subject){
  const catalog=window.REDSER_CURRICULUM||{},grade=String($('grade').value);
@@ -421,12 +424,12 @@ function showQuestion(){if(index>=questions.length){finish();return}let q=questi
  }else{q.a.forEach((a,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=a;b.onclick=()=>check(i,b);$('answers').append(b)})}
  if(data.hint){$('quizNotice').textContent='Подсказка: подумай о теме «'+q.t+'». (Подсказка использована)';data.hint=false;save()}}
 function normalizeAnswer(v){return String(v).toLocaleLowerCase('ru-RU').replace(/\s+/g,'').replace(',', '.').replace(/^x=/,'').replace(/−/g,'-')}
-function awardCorrect(button){let completedKey=qkey(questions[index]);if(!data.seen.includes(completedKey))data.seen.push(completedKey);advCorrect();let mode=$('difficulty').value;let reward=mode==='easy'?3:mode==='hard'?12:5;data.coins+=reward;data.correct++;data.done++;data.daily=Math.min(5,data.daily+1);hubRecordCorrect();sessionCorrect++;if(data.done>=1&&!data.badges.includes('Первый шаг'))data.badges.push('Первый шаг');if(data.correct>=10&&!data.badges.includes('Десятка'))data.badges.push('Десятка');if(data.correct>=50&&!data.badges.includes('Знаток'))data.badges.push('Знаток');sessionEarned+=reward;save();if(button)button.classList.add('correct');$('quizNotice').textContent='Верно! +'+reward+' редкоинов';$('earned').textContent='+'+reward+' 🪙';[...$('answers').querySelectorAll('button,input')].forEach(b=>b.disabled=true);$('bar').style.width=((index+1)/questions.length*100)+'%';setTimeout(()=>{index++;showQuestion()},650)}
+function awardCorrect(button){let completedKey=qkey(questions[index]);if(!data.seen.includes(completedKey))data.seen.push(completedKey);advCorrect();let mode=$('difficulty').value;let rewardBase=mode==='easy'?3:mode==='hard'?12:5;let reward=rewardBase*streakMultiplier();data.coins+=reward;data.correct++;data.done++;data.daily=Math.min(5,data.daily+1);hubRecordCorrect();sessionCorrect++;if(data.done>=1&&!data.badges.includes('Первый шаг'))data.badges.push('Первый шаг');if(data.correct>=10&&!data.badges.includes('Десятка'))data.badges.push('Десятка');if(data.correct>=50&&!data.badges.includes('Знаток'))data.badges.push('Знаток');sessionEarned+=reward;save();if(button)button.classList.add('correct');$('quizNotice').textContent='Верно! +'+reward+' редкоинов';$('earned').textContent='+'+reward+' 🪙';[...$('answers').querySelectorAll('button,input')].forEach(b=>b.disabled=true);$('bar').style.width=((index+1)/questions.length*100)+'%';setTimeout(()=>{index++;showQuestion()},650)}
 function checkMath(value){let q=questions[index],expected=q.a[q.c];if(normalizeAnswer(value)!==normalizeAnswer(expected)){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз. За неправильный ответ редкоины не снимаются и не начисляются.';return;}awardCorrect(null)}
 function check(choice,button){let q=questions[index];if(choice!==q.c){if(!data.wrong.some(x=>x.q===q.q&&x.subject===current.id))data.wrong.push({subject:current.id,topic:q.t,q:q.q,a:q.a,c:q.c});save();$('quizNotice').textContent='Пока неверно. Попробуй ещё раз — редкоины начисляются только за верный ответ.';return;}awardCorrect(button)}
 function finish(){hubRecordSession();adv.sessions++;if(sessionCorrect===questions.length&&questions.length){adv.perfect++;data.coins+=20;adv.xp+=30;toast('Идеальная тренировка! +20 редкоинов и +30 XP 🌟')}advSave();save();$('question').textContent='Задания завершены!';$('answers').innerHTML='';$('qNumber').textContent='Готово';$('bar').style.width='100%';$('quizNotice').textContent='Верных ответов: '+sessionCorrect+' из '+questions.length+'. Заработано: '+sessionEarned+' редкоинов.';$('earned').textContent='';$('share').style.display='inline-block';}
 async function shareResult(){const text='🐦 Мой результат в Redser!\\nПредмет: '+current.name+'\\nКласс: '+$('grade').value+'\\nВерных ответов: '+sessionCorrect+' из '+questions.length+'\\nЗаработано редкоинов: '+sessionEarned+'\\nВсего редкоинов: '+data.coins+'\\nПопробуй и ты!';try{if(window.RedserNative&&window.RedserNative.share){window.RedserNative.share(text);}else if(navigator.share){await navigator.share({title:'Мой результат Redser',text});}else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast('Результат скопирован — отправь его другу!')}else{window.prompt('Скопируй результат:',text)}}catch(e){if(e.name!=='AbortError')toast('Не удалось открыть меню отправки.')}}
-function repeatWrong(){if(!data.wrong.length){toast('Ошибок для повторения пока нет!');return}let w=data.wrong[0];let subj=subjects.find(s=>s.id===w.subject);current=subj;topic=w.topic;questions=data.wrong.map(x=>({t:x.topic,q:x.q,a:x.a,c:x.c}));index=0;sessionEarned=0;sessionCorrect=0;data.wrong=[];save();renderSubjects();renderTopics();$('quiz').style.display='block';$('quiz').scrollIntoView({behavior:'smooth'});showQuestion()}function claimDaily(){if(data.daily<5){toast('Сначала ответь правильно на 5 вопросов.');return}if(data.dailyClaimed){toast('Награда дня уже получена.');return}data.coins+=30;data.dailyClaimed=true;save();toast('Миссия выполнена! +30 редкоинов 🎉')}function buy(id,cost){if(data.unlocked.includes(id)){toast('Этот предмет уже открыт.');return}if(data.coins<cost){toast('Пока не хватает редкоинов.');return}data.coins-=cost;data.unlocked.push(id);save();renderSubjects();toast('Предмет открыт!')}
+function repeatWrong(){if(!data.wrong.length){toast('Ошибок для повторения пока нет!');return}let w=data.wrong[0];let subj=subjects.find(s=>s.id===w.subject);current=subj;topic=w.topic;questions=data.wrong.map(x=>({t:x.topic,q:x.q,a:x.a,c:x.c}));index=0;sessionEarned=0;sessionCorrect=0;data.wrong=[];save();renderSubjects();renderTopics();$('quiz').style.display='block';$('quiz').scrollIntoView({behavior:'smooth'});showQuestion()}function claimDaily(){if(data.daily<5){toast('Сначала ответь правильно на 5 вопросов.');return}if(data.dailyClaimed){toast('Награда дня уже получена.');return}const bonus=30*streakMultiplier();data.coins+=bonus;data.dailyClaimed=true;save();toast('Миссия выполнена! +'+bonus+' редкоинов 🎉')}function buy(id,cost){if(data.unlocked.includes(id)){toast('Этот предмет уже открыт.');return}if(data.coins<cost){toast('Пока не хватает редкоинов.');return}data.coins-=cost;data.unlocked.push(id);save();renderSubjects();toast('Предмет открыт!')}
 let duel={active:false,players:['Игрок 1','Игрок 2'],scores:[0,0],round:0,turn:0,bank:[],current:null,answers:[],count:10};
 function startDuel(){
  const bank=getBank(); if(!bank.length){toast('Для этой темы пока нет вопросов.');return;}
@@ -664,6 +667,7 @@ hubInit();hubRender();
 
 advRender();
 onlineStatus('Офлайн-режим готов. Сетевые функции подключатся только при создании или входе в комнату.');
+if(window.REDSER_REGION_UI_INIT)window.REDSER_REGION_UI_INIT();
 
 
 </script>
