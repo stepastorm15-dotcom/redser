@@ -156,11 +156,11 @@ internal object RedserApi {
         }
     }
 
-    suspend fun sendMessage(chatId: String, body: String, token: String): Result<RemoteMessage> = withContext(Dispatchers.IO) {
+    suspend fun sendMessage(chatId: String, body: String, token: String, clientMessageId: String): Result<RemoteMessage> = withContext(Dispatchers.IO) {
         runCatching {
             val response = authorizedRequest(
                 "/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/messages", token, "POST",
-                JSONObject(mapOf("body" to body))
+                JSONObject(mapOf("body" to body, "clientMessageId" to clientMessageId))
             )
             val item = response.getJSONObject("message")
             RemoteMessage(item.getString("id"), item.getString("sender_id"),
