@@ -273,6 +273,28 @@ private fun HomeScreen(
         channelPosts.forEach { (name, posts) -> json.put(name, JSONArray(posts)) }
         channelPrefs.edit().putString("local_channel_posts", json.toString()).apply()
     }
+    var channelReactions by remember {
+        mutableStateOf(runCatching {
+            val json = JSONObject(channelPrefs.getString("local_channel_reactions", "{}") ?: "{}")
+            json.keys().asSequence().associate { channel ->
+                val posts = json.getJSONObject(channel)
+                channel to posts.keys().asSequence().associate { index ->
+                    index.toInt() to posts.getJSONArray(index).let { values ->
+                        (0 until values.length()).map(values::getString).toSet()
+                    }
+                }
+            }
+        }.getOrDefault(emptyMap()))
+    }
+    LaunchedEffect(channelReactions) {
+        val json = JSONObject()
+        channelReactions.forEach { (channel, posts) ->
+            val postJson = JSONObject()
+            posts.forEach { (index, emojis) -> postJson.put(index.toString(), JSONArray(emojis.toList())) }
+            json.put(channel, postJson)
+        }
+        channelPrefs.edit().putString("local_channel_reactions", json.toString()).apply()
+    }
     val myGroups = remember {
         mutableStateListOf<String>().apply {
             val saved = runCatching {
@@ -468,6 +490,24 @@ private fun HomeScreen(
                             ) {
                                 Text(post, color = Ink)
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Start,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    listOf("👍", "❤️", "🔥").forEach { emoji ->
+                                        val selected = emoji in channelReactions[channel]?.get(postIndex).orEmpty()
+                                        TextButton(onClick = {
+                                            val current = channelReactions[channel]?.get(postIndex).orEmpty()
+                                            val next = if (selected) current - emoji else current + emoji
+                                            val channelMap = channelReactions[channel].orEmpty().toMutableMap()
+                                            if (next.isEmpty()) channelMap.remove(postIndex) else channelMap[postIndex] = next
+                                            channelReactions = channelReactions + (channel to channelMap)
+                                        }) {
+                                            Text("$emoji${if (selected) " 1" else ""}", color = if (selected) Red else Muted)
+                                        }
+                                    }
+                                }
+                                Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End,
                                     verticalAlignment = Alignment.CenterVertically
@@ -479,6 +519,10 @@ private fun HomeScreen(
                                     TextButton(onClick = {
                                         val updated = posts.toMutableList().also { it.removeAt(postIndex) }
                                         channelPosts = channelPosts + (channel to updated)
+                                        val shiftedReactions = channelReactions[channel].orEmpty()
+                                            .filterKeys { it != postIndex }
+                                            .mapKeys { (index, _) -> if (index > postIndex) index - 1 else index }
+                                        channelReactions = channelReactions + (channel to shiftedReactions)
                                         if (editingPostIndex == postIndex) {
                                             editingPostIndex = null
                                             editingPostDraft = ""
@@ -532,6 +576,7 @@ private fun HomeScreen(
                 TextButton(onClick = {
                     myChannels.remove(channel)
                     channelPosts = channelPosts - channel
+                    channelReactions = channelReactions - channel
                     selectedChannel = null
                     channelPostDraft = ""
                     editingPostIndex = null
