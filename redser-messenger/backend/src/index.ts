@@ -60,7 +60,8 @@ async function authenticatedUser(request: Request, env: Env): Promise<string | n
 async function passwordHash(password: string, salt?: Uint8Array): Promise<string> {
   const actualSalt = salt ?? crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: actualSalt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  const saltBuffer = new Uint8Array(actualSalt).buffer as ArrayBuffer;
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: saltBuffer, iterations: 310000, hash: "SHA-256" }, key, 256);
   return b64url(actualSalt) + "." + b64url(new Uint8Array(bits));
 }
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
