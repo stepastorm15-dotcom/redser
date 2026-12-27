@@ -12,6 +12,7 @@ on:
       - "redser-region.js"
       - "redser-navigation.js"
       - "redser-app-icon.png"
+      - "redser-avatar.svg"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
@@ -41,17 +42,18 @@ jobs:
       - name: Prepare bundled game files
         run: |
           mkdir -p www
-          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-navigation.js redser-app-icon.png www/
+          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-navigation.js redser-app-icon.png redser-avatar.svg www/
       - name: Add Android platform
         run: npx cap add android
       - name: Generate RED SER launcher icons from the app avatar
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pil
+          sudo apt-get install -y python3-pil python3-cairosvg
           python3 - <<'PY'
           from PIL import Image
-          import os
-          source=Image.open("redser-app-icon.png").convert("RGBA")
+          import cairosvg, os
+          cairosvg.svg2png(url="redser-avatar.svg",write_to="/tmp/redser-avatar.png",output_width=512,output_height=512)
+          source=Image.open("/tmp/redser-avatar.png").convert("RGBA")
           out="android/app/src/main/res"
           for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
               os.makedirs(f"{out}/{name}",exist_ok=True)
