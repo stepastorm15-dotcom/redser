@@ -36,12 +36,7 @@ private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
 private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true)
-private val demoPeople = listOf(
-    Person(1, "Алексей", "🧑🏻", "Привет! Как дела?", "12:42", true),
-    Person(2, "Мария", "👩🏼", "Отправила фотографию", "Вчера"),
-    Person(3, "Данил", "🧑🏽", "Пока нет переписки", "Пн", hasChat = false),
-    Person(4, "Команда Redser", "🐦", "Добро пожаловать в Redser!", "Вс")
-)
+private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,7 +126,7 @@ private fun RedserMessengerApp() {
                     activeTab = activeTab,
                     activeSection = activeSection,
                     onSection = { activeSection = it },
-                    people = demoPeople,
+                    people = emptyList(),
                     localNames = localNames,
                     onTab = { activeTab = it },
                     onOpenChat = { selectedPerson = it },
@@ -322,7 +317,7 @@ private fun HomeScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        placeholder = { Text("Поиск по контактам, чатам и каналам") },
+                        placeholder = { Text("Найти человека по номеру или имени") },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "Очистить") } }
@@ -382,9 +377,6 @@ private fun HomeScreen(
                 Text("ИСТОРИИ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StoryBubble("＋", "Моя история", onFeature)
-                    StoryBubble("🧑🏻", "Алексей", onFeature)
-                    StoryBubble("👩🏼", "Мария", onFeature)
-                    StoryBubble("🐦", "Redser", onFeature)
                 }
                 Text(when (activeTab) { "Контакты" -> "КОНТАКТЫ"; "Каналы" -> "КАНАЛЫ"; else -> "СООБЩЕНИЯ" }, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, top = 22.dp, bottom = 8.dp))
             }
@@ -450,8 +442,11 @@ private fun HomeScreen(
                 }
                 item {
                     Text(
-                        if (activeTab == "Контакты") "Демонстрационные контакты. Реальный поиск по телефонной книге будет только после вашего разрешения."
-                        else "Нажми на контакт, чтобы открыть переписку. Меню справа позволяет изменить имя только у себя.",
+                        when {
+                            activeTab == "Контакты" && searchQuery.isBlank() -> "Здесь нет заранее добавленных людей. Нажми поиск и введи номер телефона или имя. Поиск пользователей в интернете появится после подключения сервера."
+                            activeTab == "Контакты" -> "Пользователи пока не найдены. Глобальный поиск по номеру или имени требует подключения сервера Redser."
+                            else -> "Пока нет чатов с пользователями. Найти человека можно через поиск после подключения сервера."
+                        },
                         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)
                     )
                 }
