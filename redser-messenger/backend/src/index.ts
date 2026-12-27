@@ -211,13 +211,27 @@ export default {
         .bind(chatId, userId, userId).first();
       if (!member) return fail(404, "Чат не найден.");
       const before = url.searchParams.get("before");
+      const beforeId = url.searchParams.get("beforeId");
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50) || 50, 1), 100);
-      const rows = before
-        ? await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? AND created_at < ? ORDER BY created_at DESC, id DESC LIMIT ?")
-            .bind(chatId, before, limit).all()
-        : await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT ?")
-            .bind(chatId, limit).all();
-      return json({ messages: (rows.results ?? []).reverse() });
+      // Use a stable (created_at, id) cursor so messages sharing the same
+      // timestamp are not skipped when the client loads older pages.
+      const rows = before && beforeId
+        ? await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC, id DESC LIMIT ?")
+            .bind(chatId, before, before, beforeId, limit + 1).all()
+        : before
+          ? await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? AND created_at < ? ORDER BY created_at DESC, id DESC LIMIT ?")
+              .bind(chatId, before, limit + 1).all()
+          : await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT ?")
+              .bind(chatId, limit + 1).all();
+      const page = rows.results ?? [];
+      const hasMore = page.length > limit;
+      const messages = page.slice(0, limit).reverse();
+      const oldest = messages[0] as { id: string; created_at: string } | undefined;
+      return json({
+        messages,
+        hasMore,
+        nextCursor: hasMore && oldest ? { before: oldest.created_at, beforeId: oldest.id } : null,
+      });
     }
 
     if (messagesMatch && request.method === "POST") {
