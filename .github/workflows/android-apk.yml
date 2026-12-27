@@ -51,14 +51,14 @@ jobs:
       - name: Generate Android launcher icons from the approved Redser icon
         run: |
           python3 -m pip install --quiet Pillow
-          mkdir -p assets/android
+          mkdir -p assets
           python3 - <<'PY'
           from PIL import Image
           source = Image.open("redser-approved.webp").convert("RGBA")
           source = source.resize((1024, 1024), Image.Resampling.LANCZOS)
-          source.save("assets/android/icon.png")
-          source.save("assets/android/icon-foreground.png")
-          Image.new("RGBA", (1024, 1024), (255, 255, 255, 255)).save("assets/android/icon-background.png")
+          source.save("assets/icon.png")
+          source.save("assets/icon-foreground.png")
+          Image.new("RGBA", (1024, 1024), (255, 255, 255, 255)).save("assets/icon-background.png")
           PY
           npx --yes @capacitor/assets generate --android
       - name: Build debug APK
