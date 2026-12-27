@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private fun showRedserMessageNotification(context: android.content.Context, senderName: String, unreadCount: Int) {
+private fun showRedserMessageNotification(context: android.content.Context, notificationId: String, senderName: String, unreadCount: Int) {
     val manager = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
     val notification = android.app.Notification.Builder(context, "redser_messages")
         .setSmallIcon(android.R.drawable.sym_action_chat)
@@ -38,7 +38,7 @@ private fun showRedserMessageNotification(context: android.content.Context, send
         .setAutoCancel(true)
         .setCategory(android.app.Notification.CATEGORY_MESSAGE)
         .build()
-    manager.notify(senderName.hashCode(), notification)
+    manager.notify(notificationId.hashCode(), notification)
 }
 
 private val Red = Color(0xFFD52B3A)
@@ -271,7 +271,11 @@ private fun RedserMessengerApp() {
                         displayName = localNames[person.id] ?: person.name,
                         messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId, if (it.senderId == currentUserId) "Отправлено" else null) } + pendingRemoteMessages.map { pending -> ChatDisplayMessage(pending.body, true, if (pending.localId in failedRemoteMessageIds) "Не отправлено · повторяем" else "Отправляется") }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
-                        onDraft = { draft = it },
+                        onDraft = {
+                            draft = it
+                            val draftKey = "draft_${currentUserId ?: "guest"}_${person.remoteUserId ?: person.id}"
+                            prefs.edit().putString(draftKey, it).apply()
+                        },
                         onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); pendingRemoteMessages = emptyList(); failedRemoteMessageIds = emptySet(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
                         hasOlderMessages = person.remoteUserId != null && remoteHasOlder,
                         loadingOlderMessages = remoteLoadingOlder,
@@ -302,15 +306,19 @@ private fun RedserMessengerApp() {
                                     if (token == null || chatId == null) {
                                         notice = "Подключаем личный чат. Попробуй отправить сообщение ещё раз через секунду."
                                     } else {
-                                        pendingRemoteMessages = pendingRemoteMessages + PendingRemoteMessage(
+                                        val queued = pendingRemoteMessages + PendingRemoteMessage(
                                             localId = java.util.UUID.randomUUID().toString(),
                                             body = messageText
                                         )
+                                        pendingRemoteMessages = queued
+                                        writePendingRemoteMessages(prefs, currentUserId, chatId, queued)
+                                        prefs.edit().remove("draft_${currentUserId ?: "guest"}_${person.remoteUserId ?: person.id}").apply()
                                         draft = ""
                                         notice = "Сообщение добавлено в очередь отправки. Redser попробует отправить его автоматически."
                                     }
                                 } else {
                                     localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + messageText))
+                                    prefs.edit().remove("draft_${currentUserId ?: "guest"}_${person.remoteUserId ?: person.id}").apply()
                                     draft = ""
                                 }
                             }
@@ -395,6 +403,8 @@ private fun RedserMessengerApp() {
                     onTab = { activeTab = it },
                     onOpenChat = { person ->
                         selectedPerson = person
+                        val draftKey = "draft_${currentUserId ?: "guest"}_${person.remoteUserId ?: person.id}"
+                        draft = prefs.getString(draftKey, "") ?: ""
                         activeRemoteChatId = null
                         remoteMessages = emptyList()
                         pendingRemoteMessages = emptyList()
@@ -579,7 +589,7 @@ private fun HomeScreen(
                     chats.filter { it.unreadCount > (previous[it.user.id] ?: 0) }.forEach { chat ->
                         if (android.os.Build.VERSION.SDK_INT < 33 ||
                             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                            showRedserMessageNotification(context, chat.user.displayName, chat.unreadCount)
+                            showRedserMessageNotification(context, chat.user.id, chat.user.displayName, chat.unreadCount)
                         }
                     }
                 }
