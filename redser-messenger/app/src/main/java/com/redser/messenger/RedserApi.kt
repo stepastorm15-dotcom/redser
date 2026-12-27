@@ -17,6 +17,7 @@ internal data class RemoteUser(
 internal data class AccountSession(val token: String, val user: RemoteUser)
 internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?)
 internal data class RemoteMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
+internal data class RemoteMessagePage(val messages: List<RemoteMessage>, val hasMore: Boolean, val nextBefore: String?, val nextBeforeId: String?)
 
 internal object RedserApi {
     // Replace only after deploying the Worker. Never point production users at a placeholder.
@@ -113,17 +114,36 @@ internal object RedserApi {
         }
     }
 
-    suspend fun getMessages(chatId: String, token: String): Result<List<RemoteMessage>> = withContext(Dispatchers.IO) {
+    suspend fun getMessages(
+        chatId: String,
+        token: String,
+        before: String? = null,
+        beforeId: String? = null
+    ): Result<RemoteMessagePage> = withContext(Dispatchers.IO) {
         runCatching {
-            val response = authorizedRequest("/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/messages", token, "GET")
+            val query = buildList {
+                add("limit=50")
+                if (!before.isNullOrBlank()) add("before=" + URLEncoder.encode(before, "UTF-8"))
+                if (!beforeId.isNullOrBlank()) add("beforeId=" + URLEncoder.encode(beforeId, "UTF-8"))
+            }.joinToString("&")
+            val response = authorizedRequest(
+                "/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/messages?$query", token, "GET"
+            )
             val messages = response.optJSONArray("messages") ?: org.json.JSONArray()
-            buildList {
+            val parsed = buildList {
                 for (i in 0 until messages.length()) {
                     val item = messages.getJSONObject(i)
                     add(RemoteMessage(item.getString("id"), item.getString("sender_id"),
                         item.getString("body"), item.getString("created_at")))
                 }
             }
+            val cursor = response.optJSONObject("nextCursor")
+            RemoteMessagePage(
+                messages = parsed,
+                hasMore = response.optBoolean("hasMore", false),
+                nextBefore = cursor?.optString("before")?.takeIf { !it.isNullOrBlank() && it != "null" },
+                nextBeforeId = cursor?.optString("beforeId")?.takeIf { !it.isNullOrBlank() && it != "null" }
+            )
         }
     }
 
