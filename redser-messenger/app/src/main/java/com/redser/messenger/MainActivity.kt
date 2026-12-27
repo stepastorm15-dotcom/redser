@@ -50,7 +50,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RedserMessengerApp() {
     var registered by remember { mutableStateOf(false) }
-    var verificationScreen by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf("") }
     var activeTab by remember { mutableStateOf("Всё") }
     var activeSection by remember { mutableStateOf("Главная") }
@@ -67,6 +66,7 @@ private fun RedserMessengerApp() {
     var currentUserId by remember { mutableStateOf(prefs.getString("account_user_id", null)) }
     LaunchedEffect(Unit) {
         val savedToken = RedserTokenStore.read(context)
+        phone = prefs.getString("profile_phone", "") ?: ""
         if (!savedToken.isNullOrBlank()) {
             apiToken = savedToken
             registered = true
@@ -154,13 +154,9 @@ private fun RedserMessengerApp() {
                         onFeature = { notice = "Эта функция появится после подключения серверной части Redser Messenger." }
                     )
                 }
-                !registered && !verificationScreen -> WelcomeScreen(
+                !registered -> WelcomeScreen(
                     phone = phone,
                     onPhone = { phone = it },
-                    onContinue = {
-                        if (phone.filter { it.isDigit() }.length >= 7) verificationScreen = true
-                        else notice = "Введите номер телефона полностью."
-                    },
                     busy = authBusy,
                     message = authMessage,
                     onCreateAccount = { username, displayName, password ->
@@ -170,7 +166,9 @@ private fun RedserMessengerApp() {
                             RedserApi.createAccount(username, displayName, password).fold(
                                 onSuccess = { session ->
                                     RedserTokenStore.save(context, session.token)
-                                    prefs.edit().putString("profile_name", session.user.displayName).putString("account_user_id", session.user.id).apply()
+                                    prefs.edit().putString("profile_name", session.user.displayName)
+                                        .putString("profile_phone", phone.trim())
+                                        .putString("account_user_id", session.user.id).apply()
                                     currentUserId = session.user.id
                                     apiToken = session.token
                                     registered = true
@@ -199,12 +197,11 @@ private fun RedserMessengerApp() {
                             authBusy = false
                         }
                     },
-                    onDemo = { registered = true; notice = "Открыт демонстрационный режим. Аккаунт не создан." }
-                )
-                !registered && verificationScreen -> VerificationScreen(
-                    phone = phone,
-                    onBack = { verificationScreen = false },
-                    onDemo = { registered = true; verificationScreen = false; notice = "SMS-подтверждение пока не подключено. Вы открыли демонстрационный режим." }
+                    onDemo = {
+                        prefs.edit().putString("profile_phone", phone.trim()).apply()
+                        registered = true
+                        notice = "Открыт демонстрационный режим. Аккаунт не создан."
+                    }
                 )
                 else -> HomeScreen(
                     apiToken = apiToken,
@@ -296,7 +293,6 @@ private fun RedserMessengerApp() {
 private fun WelcomeScreen(
     phone: String,
     onPhone: (String) -> Unit,
-    onContinue: () -> Unit,
     busy: Boolean,
     message: String?,
     onCreateAccount: (String, String, String) -> Unit,
@@ -319,6 +315,16 @@ private fun WelcomeScreen(
         if (createMode) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text("Как тебя показывать") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { onPhone(it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' || ch == '(' || ch == ')' }.take(24)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Номер телефона (необязательно)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true
+            )
+            Text("Номер сохраняется только на этом устройстве. SMS-подтверждения и поиска по номеру нет.", color = Muted, fontSize = 11.sp)
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(value = password, onValueChange = { password = it.take(128) }, modifier = Modifier.fillMaxWidth(), label = { Text("Пароль (от 10 символов)") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true)
@@ -335,21 +341,7 @@ private fun WelcomeScreen(
         TextButton(onClick = { createMode = !createMode }) { Text(if (createMode) "Уже есть аккаунт? Войти" else "Нет аккаунта? Зарегистрироваться") }
         Divider(Modifier.padding(vertical = 6.dp))
         TextButton(onClick = onDemo) { Text("Открыть деморежим") }
-        Text("Регистрация через имя пользователя и пароль. Подтверждение телефона по SMS пока не подключено.", color = Muted, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(26.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Проверка номера", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Spacer(Modifier.height(12.dp))
-        Text("Для номера $phone будет отправлен код после подключения SMS-сервиса.", color = Muted)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), label = { Text("Код из SMS") }, placeholder = { Text("SMS пока не отправляется") })
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onDemo, modifier = Modifier.fillMaxWidth()) { Text("Открыть деморежим") }
-        TextButton(onClick = onBack) { Text("Назад") }
+        Text("Вход и регистрация работают по имени пользователя и паролю. Номер телефона — необязательное поле профиля; SMS не используются.", color = Muted, fontSize = 11.sp)
     }
 }
 
@@ -394,6 +386,7 @@ private fun HomeScreen(
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
+    var profilePhone by remember { mutableStateOf(channelPrefs.getString("profile_phone", "") ?: "") }
     LaunchedEffect(apiToken, activeTab) {
         val token = apiToken
         if (token.isNullOrBlank() || !RedserApi.isConfigured() || activeTab == "Каналы" || activeTab == "Контакты") {
@@ -437,6 +430,7 @@ private fun HomeScreen(
     var editProfileName by remember { mutableStateOf(profileName) }
     var editProfileAbout by remember { mutableStateOf(profileAbout) }
     var editProfileAvatar by remember { mutableStateOf(profileAvatar) }
+    var editProfilePhone by remember { mutableStateOf(profilePhone) }
     val myChannels = remember {
         mutableStateListOf<String>().apply {
             val saved = runCatching {
@@ -546,8 +540,9 @@ private fun HomeScreen(
                         Spacer(Modifier.height(16.dp))
                         Text(profileName, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
                         Text(profileAbout, color = Muted)
+                        if (profilePhone.isNotBlank()) Text("Телефон: $profilePhone", color = Muted, fontSize = 13.sp)
                         Text(if (apiToken != null) "Аккаунт Redser · выполнен вход" else "Демонстрационный режим", color = Muted, fontSize = 12.sp)
-                        Button(onClick = { editProfileName = profileName; editProfileAbout = profileAbout; editProfileAvatar = profileAvatar; showProfileEditor = true }) { Text("Изменить профиль") }
+                        Button(onClick = { editProfileName = profileName; editProfileAbout = profileAbout; editProfileAvatar = profileAvatar; editProfilePhone = profilePhone; showProfileEditor = true }) { Text("Изменить профиль") }
                         if (apiToken != null) {
                             OutlinedButton(onClick = onLogout) { Text("Выйти из аккаунта") }
                         }
@@ -823,6 +818,14 @@ private fun HomeScreen(
                     OutlinedTextField(value = editProfileAvatar, onValueChange = { editProfileAvatar = it.take(4) }, label = { Text("Аватар (эмодзи)") }, singleLine = true)
                     OutlinedTextField(value = editProfileName, onValueChange = { editProfileName = it }, label = { Text("Имя") }, singleLine = true)
                     OutlinedTextField(value = editProfileAbout, onValueChange = { editProfileAbout = it }, label = { Text("О себе") }, maxLines = 3)
+                    OutlinedTextField(
+                        value = editProfilePhone,
+                        onValueChange = { editProfilePhone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' || ch == '(' || ch == ')' }.take(24) },
+                        label = { Text("Номер телефона") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true
+                    )
+                    Text("Номер хранится только на этом устройстве и не используется для поиска или SMS.", color = Muted, fontSize = 11.sp)
                 }
             },
             confirmButton = {
@@ -830,7 +833,9 @@ private fun HomeScreen(
                     profileName = editProfileName.trim().ifBlank { "Мой профиль" }
                     profileAbout = editProfileAbout.trim()
                     profileAvatar = editProfileAvatar.ifBlank { "🐦" }
-                    channelPrefs.edit().putString("profile_name", profileName).putString("profile_about", profileAbout).putString("profile_avatar", profileAvatar).apply()
+                    profilePhone = editProfilePhone.trim()
+                    channelPrefs.edit().putString("profile_name", profileName).putString("profile_about", profileAbout)
+                        .putString("profile_avatar", profileAvatar).putString("profile_phone", profilePhone).apply()
                     onUpdateProfileName(profileName)
                     showProfileEditor = false
                 }) { Text("Сохранить") }
