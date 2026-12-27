@@ -39,6 +39,9 @@ private data class Person(val id: Int, val name: String, val emoji: String, val 
 private data class ChatDisplayMessage(val body: String, val outgoing: Boolean, val status: String? = null)
 private data class PendingRemoteMessage(val localId: String, val body: String)
 
+private fun displayChatTime(timestamp: String?): String =
+    timestamp?.let { value -> value.substringAfter('T', "").take(5).takeIf { it.length == 5 } }.orEmpty()
+
 private fun mergeRemoteMessages(
     current: List<RemoteMessage>,
     incoming: List<RemoteMessage>
@@ -547,7 +550,7 @@ private fun HomeScreen(
             RedserApi.listChats(token).onSuccess { chats ->
                 remoteChats = chats.map { chat ->
                     val stableId = chat.user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
-                    Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", "", false, true, chat.user.id)
+                    Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", displayChatTime(chat.lastMessageAt), false, true, chat.user.id)
                 }
             }
             kotlinx.coroutines.delay(10000)
