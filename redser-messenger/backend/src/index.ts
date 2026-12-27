@@ -1,0 +1,154 @@
+export interface Env {
+  DB: D1Database;
+  SESSION_SECRET: string;
+}
+
+type UserRow = {
+  id: string;
+  display_name: string;
+  username: string;
+  avatar_url: string | null;
+  password_hash: string;
+  searchable_by_name: number;
+  searchable_by_phone: number;
+  created_at: string;
+};
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+const fail = (status: number, error: string) => json({ error }, status);
+
+function b64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function fromB64url(value: string): Uint8Array {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+}
+async function hmac(secret: string, value: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+}
+async function issueToken(userId: string, secret: string): Promise<string> {
+  const header = b64url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ sub: userId, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7 })));
+  const input = header + "." + payload;
+  return input + "." + b64url(await hmac(secret, input));
+}
+async function authenticatedUser(request: Request, env: Env): Promise<string | null> {
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const input = parts[0] + "." + parts[1];
+  const expected = await hmac(env.SESSION_SECRET, input);
+  const actual = fromB64url(parts[2]);
+  if (actual.length !== expected.length || !actual.every((v, i) => v === expected[i])) return null;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+    if (typeof payload.sub !== "string" || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload.sub;
+  } catch { return null; }
+}
+async function passwordHash(password: string, salt?: Uint8Array): Promise<string> {
+  const actualSalt = salt ?? crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: actualSalt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  return b64url(actualSalt) + "." + b64url(new Uint8Array(bits));
+}
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [saltPart, expectedPart] = stored.split(".");
+  if (!saltPart || !expectedPart) return false;
+  const calculated = await passwordHash(password, fromB64url(saltPart));
+  const actual = calculated.split(".")[1];
+  if (actual.length !== expectedPart.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expectedPart.charCodeAt(i);
+  return diff === 0;
+}
+function publicProfile(row: Pick<UserRow, "id" | "display_name" | "username" | "avatar_url">) {
+  return { id: row.id, displayName: row.display_name, username: row.username, avatarUrl: row.avatar_url };
+}
+async function bodyObject(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const value = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+        "access-control-allow-headers": "authorization,content-type",
+      }});
+    }
+    if (url.pathname === "/health" && request.method === "GET") return json({ status: "ok" });
+    if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return fail(503, "Сервер не настроен.");
+
+    if (url.pathname === "/v1/register" && request.method === "POST") {
+      const body = await bodyObject(request);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const displayName = typeof body?.displayName === "string" ? body.displayName.trim() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) return fail(400, "Имя пользователя: 3–24 символа, латинские буквы, цифры или _.");
+      if (displayName.length < 1 || displayName.length > 40) return fail(400, "Имя должно содержать от 1 до 40 символов.");
+      if (password.length < 10 || password.length > 128) return fail(400, "Пароль должен содержать от 10 до 128 символов.");
+      const exists = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+      if (exists) return fail(409, "Это имя пользователя уже занято.");
+      const id = crypto.randomUUID();
+      const hash = await passwordHash(password);
+      try {
+        await env.DB.prepare("INSERT INTO users (id, display_name, username, password_hash) VALUES (?, ?, ?, ?)").bind(id, displayName, username, hash).run();
+      } catch {
+        return fail(409, "Не удалось создать аккаунт. Возможно, имя уже занято.");
+      }
+      return json({ token: await issueToken(id, env.SESSION_SECRET), user: { id, displayName, username, avatarUrl: null } }, 201);
+    }
+
+    if (url.pathname === "/v1/login" && request.method === "POST") {
+      const body = await bodyObject(request);
+      const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      const user = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first<UserRow>();
+      if (!user || !(await verifyPassword(password, user.password_hash))) return fail(401, "Неверное имя пользователя или пароль.");
+      return json({ token: await issueToken(user.id, env.SESSION_SECRET), user: publicProfile(user) });
+    }
+
+    const userId = await authenticatedUser(request, env);
+    if (!userId) return fail(401, "Требуется войти в аккаунт.");
+
+    if (url.pathname === "/v1/me" && request.method === "GET") {
+      const user = await env.DB.prepare("SELECT id, display_name, username, avatar_url FROM users WHERE id = ?").bind(userId).first<UserRow>();
+      return user ? json({ user: publicProfile(user) }) : fail(404, "Аккаунт не найден.");
+    }
+
+    if (url.pathname === "/v1/users/search" && request.method === "GET") {
+      const q = (url.searchParams.get("q") ?? "").trim();
+      if (q.length < 2 || q.length > 80) return fail(400, "Поисковый запрос должен содержать от 2 до 80 символов.");
+      const matches = await env.DB.prepare(
+        "SELECT id, display_name, username, avatar_url FROM users WHERE id <> ? AND searchable_by_name = 1 AND (display_name LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\') ORDER BY display_name COLLATE NOCASE LIMIT 20"
+      ).bind(userId, "%" + q.replace(/[\\%_]/g, "\\$&") + "%", "%" + q.replace(/[\\%_]/g, "\\$&") + "%").all();
+      return json({ users: (matches.results ?? []).map((row: any) => publicProfile(row)) });
+    }
+
+    if (url.pathname === "/v1/me/discovery" && request.method === "PATCH") {
+      const body = await bodyObject(request);
+      if (typeof body?.searchableByName !== "boolean") return fail(400, "Укажите searchableByName.");
+      await env.DB.prepare("UPDATE users SET searchable_by_name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .bind(body.searchableByName ? 1 : 0, userId).run();
+      return new Response(null, { status: 204 });
+    }
+
+    return fail(404, "Маршрут не найден.");
+  },
+};
