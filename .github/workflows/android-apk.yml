@@ -48,6 +48,19 @@ jobs:
           cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-navigation.js redser-app-icon.png redser-avatar.svg www/
       - name: Add Android platform
         run: npx cap add android
+      - name: Generate Android launcher icons from the approved Redser icon
+        run: |
+          python3 -m pip install --quiet Pillow
+          mkdir -p assets/android
+          python3 - <<'PY'
+          from PIL import Image
+          source = Image.open("redser-app-icon.png").convert("RGBA")
+          source = source.resize((1024, 1024), Image.Resampling.LANCZOS)
+          source.save("assets/android/icon.png")
+          source.save("assets/android/icon-foreground.png")
+          Image.new("RGBA", (1024, 1024), (255, 255, 255, 255)).save("assets/android/icon-background.png")
+          PY
+          npx --yes @capacitor/assets generate --android
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
