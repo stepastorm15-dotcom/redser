@@ -135,6 +135,7 @@ private fun RedserMessengerApp() {
                             RedserApi.createAccount(username, displayName, password).fold(
                                 onSuccess = { session ->
                                     RedserTokenStore.save(context, session.token)
+                                    prefs.edit().putString("profile_name", session.user.displayName).apply()
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
@@ -151,6 +152,7 @@ private fun RedserMessengerApp() {
                             RedserApi.signIn(username, password).fold(
                                 onSuccess = { session ->
                                     RedserTokenStore.save(context, session.token)
+                                    prefs.edit().putString("profile_name", session.user.displayName).apply()
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
