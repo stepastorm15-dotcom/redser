@@ -9,7 +9,7 @@ Cloudflare Worker + D1 backend for Redser Messenger.
 - Authenticated public profile and display-name update.
 - Search for registered users by public display name or username.
 - Per-IP limits for registration/login and per-account limits for search and sending messages.
-- One-to-one conversation creation/retrieval, conversation list, message history, and message sending.
+- One-to-one conversation creation/retrieval, conversation list, message history with stable cursor pagination, and message sending.
 - SQL migrations for users, password hashes, rate limits, conversations, and messages.
 - Android client methods for account access, search, opening chats, loading messages, and sending messages.
 
@@ -18,6 +18,10 @@ Cloudflare Worker + D1 backend for Redser Messenger.
 The Worker has not been deployed and the Android API URL is still a placeholder. Until a Cloudflare D1 database is provisioned, the Worker secret is configured, migrations are applied, and the Worker is deployed, real users on separate devices cannot exchange messages.
 
 The Android app currently refreshes an open conversation periodically; it does not yet use WebSockets or push notifications. Message contents are not end-to-end encrypted. Do not use this as a production messenger for sensitive information.
+
+## Message history pagination
+
+`GET /v1/chats/:id/messages` returns up to 100 messages (50 by default), ordered oldest-first within the page. The response includes `hasMore` and `nextCursor`. When `hasMore` is true, pass both `nextCursor.before` as `before` and `nextCursor.beforeId` as `beforeId` on the next request. The timestamp-and-ID cursor prevents messages with identical timestamps from being skipped. The older timestamp-only `before` parameter remains accepted for compatibility.
 
 ## Privacy and discovery
 
