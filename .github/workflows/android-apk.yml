@@ -46,42 +46,6 @@ jobs:
           cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-navigation.js redser-app-icon.png redser-avatar.svg www/
       - name: Add Android platform
         run: npx cap add android
-      - name: Generate RED SER launcher icons from the app avatar
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-pil
-          python3 - <<'PY'
-          from PIL import Image
-          import os
-          source=Image.open("redser-app-icon.png").convert("RGBA")
-          out="android/app/src/main/res"
-          for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
-              os.makedirs(f"{out}/{name}",exist_ok=True)
-              icon=source.resize((size,size),Image.Resampling.LANCZOS)
-              icon.save(f"{out}/{name}/ic_launcher.png",optimize=True)
-              icon.save(f"{out}/{name}/ic_launcher_round.png",optimize=True)
-          PY
-      - name: Sync Android project
-        run: npx cap sync android
-      - name: Set launcher icon after Capacitor sync
-        run: |
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          rm -f android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
-          rm -f android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          ET.register_namespace('android','http://schemas.android.com/apk/res/android')
-          p='android/app/src/main/AndroidManifest.xml'
-          tree=ET.parse(p)
-          root=tree.getroot()
-          ns='{http://schemas.android.com/apk/res/android}'
-          app=root.find('application')
-          app.set(ns+'icon','@mipmap/ic_launcher')
-          app.set(ns+'roundIcon','@mipmap/ic_launcher_round')
-          tree.write(p,encoding='utf-8',xml_declaration=True)
-          PY
-          test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
-          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
