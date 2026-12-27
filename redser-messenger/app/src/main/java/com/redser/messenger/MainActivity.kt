@@ -245,7 +245,7 @@ private fun RedserMessengerApp() {
             while (true) {
                 val pending = pendingRemoteMessages.firstOrNull()
                 if (pending != null) {
-                    val result = RedserApi.sendMessage(chatId, pending.body, token)
+                    val result = RedserApi.sendMessage(chatId, pending.body, token, pending.localId)
                     result.onSuccess { sent ->
                         remoteMessages = mergeRemoteMessages(remoteMessages, listOf(sent))
                         pendingRemoteMessages = pendingRemoteMessages.filterNot { it.localId == pending.localId }
