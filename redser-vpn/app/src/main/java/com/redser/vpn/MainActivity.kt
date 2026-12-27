@@ -21,6 +21,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -83,7 +86,7 @@ private fun RedserVpnScreen() {
                         modifier = Modifier.size(132.dp).background(Color(0xFF302027), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = Red, modifier = Modifier.size(58.dp))
+                        Image(painter = painterResource(R.drawable.redser_logo), contentDescription = "Redser mascot", modifier = Modifier.size(116.dp), contentScale = ContentScale.Fit)
                     }
                 }
                 Spacer(Modifier.height(26.dp))
