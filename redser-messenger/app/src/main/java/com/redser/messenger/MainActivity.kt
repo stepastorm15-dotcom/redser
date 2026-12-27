@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -1175,6 +1176,7 @@ private fun ChatScreen(
     onLoadOlderMessages: () -> Unit = {},
     onFeature: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var searchOpen by remember(person.id) { mutableStateOf(false) }
     var searchQuery by remember(person.id) { mutableStateOf("") }
     val visibleMessages = remember(messages, searchQuery) {
@@ -1264,6 +1266,14 @@ private fun ChatScreen(
                     Column(
                         modifier = Modifier.padding(top = 8.dp)
                             .background(if (msg.outgoing) Color(0xFFFFE4E7) else CardWhite, RoundedCornerShape(16.dp))
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = {
+                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение Redser", msg.body))
+                                    android.widget.Toast.makeText(context, "Сообщение скопировано", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            )
                             .padding(horizontal = 12.dp, vertical = 9.dp)
                     ) {
                         Text(msg.body, color = Ink)
