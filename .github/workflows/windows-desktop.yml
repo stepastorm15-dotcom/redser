@@ -1,0 +1,106 @@
+name: Build RED SER for Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "index.html"
+      - "*.js"
+      - "*.json"
+      - "*.webmanifest"
+      - "*.png"
+      - "*.svg"
+      - "*.css"
+      - ".github/workflows/windows-desktop.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare desktop app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop/app | Out-Null
+          Get-ChildItem -Force | Where-Object { $_.Name -notin @(".git", ".github", "node_modules", "android", "desktop") } | Copy-Item -Destination desktop/app -Recurse -Force
+          @'
+          const { app, BrowserWindow } = require("electron");
+          const path = require("path");
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 850,
+              minWidth: 900,
+              minHeight: 650,
+              title: "RED SER",
+              autoHideMenuBar: true,
+              backgroundColor: "#f6f5f6",
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            });
+            win.loadFile(path.join(__dirname, "app", "index.html"));
+          }
+          app.whenReady().then(() => {
+            createWindow();
+            app.on("activate", () => {
+              if (BrowserWindow.getAllWindows().length === 0) createWindow();
+            });
+          });
+          app.on("window-all-closed", () => {
+            if (process.platform !== "darwin") app.quit();
+          });
+          '@ | Set-Content -Encoding utf8 desktop/main.cjs
+          @'
+          {
+            "name": "red-ser",
+            "version": "1.0.0",
+            "description": "RED SER desktop learning app",
+            "main": "main.cjs",
+            "author": "RED SER",
+            "license": "UNLICENSED",
+            "devDependencies": {
+              "electron": "^39.2.7",
+              "electron-builder": "^26.0.12"
+            },
+            "build": {
+              "appId": "com.redser.desktop",
+              "productName": "RED SER",
+              "directories": { "output": "dist" },
+              "files": ["main.cjs", "app/**/*"],
+              "win": {
+                "target": [
+                  { "target": "nsis", "arch": ["x64"] },
+                  { "target": "portable", "arch": ["x64"] }
+                ]
+              },
+              "nsis": {
+                "oneClick": false,
+                "allowToChangeInstallationDirectory": true,
+                "createDesktopShortcut": true,
+                "createStartMenuShortcut": true
+              }
+            }
+          }
+          '@ | Set-Content -Encoding utf8 desktop/package.json
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+      - name: Build Windows installer and portable app
+        working-directory: desktop
+        run: npx electron-builder --win nsis portable --x64
+      - name: Upload Windows downloads
+        uses: actions/upload-artifact@v4
+        with:
+          name: redser-windows
+          path: |
+            desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
