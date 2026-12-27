@@ -58,6 +58,32 @@ internal object RedserApi {
             }
         }
 
+    suspend fun updateDisplayName(displayName: String, token: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(isConfigured()) { "Сервер Redser ещё не опубликован." }
+                val connection = (URL("$BASE_URL/v1/me").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PATCH"
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    doOutput = true
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    connection.outputStream.use {
+                        it.write(JSONObject(mapOf("displayName" to displayName)).toString().toByteArray(Charsets.UTF_8))
+                    }
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        val response = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val message = runCatching { JSONObject(response).optString("error") }.getOrNull()
+                        throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Ошибка сервера: $status")
+                    }
+                } finally { connection.disconnect() }
+            }
+        }
+
     suspend fun searchUsers(query: String, token: String): Result<List<RemoteUser>> =
         withContext(Dispatchers.IO) {
             runCatching {
