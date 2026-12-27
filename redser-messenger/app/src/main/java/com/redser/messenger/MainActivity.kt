@@ -178,6 +178,7 @@ private fun RedserMessengerApp() {
         if (!savedToken.isNullOrBlank()) {
             apiToken = savedToken
             registered = true
+            RedserOutboxWorker.enqueue(context)
         }
     }
     var localNames by remember {
@@ -312,6 +313,7 @@ private fun RedserMessengerApp() {
                                         )
                                         pendingRemoteMessages = queued
                                         writePendingRemoteMessages(prefs, currentUserId, chatId, queued)
+                                        RedserOutboxWorker.enqueue(context)
                                         prefs.edit().remove("draft_${currentUserId ?: "guest"}_${person.remoteUserId ?: person.id}").apply()
                                         draft = ""
                                         notice = "Сообщение добавлено в очередь отправки. Redser попробует отправить его автоматически."
