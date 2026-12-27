@@ -1,6 +1,6 @@
 {
   "appId": "com.redser.app",
-  "appName": "RED SER",
+  "appName": "redser",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
