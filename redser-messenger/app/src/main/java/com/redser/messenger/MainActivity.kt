@@ -36,7 +36,7 @@ private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
 private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
-private data class ChatDisplayMessage(val body: String, val outgoing: Boolean)
+private data class ChatDisplayMessage(val body: String, val outgoing: Boolean, val status: String? = null)
 private data class PendingRemoteMessage(val localId: String, val body: String)
 
 private fun mergeRemoteMessages(
@@ -238,7 +238,7 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId) } + pendingRemoteMessages.map { ChatDisplayMessage(it.body, true) }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
+                        messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId, if (it.senderId == currentUserId) "Отправлено" else null) } + pendingRemoteMessages.map { ChatDisplayMessage(it.body, true, "Отправляется") }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
                         onDraft = { draft = it },
                         onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); pendingRemoteMessages = emptyList(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
@@ -1156,13 +1156,21 @@ private fun ChatScreen(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = if (msg.outgoing) Arrangement.End else Arrangement.Start
                 ) {
-                    Text(
-                        msg.body,
+                    Column(
                         modifier = Modifier.padding(top = 8.dp)
                             .background(if (msg.outgoing) Color(0xFFFFE4E7) else CardWhite, RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        color = Ink
-                    )
+                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                    ) {
+                        Text(msg.body, color = Ink)
+                        if (msg.outgoing && msg.status != null) {
+                            Text(
+                                msg.status,
+                                color = Muted,
+                                fontSize = 10.sp,
+                                modifier = Modifier.align(Alignment.End).padding(top = 3.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
