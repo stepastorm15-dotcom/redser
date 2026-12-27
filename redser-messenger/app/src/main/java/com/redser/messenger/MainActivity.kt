@@ -29,6 +29,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private fun showRedserMessageNotification(context: android.content.Context, senderName: String, unreadCount: Int) {
+    val manager = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+    val notification = android.app.Notification.Builder(context, "redser_messages")
+        .setSmallIcon(android.R.drawable.sym_action_chat)
+        .setContentTitle(senderName)
+        .setContentText(if (unreadCount > 1) "Новых сообщений: $unreadCount" else "Новое сообщение")
+        .setAutoCancel(true)
+        .setCategory(android.app.Notification.CATEGORY_MESSAGE)
+        .build()
+    manager.notify(senderName.hashCode(), notification)
+}
+
 private val Red = Color(0xFFD52B3A)
 private val Ink = Color(0xFF20232B)
 private val Muted = Color(0xFF858B98)
@@ -120,6 +132,18 @@ private val demoPeople = emptyList<Person>()
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                "redser_messages",
+                "Сообщения Redser",
+                android.app.NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Уведомления о новых сообщениях Redser" }
+            getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(channel)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7001)
+        }
         setContent { RedserMessengerApp() }
     }
 }
@@ -538,6 +562,7 @@ private fun HomeScreen(
     var showReadReceipts by remember { mutableStateOf(channelPrefs.getBoolean("privacy_receipts", true)) }
     var notifyMessages by remember { mutableStateOf(channelPrefs.getBoolean("notify_messages", true)) }
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
+    var previousUnreadByUser by remember { mutableStateOf<Map<String, Int>?>(null) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
     var profilePhone by remember { mutableStateOf(channelPrefs.getString("profile_phone", "") ?: "") }
@@ -549,6 +574,16 @@ private fun HomeScreen(
         }
         while (true) {
             RedserApi.listChats(token).onSuccess { chats ->
+                val previous = previousUnreadByUser
+                if (notifyMessages && previous != null) {
+                    chats.filter { it.unreadCount > (previous[it.user.id] ?: 0) }.forEach { chat ->
+                        if (android.os.Build.VERSION.SDK_INT < 33 ||
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            showRedserMessageNotification(context, chat.user.displayName, chat.unreadCount)
+                        }
+                    }
+                }
+                previousUnreadByUser = chats.associate { it.user.id to it.unreadCount }
                 remoteChats = chats.map { chat ->
                     val stableId = chat.user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
                     Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", displayChatTime(chat.lastMessageAt), false, true, chat.user.id, chat.unreadCount)
