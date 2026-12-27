@@ -226,6 +226,12 @@ private fun HomeScreen(
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
     var showProfileEditor by remember { mutableStateOf(false) }
+    var showPrivacySettings by remember { mutableStateOf(false) }
+    var showNotificationSettings by remember { mutableStateOf(false) }
+    var showOnlineStatus by remember { mutableStateOf(channelPrefs.getBoolean("privacy_online", true)) }
+    var showReadReceipts by remember { mutableStateOf(channelPrefs.getBoolean("privacy_receipts", true)) }
+    var notifyMessages by remember { mutableStateOf(channelPrefs.getBoolean("notify_messages", true)) }
+    var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val channelPrefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
@@ -289,8 +295,8 @@ private fun HomeScreen(
                         Button(onClick = { editProfileName = profileName; editProfileAbout = profileAbout; editProfileAvatar = profileAvatar; showProfileEditor = true }) { Text("Изменить профиль") }
                         Spacer(Modifier.height(24.dp))
                         FeatureRow("👤", "Имя пользователя", profileName, { showProfileEditor = true })
-                        FeatureRow("🔒", "Конфиденциальность", "Настройки приватности появятся здесь", onFeature)
-                        FeatureRow("🔔", "Уведомления", "Настройки уведомлений", onFeature)
+                        FeatureRow("🔒", "Конфиденциальность", "Статус и отметки прочтения", { showPrivacySettings = true })
+                        FeatureRow("🔔", "Уведомления", "Настройки оповещений", { showNotificationSettings = true })
                         FeatureRow("ℹ️", "О приложении", "Redser Messenger · тестовая версия", onFeature)
                     }
                 }
@@ -386,6 +392,68 @@ private fun HomeScreen(
                 }) { Text("Сохранить") }
             },
             dismissButton = { TextButton(onClick = { showProfileEditor = false }) { Text("Отмена") } }
+        )
+    }
+    if (showPrivacySettings) {
+        AlertDialog(
+            onDismissRequest = { showPrivacySettings = false },
+            title = { Text("Конфиденциальность") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Показывать статус онлайн", fontWeight = FontWeight.Medium)
+                            Text("Локальная настройка демоверсии", color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = showOnlineStatus, onCheckedChange = {
+                            showOnlineStatus = it
+                            channelPrefs.edit().putBoolean("privacy_online", it).apply()
+                        })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Отметки о прочтении", fontWeight = FontWeight.Medium)
+                            Text("Пока не влияют на реальные чаты", color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = showReadReceipts, onCheckedChange = {
+                            showReadReceipts = it
+                            channelPrefs.edit().putBoolean("privacy_receipts", it).apply()
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPrivacySettings = false }) { Text("Готово") } }
+        )
+    }
+    if (showNotificationSettings) {
+        AlertDialog(
+            onDismissRequest = { showNotificationSettings = false },
+            title = { Text("Уведомления") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Новые сообщения", fontWeight = FontWeight.Medium)
+                            Text("Переключатель сохранён локально", color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = notifyMessages, onCheckedChange = {
+                            notifyMessages = it
+                            channelPrefs.edit().putBoolean("notify_messages", it).apply()
+                        })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Новые истории", fontWeight = FontWeight.Medium)
+                            Text("Реальные push-уведомления ещё не подключены", color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = notifyStories, onCheckedChange = {
+                            notifyStories = it
+                            channelPrefs.edit().putBoolean("notify_stories", it).apply()
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNotificationSettings = false }) { Text("Готово") } }
         )
     }
 }
