@@ -252,7 +252,9 @@ export default {
       const chatId = messagesMatch[1];
       const body = await bodyObject(request);
       const message = typeof body?.body === "string" ? body.body.trim() : "";
+      const clientMessageId = typeof body?.clientMessageId === "string" ? body.clientMessageId.trim() : "";
       if (!message || message.length > 4000) return fail(400, "Сообщение должно содержать от 1 до 4000 символов.");
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(clientMessageId)) return fail(400, "Некорректный идентификатор сообщения.");
       const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
         .bind(chatId, userId, userId).first();
       if (!member) return fail(404, "Чат не найден.");
@@ -261,13 +263,14 @@ export default {
       }
       const messageId = crypto.randomUUID();
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, body) VALUES (?, ?, ?, ?)")
-          .bind(messageId, chatId, userId, message),
+        env.DB.prepare("INSERT OR IGNORE INTO messages (id, conversation_id, sender_id, body, client_message_id) VALUES (?, ?, ?, ?, ?)")
+          .bind(messageId, chatId, userId, message, clientMessageId),
         env.DB.prepare("UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(chatId)
       ]);
-      const saved = await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE id = ?")
-        .bind(messageId).first();
-      return json({ message: saved }, 201);
+      const saved = await env.DB.prepare("SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? AND sender_id = ? AND client_message_id = ?")
+        .bind(chatId, userId, clientMessageId).first();
+      if (!saved) return fail(500, "Не удалось сохранить сообщение.");
+      return json({ message: saved }, 200);
     }
 
     if (url.pathname === "/v1/me/discovery" && request.method === "PATCH") {
