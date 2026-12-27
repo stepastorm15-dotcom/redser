@@ -283,7 +283,7 @@ private fun HomeScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        placeholder = { Text("Поиск по контактам и каналам") },
+                        placeholder = { Text("Поиск по контактам, чатам и каналам") },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "Очистить") } }
@@ -384,7 +384,11 @@ private fun HomeScreen(
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Text("ГРУППЫ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             myGroups.filter { it.contains(searchQuery, ignoreCase = true) }.forEach { group ->
-                                FeatureRow("👥", group, "Локальная группа · пока только на этом устройстве", onFeature)
+                                FeatureRow("👥", group, "Открыть локальную переписку · только на этом устройстве") {
+                                    val rawId = group.hashCode()
+                                    val groupId = if (rawId == Int.MIN_VALUE) Int.MIN_VALUE + 1 else -kotlin.math.abs(rawId)
+                                    onOpenChat(Person(groupId, group, "👥", "Группа создана", "", false, true))
+                                }
                             }
                             OutlinedButton(onClick = { showCreateGroup = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                                 Text("＋ Создать группу")
