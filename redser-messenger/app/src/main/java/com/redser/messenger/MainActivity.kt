@@ -57,6 +57,7 @@ private fun RedserMessengerApp() {
     var verificationScreen by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf("") }
     var activeTab by remember { mutableStateOf("Всё") }
+    var activeSection by remember { mutableStateOf("Главная") }
     var selectedPerson by remember { mutableStateOf<Person?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -128,6 +129,8 @@ private fun RedserMessengerApp() {
                 )
                 else -> HomeScreen(
                     activeTab = activeTab,
+                    activeSection = activeSection,
+                    onSection = { activeSection = it },
                     people = demoPeople,
                     localNames = localNames,
                     onTab = { activeTab = it },
@@ -209,6 +212,8 @@ private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> 
 @Composable
 private fun HomeScreen(
     activeTab: String,
+    activeSection: String,
+    onSection: (String) -> Unit,
     people: List<Person>,
     localNames: Map<Int, String>,
     onTab: (String) -> Unit,
@@ -235,15 +240,47 @@ private fun HomeScreen(
         },
         bottomBar = {
             NavigationBar(containerColor = CardWhite) {
-                NavigationBarItem(selected = false, onClick = onFeature, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Истории") })
+                NavigationBarItem(selected = activeSection == "Истории", onClick = { onSection("Истории") }, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Истории") })
                 NavigationBarItem(selected = false, onClick = onOther, icon = { Icon(Icons.Default.Apps, null) }, label = { Text("Другие") })
-                NavigationBarItem(selected = false, onClick = onFeature, icon = { Icon(Icons.Default.Person, null) }, label = { Text("Профиль") })
+                NavigationBarItem(selected = activeSection == "Профиль", onClick = { onSection("Профиль") }, icon = { Icon(Icons.Default.Person, null) }, label = { Text("Профиль") })
             }
         },
-        floatingActionButton = { FloatingActionButton(onClick = onFeature, containerColor = Red, contentColor = Color.White) { Icon(Icons.Default.Edit, contentDescription = "Создать чат") } },
+        floatingActionButton = {
+            if (activeSection == "Главная") FloatingActionButton(onClick = onFeature, containerColor = Red, contentColor = Color.White) {
+                Icon(Icons.Default.Edit, contentDescription = "Создать чат")
+            }
+        },
         containerColor = Back
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 20.dp)) {
+            if (activeSection == "Профиль") {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(104.dp).background(Color(0xFFFFE7E9), CircleShape), contentAlignment = Alignment.Center) {
+                            Text("🐦", fontSize = 54.sp)
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("Мой профиль", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Text("Демонстрационный режим", color = Muted)
+                        Spacer(Modifier.height(24.dp))
+                        FeatureRow("👤", "Имя пользователя", "Настройка появится после подключения аккаунтов", onFeature)
+                        FeatureRow("🔒", "Конфиденциальность", "Настройки приватности появятся здесь", onFeature)
+                        FeatureRow("🔔", "Уведомления", "Настройки уведомлений", onFeature)
+                        FeatureRow("ℹ️", "О приложении", "Redser Messenger · тестовая версия", onFeature)
+                    }
+                }
+            } else if (activeSection == "Истории") {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                        Text("Истории", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Text("Короткие обновления от контактов появятся здесь.", color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+                        FeatureRow("＋", "Добавить историю", "Публикация пока доступна только в макете", onFeature)
+                        FeatureRow("🧑🏻", "Алексей", "Демонстрационная история", onFeature)
+                        FeatureRow("👩🏼", "Мария", "Демонстрационная история", onFeature)
+                        FeatureRow("🐦", "Redser", "Новости проекта · пример", onFeature)
+                    }
+                }
+            } else {
             item {
                 Text("ИСТОРИИ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -276,6 +313,7 @@ private fun HomeScreen(
                         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)
                     )
                 }
+            }
             }
         }
     }
