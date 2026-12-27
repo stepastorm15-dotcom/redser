@@ -134,6 +134,7 @@ private fun RedserMessengerApp() {
     var activeRemoteChatId by remember { mutableStateOf<String?>(null) }
     var remoteMessages by remember { mutableStateOf<List<RemoteMessage>>(emptyList()) }
     var pendingRemoteMessages by remember { mutableStateOf<List<PendingRemoteMessage>>(emptyList()) }
+    var failedRemoteMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var remoteHasOlder by remember { mutableStateOf(false) }
     var remoteLoadingOlder by remember { mutableStateOf(false) }
     var remoteBefore by remember { mutableStateOf<String?>(null) }
@@ -220,9 +221,12 @@ private fun RedserMessengerApp() {
                     result.onSuccess { sent ->
                         remoteMessages = mergeRemoteMessages(remoteMessages, listOf(sent))
                         pendingRemoteMessages = pendingRemoteMessages.filterNot { it.localId == pending.localId }
+                        failedRemoteMessageIds = failedRemoteMessageIds - pending.localId
                     }
-                    if (result.isFailure) kotlinx.coroutines.delay(12000)
-                    else kotlinx.coroutines.delay(300)
+                    if (result.isFailure) {
+                        failedRemoteMessageIds = failedRemoteMessageIds + pending.localId
+                        kotlinx.coroutines.delay(12000)
+                    } else kotlinx.coroutines.delay(300)
                 } else {
                     kotlinx.coroutines.delay(1500)
                 }
@@ -238,10 +242,10 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId, if (it.senderId == currentUserId) "Отправлено" else null) } + pendingRemoteMessages.map { ChatDisplayMessage(it.body, true, "Отправляется") }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
+                        messages = if (person.remoteUserId != null) (remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId, if (it.senderId == currentUserId) "Отправлено" else null) } + pendingRemoteMessages.map { pending -> ChatDisplayMessage(pending.body, true, if (pending.localId in failedRemoteMessageIds) "Не отправлено · повторяем" else "Отправляется") }) else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
                         onDraft = { draft = it },
-                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); pendingRemoteMessages = emptyList(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
+                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); pendingRemoteMessages = emptyList(); failedRemoteMessageIds = emptySet(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
                         hasOlderMessages = person.remoteUserId != null && remoteHasOlder,
                         loadingOlderMessages = remoteLoadingOlder,
                         onLoadOlderMessages = {
@@ -367,6 +371,7 @@ private fun RedserMessengerApp() {
                         activeRemoteChatId = null
                         remoteMessages = emptyList()
                         pendingRemoteMessages = emptyList()
+                        failedRemoteMessageIds = emptySet()
                         remoteHasOlder = false
                         remoteLoadingOlder = false
                         remoteBefore = null
