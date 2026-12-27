@@ -29,6 +29,14 @@ jobs:
           New-Item -ItemType Directory -Force desktop/app | Out-Null
           Get-ChildItem -Force | Where-Object { $_.Name -notin @(".git", ".github", "node_modules", "android", "desktop") } | Copy-Item -Destination desktop/app -Recurse -Force
           @'
+          {
+            "name": "red-ser-content",
+            "version": "1.0.0",
+            "private": true,
+            "description": "RED SER application files"
+          }
+          '@ | Set-Content -Encoding utf8 desktop/app/package.json
+          @'
           const { app, BrowserWindow } = require("electron");
           const path = require("path");
           function createWindow() {
