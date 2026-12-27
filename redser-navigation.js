@@ -9,7 +9,7 @@ const get=(selector)=>sections.find(el=>el.matches(selector));
 const welcome=get('.welcome'),adventure=byId('adventure');
 const screenDefs=[
  {id:'home',title:'Главная',items:[]},
- {id:'study',title:'Учиться',items:[get('#subjects')||get('section:has(#subjects)'),byId('setup'),byId('quiz')]},
+ {id:'study',title:'Учиться',items:[sections.find(el=>el.querySelector('#subjects')),byId('setup'),byId('quiz')]},
  {id:'multiplayer',title:'Мультиплеер',items:['onlineSetup','onlineRoom','onlineGame','duelSetup','duelPlay'].map(byId)},
  {id:'progress',title:'Достижения',items:[...sections.filter(el=>el.querySelector('#statCoins')), ...sections.filter(el=>el.querySelector('#dailyProgress')),byId('redserHub')]},
  {id:'shop',title:'Магазин',items:[...sections.filter(el=>el.querySelector('#hintBuy'))]},
@@ -81,7 +81,7 @@ function show(id){
  const target=screens[id]||home;
  Object.values(screens).forEach(s=>s.classList.toggle('active',s===target));
  try{sessionStorage.setItem('redserActiveScreen',id);}catch(e){}
- window.scrollTo({top:0,behavior:'instant'});
+ window.scrollTo(0,0);
  updateSummary();
 }
 function updateSummary(){
