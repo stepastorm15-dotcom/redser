@@ -1,8 +1,12 @@
 package com.redser.vpn
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,27 +21,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.BufferedReader
+import java.io.InputStreamReader
 
 private val Night = Color(0xFF090B10)
 private val Panel = Color(0xFF151922)
@@ -53,6 +62,34 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun RedserVpnScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var configName by remember { mutableStateOf<String?>(null) }
+    var configMessage by remember { mutableStateOf("Сервер ещё не настроен") }
+
+    val configPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BufferedReader(InputStreamReader(stream)).readText()
+                }.orEmpty()
+                val hasInterface = text.lineSequence().any { it.trim() == "[Interface]" }
+                val hasPeer = text.lineSequence().any { it.trim() == "[Peer]" }
+                if (hasInterface && hasPeer) {
+                    configName = uri.lastPathSegment?.substringAfterLast('/') ?: "WireGuard.conf"
+                    configMessage = "Конфигурация выбрана"
+                } else {
+                    configName = null
+                    configMessage = "Файл не похож на конфигурацию WireGuard"
+                }
+            } catch (_: Exception) {
+                configName = null
+                configMessage = "Не удалось прочитать файл"
+            }
+        }
+    }
+
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Night) {
             Column(
@@ -74,27 +111,36 @@ private fun RedserVpnScreen() {
                         Text("VPN", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("v0.1.0", color = Muted, fontSize = 12.sp)
+                    Text("v0.2.0", color = Muted, fontSize = 12.sp)
                 }
 
-                Spacer(Modifier.height(54.dp))
+                Spacer(Modifier.height(38.dp))
                 Box(
-                    modifier = Modifier.size(172.dp).background(Color(0xFF21151B), CircleShape),
+                    modifier = Modifier.size(156.dp).background(Color(0xFF21151B), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
-                        modifier = Modifier.size(132.dp).background(Color(0xFF302027), CircleShape),
+                        modifier = Modifier.size(124.dp).background(Color(0xFF302027), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(painter = painterResource(R.drawable.redser_logo), contentDescription = "Redser mascot", modifier = Modifier.size(116.dp), contentScale = ContentScale.Fit)
+                        Image(
+                            painter = painterResource(R.drawable.redser_logo),
+                            contentDescription = "Redser mascot",
+                            modifier = Modifier.size(108.dp),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                 }
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(22.dp))
                 Text("Защита соединения", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("VPN пока не подключён", color = Muted, fontSize = 15.sp)
+                Text(
+                    if (configName == null) "VPN пока не подключён" else "Конфигурация подготовлена",
+                    color = Muted,
+                    fontSize = 15.sp
+                )
 
-                Spacer(Modifier.height(34.dp))
+                Spacer(Modifier.height(26.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Panel),
@@ -106,12 +152,20 @@ private fun RedserVpnScreen() {
                     ) {
                         Icon(Icons.Default.Public, contentDescription = null, tint = Red, modifier = Modifier.size(26.dp))
                         Column(modifier = Modifier.padding(start = 14.dp)) {
-                            Text("Местоположение", color = Muted, fontSize = 12.sp)
-                            Text("Сервер ещё не настроен", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text("WireGuard", color = Muted, fontSize = 12.sp)
+                            Text(configName ?: configMessage, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
+                OutlinedButton(
+                    onClick = { configPicker.launch(arrayOf("*/*")) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("Выбрать файл конфигурации", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = { },
                     enabled = false,
@@ -124,15 +178,15 @@ private fun RedserVpnScreen() {
                 ) {
                     Text("Подключить", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    "Подключение станет доступно после настройки VPN-сервера.",
+                    "Импорт проверяет формат файла на устройстве. VPN-туннель ещё не включён; ключи конфигурации не отправляются в сеть.",
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 18.sp
                 )
                 Spacer(Modifier.weight(1f))
-                Text("REDser • безопасное соединение", color = Color(0xFF626B79), fontSize = 11.sp)
+                Text("REDSER • безопасное соединение", color = Color(0xFF626B79), fontSize = 11.sp)
             }
         }
     }
