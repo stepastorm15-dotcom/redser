@@ -1,6 +1,10 @@
 package com.redser.vpn
 
 import android.os.Bundle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -37,7 +41,38 @@ private data class RedserServer(
 
 // The list stays empty until real Redser VPN endpoints and credentials are deployed.
 // Never show placeholder locations as working VPN servers.
-private val redserServers = emptyList<RedserServer>()
+private const val SERVER_CATALOG_URL = "https://raw.githubusercontent.com/stepastorm15-dotcom/redser/main/redser-vpn/servers.json"
+
+private suspend fun loadServerCatalog(): List<RedserServer> = withContext(Dispatchers.IO) {
+    val connection = (URL(SERVER_CATALOG_URL).openConnection() as java.net.HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 7000
+        readTimeout = 7000
+    }
+    try {
+        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        val root = JSONObject(body)
+        val array = root.optJSONArray("servers") ?: return@withContext emptyList()
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                val country = item.optString("country")
+                val city = item.optString("city")
+                if (id.isBlank() || country.isBlank() || city.isBlank()) continue
+                add(RedserServer(
+                    id = id,
+                    country = country,
+                    city = city,
+                    flag = item.optString("flag", "🌐"),
+                    available = item.optBoolean("available", false)
+                ))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +86,20 @@ private fun RedserVpnScreen() {
     var selectedServer by remember { mutableStateOf<RedserServer?>(null) }
     var showServerPicker by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Серверы Redser пока настраиваются") }
+    var servers by remember { mutableStateOf<List<RedserServer>>(emptyList()) }
+    var catalogLoading by remember { mutableStateOf(true) }
+    var message by remember { mutableStateOf("Загружаем каталог серверов…") }
+
+    LaunchedEffect(Unit) {
+        try {
+            servers = loadServerCatalog()
+            message = if (servers.isEmpty()) "Пока нет опубликованных серверов Redser" else "Каталог серверов обновлён"
+        } catch (_: Exception) {
+            message = "Не удалось загрузить каталог. Проверьте подключение к интернету."
+        } finally {
+            catalogLoading = false
+        }
+    }
 
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Night) {
@@ -68,7 +116,7 @@ private fun RedserVpnScreen() {
                         Text("VPN", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("v0.4.0", color = Muted, fontSize = 12.sp)
+                    Text("v0.5.0", color = Muted, fontSize = 12.sp)
                 }
 
                 Spacer(Modifier.height(34.dp))
@@ -117,7 +165,7 @@ private fun RedserVpnScreen() {
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = {
-                        val best = redserServers.filter { it.available }.firstOrNull()
+                        val best = servers.filter { it.available }.firstOrNull()
                         if (best == null) {
                             message = "Пока нет доступных серверов для автовыбора"
                         } else {
@@ -132,7 +180,7 @@ private fun RedserVpnScreen() {
 
                 Spacer(Modifier.height(14.dp))
                 Button(
-                    onClick = { message = "Серверы ещё не подключены. Подключение станет доступно после их настройки." },
+                    onClick = { message = "Настоящие серверы ещё не настроены. Подключение пока недоступно." },
                     enabled = false,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -158,14 +206,16 @@ private fun RedserVpnScreen() {
             containerColor = Panel,
             title = { Text("Выбор сервера", color = Color.White, fontWeight = FontWeight.Bold) },
             text = {
-                if (redserServers.isEmpty()) {
+                if (catalogLoading) {
+                    Text("Загружаем список серверов…", color = Muted)
+                } else if (servers.isEmpty()) {
                     Text(
-                        "Список пока пуст: настоящие серверы Redser ещё не настроены. Когда они появятся, здесь будут страны, города и статус доступности.",
+                        "Проверенных серверов пока нет. Список появится здесь после настройки серверной инфраструктуры Redser.",
                         color = Muted
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        redserServers.forEach { server ->
+                        servers.forEach { server ->
                             TextButton(
                                 onClick = {
                                     if (server.available) selectedServer = server
