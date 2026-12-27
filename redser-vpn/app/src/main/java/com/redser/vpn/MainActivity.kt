@@ -103,8 +103,56 @@ private fun RedserVpnScreen() {
     var selectedServer by remember { mutableStateOf<RedserServer?>(null) }
     var showServerPicker by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(false) }
+    var servers by remember { mutableStateOf<List<RedserServer>>(emptyList()) }
+    var catalogLoading by remember { mutableStateOf(true) }
+    var refreshCounter by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf("Загружаем каталог серверов…") }
+    var wireguardConfig by remember { mutableStateOf<Config?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val backend = remember(context) { GoBackend(context.applicationContext) }
+    val tunnel = remember { RedserTunnel() }
 
+    val connectToVpn: () -> Unit = {
+        val config = wireguardConfig
+        if (config == null) {
+            message = "Сначала импортируйте конфигурацию WireGuard от администратора VPN-сервера."
+        } else {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { backend.setState(tunnel, Tunnel.State.UP, config) }
+                    connected = true
+                    message = "WireGuard подключён."
+                } catch (error: Exception) {
+                    connected = false
+                    message = "Не удалось подключиться: " + (error.message ?: "ошибка WireGuard")
+                }
+            }
+        }
+    }
 
+    val vpnPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) connectToVpn()
+        else message = "Разрешение Android на VPN не предоставлено."
+    }
+
+    val configPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val parsed = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri).use { stream ->
+                        requireNotNull(stream) { "Не удалось открыть файл" }
+                        Config.parse(stream)
+                    }
+                }
+                wireguardConfig = parsed
+                message = "Конфигурация WireGuard загружена на устройство."
+            } catch (_: Exception) {
+                wireguardConfig = null
+                message = "Не удалось прочитать файл .conf WireGuard."
+            }
+        }
+    }
     LaunchedEffect(refreshCounter) {
         catalogLoading = true
         try {
