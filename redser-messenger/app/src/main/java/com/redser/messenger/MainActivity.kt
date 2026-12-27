@@ -35,7 +35,7 @@ private val Muted = Color(0xFF858B98)
 private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
-private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true)
+private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
 private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +56,8 @@ private fun RedserMessengerApp() {
     var selectedPerson by remember { mutableStateOf<Person?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var apiToken by remember { mutableStateOf<String?>(null) }
+    var activeRemoteChatId by remember { mutableStateOf<String?>(null) }
+    var remoteMessages by remember { mutableStateOf<List<RemoteMessage>>(emptyList()) }
     var authBusy by remember { mutableStateOf(false) }
     var authMessage by remember { mutableStateOf<String?>(null) }
     val authScope = rememberCoroutineScope()
@@ -106,14 +108,27 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = localMessages[person.id].orEmpty(),
+                        messages = if (person.remoteUserId != null) remoteMessages.map { (if (it.senderId == "me") "Вы: " else "") + it.body } else localMessages[person.id].orEmpty(),
                         draft = draft,
                         onDraft = { draft = it },
-                        onBack = { selectedPerson = null; draft = "" },
+                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); draft = "" },
                         onSend = {
-                            if (draft.isNotBlank()) {
-                                localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + draft.trim()))
-                                draft = ""
+                            val messageText = draft.trim()
+                            if (messageText.isNotEmpty()) {
+                                val token = apiToken
+                                val chatId = activeRemoteChatId
+                                if (person.remoteUserId != null && token != null && chatId != null) {
+                                    draft = ""
+                                    authScope.launch {
+                                        RedserApi.sendMessage(chatId, messageText, token).fold(
+                                            onSuccess = { sent -> remoteMessages = remoteMessages + sent },
+                                            onFailure = { notice = "Не удалось отправить сообщение: ${it.message}" }
+                                        )
+                                    }
+                                } else {
+                                    localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + messageText))
+                                    draft = ""
+                                }
                             }
                         },
                         onFeature = { notice = "Эта функция появится после подключения серверной части Redser Messenger." }
@@ -193,7 +208,24 @@ private fun RedserMessengerApp() {
                     people = emptyList(),
                     localNames = localNames,
                     onTab = { activeTab = it },
-                    onOpenChat = { selectedPerson = it },
+                    onOpenChat = { person ->
+                        selectedPerson = person
+                        activeRemoteChatId = null
+                        remoteMessages = emptyList()
+                        val remoteId = person.remoteUserId
+                        val token = apiToken
+                        if (remoteId != null && token != null) {
+                            authScope.launch {
+                                RedserApi.openChat(remoteId, token).fold(
+                                    onSuccess = { chatId ->
+                                        activeRemoteChatId = chatId
+                                        RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = it }
+                                    },
+                                    onFailure = { notice = "Не удалось открыть чат: ${it.message}" }
+                                )
+                            }
+                        }
+                    },
                     onEdit = { editPerson = it; editedName = localNames[it.id] ?: it.name },
                     onFeature = { notice = "Раздел подготовлен в интерфейсе. Для реальной работы нужны серверы и безопасная синхронизация." },
                     onOther = { showOtherDialog = true }
@@ -352,7 +384,7 @@ private fun HomeScreen(
                 onSuccess = { users ->
                     remotePeople = users.map { user ->
                         val stableId = user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
-                        Person(stableId, user.displayName, "👤", user.username?.let { "@$it" } ?: "Пользователь Redser", "", false, false)
+                        Person(stableId, user.displayName, "👤", user.username?.let { "@$it" } ?: "Пользователь Redser", "", false, false, user.id)
                     }
                     remoteSearchMessage = if (users.isEmpty()) "Совпадений не найдено." else "Найдено пользователей: ${users.size}"
                 },
