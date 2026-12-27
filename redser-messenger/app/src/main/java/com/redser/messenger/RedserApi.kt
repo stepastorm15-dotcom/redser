@@ -15,7 +15,7 @@ internal data class RemoteUser(
 )
 
 internal data class AccountSession(val token: String, val user: RemoteUser)
-internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?, val lastMessageAt: String?)
+internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?, val lastMessageAt: String?, val unreadCount: Int)
 internal data class RemoteMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
 internal data class RemoteMessagePage(val messages: List<RemoteMessage>, val hasMore: Boolean, val nextBefore: String?, val nextBeforeId: String?)
 
@@ -101,10 +101,17 @@ internal object RedserApi {
                             user.optString("username").takeIf { it.isNotBlank() && it != "null" },
                             user.optString("avatarUrl").takeIf { it.isNotBlank() && it != "null" }),
                         lastMessage = item.optString("lastMessage").takeIf { it.isNotBlank() && it != "null" },
-                        lastMessageAt = item.optString("lastMessageAt").takeIf { it.isNotBlank() && it != "null" }
+                        lastMessageAt = item.optString("lastMessageAt").takeIf { it.isNotBlank() && it != "null" },
+                        unreadCount = item.optInt("unreadCount", 0)
                     ))
                 }
             }
+        }
+    }
+
+    suspend fun markChatRead(chatId: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            authorizedRequest("/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/read", token, "POST", JSONObject())
         }
     }
 
