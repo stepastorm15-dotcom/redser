@@ -112,6 +112,7 @@ internal object RedserApi {
     suspend fun markChatRead(chatId: String, token: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             authorizedRequest("/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/read", token, "POST", JSONObject())
+            Unit
         }
     }
 
