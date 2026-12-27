@@ -320,7 +320,19 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function renderStats(){$('coinTop').textContent=data.coins;$('statCoins').textContent=data.coins;$('statCorrect').textContent=data.correct;$('statDone').textContent=data.done;if($('dailyProgress'))$('dailyProgress').textContent=Math.min(data.daily,5)+' / 5';if($('streakValue'))$('streakValue').textContent=data.streak+' дн.';if($('badgeCount'))$('badgeCount').textContent=data.badges.length}
 function renderSubjects(){$('subjects').innerHTML='';subjects.forEach(s=>{let unlocked=data.unlocked.includes(s.id);let b=document.createElement('button');b.className='subject'+(current.id===s.id?' active':'')+(!unlocked?' locked':'');b.innerHTML=`<span class="emoji">${s.icon}</span><span>${s.name}</span>${unlocked?'':'<span class="lock">🔒</span>'}`;b.onclick=()=>{if(!unlocked){toast('Открой этот предмет в магазине.');return}current=s;topic=s.topics[0];renderSubjects();renderTopics()};$('subjects').append(b)})}
-function renderTopics(){$('topics').innerHTML='';current.topics.forEach(t=>{let b=document.createElement('button');b.className='chip'+(topic===t?' selected':'');b.textContent=t;b.onclick=()=>{topic=t;renderTopics()};$('topics').append(b)})}
+function topicsForSubject(subject){
+ const catalog=window.REDSER_CURRICULUM||{},grade=String($('grade').value);
+ const aliases={'Алгебра':'Математика','Геометрия':'Математика','Алгебра и начала анализа':'Математика','Литературное чтение':'Литература'};
+ const entry=Object.entries(catalog[grade]||{}).find(([name])=>name===subject.name||(aliases[name]||name)===subject.name);
+ const list=entry&&Array.isArray(entry[1])?entry[1]:subject.topics.slice(0,8);
+ return [...new Set(list)].filter(Boolean);
+}
+function renderTopics(){
+ const visible=topicsForSubject(current);
+ if(!visible.includes(topic))topic=visible[0]||current.topics[0];
+ $('topics').innerHTML='';
+ visible.forEach(t=>{let b=document.createElement('button');b.className='chip'+(topic===t?' selected':'');b.textContent=t;b.onclick=()=>{topic=t;renderTopics()};$('topics').append(b)});
+}
 function makeQuestion(t,q,correct,wrong){let opts=shuffle([correct,...wrong]).map(String);return {t,q,a:opts,c:opts.indexOf(String(correct))}}
 function extraRussianQuestions(){let out=[];
 if(topic==='Корень слова'){
@@ -422,7 +434,8 @@ $('duelStart').onclick=startDuel;$('duelNext').onclick=nextDuelQuestion;$('duelE
 $('start').onclick=start;$('share').onclick=shareResult;$('exit').onclick=()=>{$('quiz').style.display='none';$('setup').scrollIntoView({behavior:'smooth'})};
 $('hintBuy').onclick=()=>{if(data.coins<25){toast('Пока не хватает редкоинов.');return}data.coins-=25;data.hint=true;save();toast('Подсказка куплена для следующего вопроса.')};
 $('reviewBtn').onclick=repeatWrong;$('dailyBtn').onclick=claimDaily;$('engBuy').onclick=()=>buy('eng',120);$('bioBuy').onclick=()=>buy('bio',120);$('phyBuy').onclick=()=>buy('phy',150);$('geoBuy').onclick=()=>buy('geo',130);
-renderSubjects();renderTopics();renderStats();if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+renderSubjects();renderTopics();renderStats();$('grade').addEventListener('change',()=>{const visible=topicsForSubject(current);if(!visible.includes(topic))topic=visible[0]||current.topics[0];renderTopics();});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
 // --- Redser Online: Firebase Realtime Database multiplayer ---
 let onlineSocket=null, onlineRoomCode='', onlineIsHost=false, onlineMyId='', onlineRoundData=null, onlineHasAnswered=false, onlineGameActive=false, onlineRoomRef=null, onlineUnsubscribe=null, onlineLastQuestion=-1, onlineLastResult=-1, onlineLastStarted=false;
@@ -619,7 +632,7 @@ function hubClaimTask(id){hubInit();const t=hubTasks.find(x=>x.id===id),a=data.a
 $('hubSaveProfile').onclick=()=>{hubInit();data.activity.profile={name:$('hubName').value.trim().slice(0,18)||'Новичок',avatar:$('hubAvatar').value};save();hubRender();toast('Профиль сохранён!');};
 $('hubAvatar').onchange=()=>$('hubAvatarPreview').textContent=$('hubAvatar').value;
 $('hubWeekClaim').onclick=()=>{hubInit();const a=data.activity;if(a.weeklyCorrect<25||a.weekClaimedKey===a.weekKey)return;a.weekClaimedKey=a.weekKey;data.coins+=75;save();hubRender();toast('Сундук недели открыт! +75 редкоинов 🎁');};
-$('hubRandom').onclick=()=>{const choices=[];const previous=current,previousTopic=topic;subjects.filter(s=>data.unlocked.includes(s.id)).forEach(s=>s.topics.forEach(t=>{current=s;topic=t;try{if(getBank().length)choices.push({subject:s,topic:t});}catch(e){}}));if(!choices.length){current=previous;topic=previousTopic;toast('Пока нет доступных вопросов для случайной тренировки.');return;}const pick=choices[Math.floor(Math.random()*choices.length)];current=pick.subject;topic=pick.topic;$('count').value='10';$('difficulty').value='normal';renderSubjects();renderTopics();$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
+$('hubRandom').onclick=()=>{const previous=current,previousTopic=topic;const choices=[];subjects.filter(s=>data.unlocked.includes(s.id)).forEach(s=>topicsForSubject(s).forEach(t=>choices.push({subject:s,topic:t})));let pick=null;for(const candidate of shuffle(choices).slice(0,12)){current=candidate.subject;topic=candidate.topic;try{if(getBank().length){pick=candidate;break;}}catch(e){}}if(!pick){current=previous;topic=previousTopic;toast('Пока нет доступных вопросов для случайной тренировки.');return;}current=pick.subject;topic=pick.topic;$('count').value='10';$('difficulty').value='normal';renderSubjects();renderTopics();$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
 $('hubBoss').onclick=()=>{$('count').value='15';$('difficulty').value='hard';$('setup').scrollIntoView({behavior:'smooth'});setTimeout(()=>start(),220);};
 $('hubTop').onclick=()=>$('subjects').scrollIntoView({behavior:'smooth'});
 hubInit();hubRender();
