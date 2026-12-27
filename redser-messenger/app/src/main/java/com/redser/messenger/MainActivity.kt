@@ -228,6 +228,8 @@ private fun HomeScreen(
     var newGroupName by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var remotePeople by remember { mutableStateOf<List<Person>>(emptyList()) }
+    var remoteSearchMessage by remember { mutableStateOf<String?>(null) }
     var showProfileEditor by remember { mutableStateOf(false) }
     var showPrivacySettings by remember { mutableStateOf(false) }
     var showNotificationSettings by remember { mutableStateOf(false) }
@@ -239,6 +241,29 @@ private fun HomeScreen(
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
+    LaunchedEffect(searchQuery, searchVisible) {
+        remotePeople = emptyList()
+        remoteSearchMessage = null
+        if (!searchVisible || searchQuery.trim().length < 2) return@LaunchedEffect
+        kotlinx.coroutines.delay(450)
+        val token = channelPrefs.getString("redser_api_token", null)
+        if (!RedserApi.isConfigured()) {
+            remoteSearchMessage = "Сервер Redser ещё не опубликован. Онлайн-поиск пока недоступен."
+        } else if (token.isNullOrBlank()) {
+            remoteSearchMessage = "Чтобы искать настоящих пользователей, сначала понадобится вход в аккаунт Redser."
+        } else {
+            RedserApi.searchUsers(searchQuery.trim(), token).fold(
+                onSuccess = { users ->
+                    remotePeople = users.map { user ->
+                        val stableId = user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
+                        Person(stableId, user.displayName, "👤", user.username?.let { "@$it" } ?: "Пользователь Redser", "", false, false)
+                    }
+                    remoteSearchMessage = if (users.isEmpty()) "Совпадений не найдено." else "Найдено пользователей: ${users.size}"
+                },
+                onFailure = { remoteSearchMessage = it.message ?: "Не удалось выполнить поиск." }
+            )
+        }
+    }
     var profileAvatar by remember { mutableStateOf(channelPrefs.getString("profile_avatar", "🐦") ?: "🐦") }
     var editProfileName by remember { mutableStateOf(profileName) }
     var editProfileAbout by remember { mutableStateOf(profileAbout) }
@@ -429,8 +454,9 @@ private fun HomeScreen(
                         }
                     }
                 }
+                val sourcePeople = if (activeTab == "Контакты" && searchQuery.isNotBlank()) people + remotePeople else people
                 val visiblePeople = when (activeTab) {
-                    "Контакты" -> people
+                    "Контакты" -> sourcePeople
                     "Чаты" -> people.filter { it.hasChat }
                     else -> people
                 }.filter { person ->
@@ -444,7 +470,8 @@ private fun HomeScreen(
                     Text(
                         when {
                             activeTab == "Контакты" && searchQuery.isBlank() -> "Здесь нет заранее добавленных людей. Нажми поиск и введи номер телефона или имя. Поиск пользователей в интернете появится после подключения сервера."
-                            activeTab == "Контакты" -> "Пользователи пока не найдены. Глобальный поиск по номеру или имени требует подключения сервера Redser."
+                            activeTab == "Контакты" && remoteSearchMessage != null -> remoteSearchMessage!!
+                            activeTab == "Контакты" -> "Пользователи пока не найдены. Для глобального поиска нужен вход в аккаунт и опубликованный сервер Redser."
                             else -> "Пока нет чатов с пользователями. Найти человека можно через поиск после подключения сервера."
                         },
                         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(18.dp)
