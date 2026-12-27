@@ -361,7 +361,7 @@ private fun HomeScreen(
                             title = { Text("Новый канал") },
                             text = {
                                 Column {
-                                    Text("Придумай название канала. Пока он будет сохранён только в текущем сеансе демоверсии.", color = Muted)
+                                    Text("Название должно быть уникальным. Канал сохранится на этом устройстве; публикации и подписчики появятся после подключения сервера.", color = Muted)
                                     Spacer(Modifier.height(12.dp))
                                     OutlinedTextField(value = newChannelName, onValueChange = { newChannelName = it }, label = { Text("Название канала") }, singleLine = true)
                                 }
@@ -369,9 +369,11 @@ private fun HomeScreen(
                             confirmButton = {
                                 TextButton(onClick = {
                                     val name = newChannelName.trim()
-                                    if (name.isNotEmpty()) myChannels.add(name)
-                                    newChannelName = ""
-                                    showCreateChannel = false
+                                    if (name.isNotEmpty() && myChannels.none { it.equals(name, ignoreCase = true) }) {
+                                        myChannels.add(name)
+                                        newChannelName = ""
+                                        showCreateChannel = false
+                                    }
                                 }) { Text("Создать") }
                             },
                             dismissButton = { TextButton(onClick = { showCreateChannel = false }) { Text("Отмена") } }
@@ -432,9 +434,11 @@ private fun HomeScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val name = newGroupName.trim()
-                    if (name.isNotEmpty() && name !in myGroups) myGroups.add(name)
-                    newGroupName = ""
-                    showCreateGroup = false
+                    if (name.isNotEmpty() && myGroups.none { it.equals(name, ignoreCase = true) }) {
+                        myGroups.add(name)
+                        newGroupName = ""
+                        showCreateGroup = false
+                    }
                 }) { Text("Создать") }
             },
             dismissButton = { TextButton(onClick = { showCreateGroup = false }) { Text("Отмена") } }
