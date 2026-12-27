@@ -10,6 +10,7 @@ on:
       - "extra-questions.js"
       - "extra-game-features.js"
       - "redser-region.js"
+      - "redser-navigation.js"
       - "redser-app-icon.png"
       - "package.json"
       - "capacitor.config.json"
@@ -40,7 +41,7 @@ jobs:
       - name: Prepare bundled game files
         run: |
           mkdir -p www
-          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-app-icon.png www/
+          cp index.html curriculum.js curriculum-questions.js grade1-questions.js extra-questions.js extra-game-features.js redser-region.js redser-navigation.js redser-app-icon.png www/
       - name: Add Android platform
         run: npx cap add android
       - name: Generate RED SER launcher icons from the app avatar
