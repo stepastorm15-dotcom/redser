@@ -100,6 +100,17 @@ private fun RedserMessengerApp() {
             .apply()
     }
 
+    LaunchedEffect(activeRemoteChatId, apiToken) {
+        val chatId = activeRemoteChatId
+        val token = apiToken
+        if (chatId != null && token != null) {
+            while (true) {
+                RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = it }
+                kotlinx.coroutines.delay(4000)
+            }
+        }
+    }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Red, background = Back, surface = CardWhite)) {
         Surface(Modifier.fillMaxSize(), color = Back) {
             when {
@@ -108,7 +119,7 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = if (person.remoteUserId != null) remoteMessages.map { (if (it.senderId == "me") "Вы: " else "") + it.body } else localMessages[person.id].orEmpty(),
+                        messages = if (person.remoteUserId != null) remoteMessages.map { it.body } else localMessages[person.id].orEmpty(),
                         draft = draft,
                         onDraft = { draft = it },
                         onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); draft = "" },
@@ -915,6 +926,7 @@ private fun ChatScreen(
         Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Bottom) {
             Text(
                 if (person.id < 0) "Сообщения группы сохраняются только на этом устройстве."
+                else if (person.remoteUserId != null) "Личный чат Redser. Сообщения загружаются с сервера."
                 else "Это демонстрационная переписка. Сообщения пока сохраняются только на этом устройстве.",
                 color = Muted,
                 fontSize = 12.sp,
