@@ -1,0 +1,50 @@
+name: Build Redser Messenger
+on:
+  push:
+    paths:
+      - "redser-messenger/**"
+      - ".github/workflows/build-redser-messenger.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Generate Gradle wrapper
+        working-directory: redser-messenger
+        run: gradle wrapper --gradle-version 8.9
+      - name: Build debug APK
+        working-directory: redser-messenger
+        run: ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: redser-messenger-debug-apk
+          path: redser-messenger/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish latest test APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: redser-messenger-latest
+          name: Redser Messenger — latest test build
+          body: |
+            Тестовая сборка Redser Messenger. Это ранний UI-прототип.
+            SMS-подтверждение, реальные сообщения, синхронизация, контакты и звонки пока не подключены.
+          prerelease: true
+          make_latest: false
+          files: redser-messenger/app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
