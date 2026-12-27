@@ -55,6 +55,10 @@ private fun RedserMessengerApp() {
     var activeSection by remember { mutableStateOf("Главная") }
     var selectedPerson by remember { mutableStateOf<Person?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var apiToken by remember { mutableStateOf<String?>(null) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authMessage by remember { mutableStateOf<String?>(null) }
+    val authScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
     var localNames by remember {
@@ -115,6 +119,38 @@ private fun RedserMessengerApp() {
                         if (phone.filter { it.isDigit() }.length >= 7) verificationScreen = true
                         else notice = "Введите номер телефона полностью."
                     },
+                    busy = authBusy,
+                    message = authMessage,
+                    onCreateAccount = { username, displayName, password ->
+                        authScope.launch {
+                            authBusy = true
+                            authMessage = null
+                            RedserApi.createAccount(username, displayName, password).fold(
+                                onSuccess = { session ->
+                                    apiToken = session.token
+                                    registered = true
+                                    authMessage = null
+                                },
+                                onFailure = { authMessage = it.message ?: "Не удалось создать аккаунт." }
+                            )
+                            authBusy = false
+                        }
+                    },
+                    onSignIn = { username, password ->
+                        authScope.launch {
+                            authBusy = true
+                            authMessage = null
+                            RedserApi.signIn(username, password).fold(
+                                onSuccess = { session ->
+                                    apiToken = session.token
+                                    registered = true
+                                    authMessage = null
+                                },
+                                onFailure = { authMessage = it.message ?: "Не удалось войти." }
+                            )
+                            authBusy = false
+                        }
+                    },
                     onDemo = { registered = true; notice = "Открыт демонстрационный режим. Аккаунт не создан." }
                 )
                 !registered && verificationScreen -> VerificationScreen(
@@ -123,6 +159,7 @@ private fun RedserMessengerApp() {
                     onDemo = { registered = true; verificationScreen = false; notice = "SMS-подтверждение пока не подключено. Вы открыли демонстрационный режим." }
                 )
                 else -> HomeScreen(
+                    apiToken = apiToken,
                     activeTab = activeTab,
                     activeSection = activeSection,
                     onSection = { activeSection = it },
@@ -173,20 +210,49 @@ private fun RedserMessengerApp() {
 }
 
 @Composable
-private fun WelcomeScreen(phone: String, onPhone: (String) -> Unit, onContinue: () -> Unit, onDemo: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(104.dp).background(Color(0xFFFFE8EA), CircleShape), contentAlignment = Alignment.Center) { Text("🐦", fontSize = 58.sp) }
-        Spacer(Modifier.height(20.dp))
-        Text("redser", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Red)
-        Text("messenger", fontSize = 16.sp, color = Muted)
-        Spacer(Modifier.height(34.dp))
-        Text("Добро пожаловать!", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text("Общайся, делись историями и создавай сообщества.", color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp))
-        OutlinedTextField(value = phone, onValueChange = onPhone, modifier = Modifier.fillMaxWidth(), label = { Text("Номер телефона") }, placeholder = { Text("+358 ...") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+private fun WelcomeScreen(
+    phone: String,
+    onPhone: (String) -> Unit,
+    onContinue: () -> Unit,
+    busy: Boolean,
+    message: String?,
+    onCreateAccount: (String, String, String) -> Unit,
+    onSignIn: (String, String) -> Unit,
+    onDemo: () -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var createMode by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(84.dp).background(Color(0xFFFFE8EA), CircleShape), contentAlignment = Alignment.Center) { Text("🐦", fontSize = 48.sp) }
         Spacer(Modifier.height(14.dp))
-        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(15.dp)) { Text("Продолжить") }
-        TextButton(onClick = onDemo) { Text("Посмотреть демонстрацию") }
-        Text("Подтверждение номера по SMS будет подключено после настройки сервера.", color = Muted, fontSize = 12.sp)
+        Text("redser", fontSize = 32.sp, fontWeight = FontWeight.Black, color = Red)
+        Text("messenger", fontSize = 16.sp, color = Muted)
+        Spacer(Modifier.height(20.dp))
+        Text(if (createMode) "Создать аккаунт" else "Войти в Redser", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Text("Аккаунт позволит находить других зарегистрированных пользователей.", color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+        OutlinedTextField(value = username, onValueChange = { username = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(24) }, modifier = Modifier.fillMaxWidth(), label = { Text("Имя пользователя") }, placeholder = { Text("например, redser_user") }, singleLine = true)
+        if (createMode) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text("Как тебя показывать") }, singleLine = true)
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = password, onValueChange = { password = it.take(128) }, modifier = Modifier.fillMaxWidth(), label = { Text("Пароль (от 10 символов)") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true)
+        if (message != null) Text(message, color = Red, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = {
+                if (createMode) onCreateAccount(username, displayName, password) else onSignIn(username, password)
+            },
+            enabled = !busy && username.length >= 3 && password.length >= 10 && (!createMode || displayName.isNotBlank()),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) { Text(if (busy) "Подключение..." else if (createMode) "Создать аккаунт" else "Войти") }
+        TextButton(onClick = { createMode = !createMode }) { Text(if (createMode) "Уже есть аккаунт? Войти" else "Нет аккаунта? Зарегистрироваться") }
+        Divider(Modifier.padding(vertical = 6.dp))
+        TextButton(onClick = onDemo) { Text("Открыть деморежим") }
+        Text("Регистрация через имя пользователя и пароль. Подтверждение телефона по SMS пока не подключено.", color = Muted, fontSize = 11.sp)
     }
 }
 
@@ -206,6 +272,7 @@ private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> 
 
 @Composable
 private fun HomeScreen(
+    apiToken: String?,
     activeTab: String,
     activeSection: String,
     onSection: (String) -> Unit,
@@ -241,12 +308,12 @@ private fun HomeScreen(
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
-    LaunchedEffect(searchQuery, searchVisible) {
+    LaunchedEffect(searchQuery, searchVisible, apiToken) {
         remotePeople = emptyList()
         remoteSearchMessage = null
         if (!searchVisible || searchQuery.trim().length < 2) return@LaunchedEffect
         kotlinx.coroutines.delay(450)
-        val token = channelPrefs.getString("redser_api_token", null)
+        val token = apiToken
         if (!RedserApi.isConfigured()) {
             remoteSearchMessage = "Сервер Redser ещё не опубликован. Онлайн-поиск пока недоступен."
         } else if (token.isNullOrBlank()) {
