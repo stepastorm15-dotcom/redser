@@ -35,7 +35,7 @@ private val Muted = Color(0xFF858B98)
 private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
-private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
+private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null, val unreadCount: Int = 0)
 private data class ChatDisplayMessage(val body: String, val outgoing: Boolean, val status: String? = null)
 private data class PendingRemoteMessage(val localId: String, val body: String)
 
@@ -385,6 +385,7 @@ private fun RedserMessengerApp() {
                             authScope.launch {
                                 RedserApi.openChat(remoteId, token).fold(
                                     onSuccess = { chatId ->
+                                        RedserApi.markChatRead(chatId, token)
                                         remoteMessages = readCachedRemoteMessages(prefs, currentUserId, chatId)
                                         pendingRemoteMessages = readPendingRemoteMessages(prefs, currentUserId, chatId)
                                         activeRemoteChatId = chatId
@@ -550,7 +551,7 @@ private fun HomeScreen(
             RedserApi.listChats(token).onSuccess { chats ->
                 remoteChats = chats.map { chat ->
                     val stableId = chat.user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
-                    Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", displayChatTime(chat.lastMessageAt), false, true, chat.user.id)
+                    Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", displayChatTime(chat.lastMessageAt), false, true, chat.user.id, chat.unreadCount)
                 }
             }
             kotlinx.coroutines.delay(10000)
@@ -1081,6 +1082,14 @@ private fun PersonRow(person: Person, displayName: String, onClick: () -> Unit, 
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(displayName, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text(person.preview, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (person.unreadCount > 0) {
+            Box(
+                Modifier.padding(end = 6.dp).background(Red, CircleShape).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (person.unreadCount > 99) "99+" else person.unreadCount.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Text(person.time, color = Muted, fontSize = 11.sp)
         IconButton(onClick = onEdit) { Icon(Icons.Default.MoreVert, contentDescription = "Изменить контакт", tint = Muted) }
