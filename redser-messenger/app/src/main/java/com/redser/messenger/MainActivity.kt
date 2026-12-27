@@ -1175,6 +1175,12 @@ private fun ChatScreen(
     onLoadOlderMessages: () -> Unit = {},
     onFeature: () -> Unit
 ) {
+    var searchOpen by remember(person.id) { mutableStateOf(false) }
+    var searchQuery by remember(person.id) { mutableStateOf("") }
+    val visibleMessages = remember(messages, searchQuery) {
+        if (searchQuery.isBlank()) messages
+        else messages.filter { it.body.contains(searchQuery.trim(), ignoreCase = true) }
+    }
     Column(Modifier.fillMaxSize().background(Back)) {
         Row(Modifier.fillMaxWidth().background(CardWhite).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Назад") }
@@ -1193,8 +1199,36 @@ private fun ChatScreen(
                     fontSize = 11.sp
                 )
             }
+            IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) searchQuery = "" }) {
+                Icon(Icons.Default.Search, contentDescription = "Поиск по переписке")
+            }
             IconButton(onClick = onFeature) { Icon(Icons.Default.Call, contentDescription = "Позвонить") }
             IconButton(onClick = onFeature) { Icon(Icons.Default.Videocam, contentDescription = "Видеозвонок") }
+        }
+        if (searchOpen) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                singleLine = true,
+                placeholder = { Text("Найти сообщение…") },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Очистить поиск")
+                        }
+                    }
+                }
+            )
+            if (searchQuery.isNotBlank()) {
+                Text(
+                    if (visibleMessages.isEmpty()) "Ничего не найдено"
+                    else "Найдено сообщений: ${visibleMessages.size}",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)
+                )
+            }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Bottom) {
             Text(
@@ -1222,7 +1256,7 @@ private fun ChatScreen(
                     Text(if (loadingOlderMessages) "Загружаем…" else "Загрузить предыдущие сообщения")
                 }
             }
-            messages.forEach { msg ->
+            visibleMessages.forEach { msg ->
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = if (msg.outgoing) Arrangement.End else Arrangement.Start
