@@ -160,6 +160,41 @@ window.REDSER_REGION_UI_INIT=function(){
   const panel=document.createElement('section');panel.id='redserAccountPanel';panel.className='panel';
   panel.innerHTML='<h2 style="margin-top:0">🔐 Аккаунт RED SER</h2><p class="muted">Придумай логин и пароль. Электронная почта и подтверждение не нужны. Пароль — не менее 6 символов. Не используй пароль от других важных аккаунтов.</p><div class="field"><label for="redserUsername">Логин (3–20 символов)</label><input id="redserUsername" maxlength="20" autocomplete="username" autocapitalize="none" placeholder="Например, redser_player"></div><div class="field"><label for="redserPassword">Пароль</label><input id="redserPassword" type="password" minlength="6" autocomplete="current-password" placeholder="Не менее 6 символов"></div><div class="row"><button id="redserRegister">Создать аккаунт</button><button class="secondary" id="redserLogin">Войти</button></div><p class="muted" id="redserAccountStatus" role="status">Прогресс пока сохраняется на этом устройстве.</p><div class="row"><button class="secondary tiny" id="redserLogout">Выйти из аккаунта</button><button class="secondary tiny" id="redserChangeRegion">Сменить страну</button><button class="secondary tiny" id="redserEnableNotifications">Включить уведомления</button></div>';
   missions.insertAdjacentElement('afterend',panel);
+
+  const accountStatus=panel.querySelector('#redserAccountStatus');
+  const accountMessage=(msg)=>{accountStatus.textContent=msg;};
+  const accountEmail=(name)=>name.toLowerCase()+'@login.redser.invalid';
+  async function accountAuth(mode){
+   const username=panel.querySelector('#redserUsername').value.trim();
+   const password=panel.querySelector('#redserPassword').value;
+   if(!/^[a-zA-Z0-9._-]{3,20}$/.test(username)){accountMessage('Логин: 3–20 символов, латинские буквы, цифры, точка, дефис или _.');return;}
+   if(password.length<6){accountMessage('Пароль должен содержать не менее 6 символов.');return;}
+   const buttons=[panel.querySelector('#redserRegister'),panel.querySelector('#redserLogin')];
+   buttons.forEach(button=>button.disabled=true);accountMessage('Подключаем аккаунт…');
+   try{
+    await loadFirebaseSdk();
+    const cfg=firebaseConfig();if(!cfg)throw new Error('Настройки облака не найдены.');
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    const auth=firebase.auth();
+    const credential=mode==='register'?await auth.createUserWithEmailAndPassword(accountEmail(username),password):await auth.signInWithEmailAndPassword(accountEmail(username),password);
+    const uid=credential.user.uid,ref=firebase.database().ref('userProgress/'+uid+'/data');
+    const snap=await ref.once('value'),cloud=snap.val();
+    if(mode==='login'&&cloud)data=mergeProgress(cloud,data);
+    redserCloudUid=uid;redserCloudReady=true;redserCloudLoading=false;
+    data.accountName=username.toLowerCase();persistRedserLocal();await ref.set(data);
+    renderStats();renderSubjects();renderTopics();
+    accountMessage('Готово! Ты вошёл как '+username+'. Прогресс сохранён в облаке.');
+    panel.querySelector('#redserPassword').value='';
+   }catch(error){
+    console.warn('RED SER account:',error);
+    const code=error&&error.code||'';
+    const messages={'auth/email-already-in-use':'Этот логин уже занят. Попробуй войти.','auth/invalid-credential':'Неверный логин или пароль.','auth/user-not-found':'Аккаунт не найден. Сначала создай его.','auth/wrong-password':'Неверный пароль.','auth/weak-password':'Пароль слишком простой — нужно не менее 6 символов.','auth/operation-not-allowed':'В Firebase нужно включить способ входа Email/Password.','auth/network-request-failed':'Нет подключения к интернету. Попробуй ещё раз.'};
+    accountMessage(messages[code]||('Не удалось войти: '+(error.message||'ошибка сервиса')));
+   }finally{buttons.forEach(button=>button.disabled=false);}
+  }
+  panel.querySelector('#redserRegister').onclick=()=>accountAuth('register');
+  panel.querySelector('#redserLogin').onclick=()=>accountAuth('login');
+  panel.querySelector('#redserLogout').onclick=async()=>{try{if(window.firebase?.apps?.length)await firebase.auth().signOut();redserCloudReady=false;redserCloudUid='';accountMessage('Ты вышел. Текущий прогресс останется на этом устройстве.');}catch(e){accountMessage('Не удалось выйти из аккаунта.');}};
   panel.querySelector('#redserChangeRegion').onclick=()=>{localStorage.removeItem('redserOnboardingDone');showOnboarding();};
   panel.querySelector('#redserEnableNotifications').onclick=async()=>{if(!('Notification'in window)){if(typeof toast==='function')toast('Уведомления не поддерживаются в этом браузере.');return;}try{const permission=await Notification.requestPermission();if(typeof toast==='function')toast(permission==='granted'?'Уведомления включены.':'Разрешение на уведомления не получено.');}catch(e){if(typeof toast==='function')toast('Не удалось включить уведомления.');}};
  }
