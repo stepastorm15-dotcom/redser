@@ -23,8 +23,8 @@ The Android app currently refreshes an open conversation periodically; it does n
 
 1. Search requires authentication.
 2. Search uses public display name and username only.
-3. Phone-number discovery is not enabled.
-4. Phone numbers are never returned by search.
+3. Phone numbers are optional profile information stored locally on the Android device only; the client does not send them to this backend.
+4. Phone-number discovery and SMS verification are not implemented. Phone numbers are never returned by search.
 5. The client does not upload the device address book.
 6. Rate limits are enforced on the server, not trusted to the client.
 
