@@ -15,6 +15,8 @@ internal data class RemoteUser(
 )
 
 internal data class AccountSession(val token: String, val user: RemoteUser)
+internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?)
+internal data class RemoteMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
 
 internal object RedserApi {
     // Replace only after deploying the Worker. Never point production users at a placeholder.
@@ -83,6 +85,85 @@ internal object RedserApi {
                 } finally { connection.disconnect() }
             }
         }
+
+    suspend fun listChats(token: String): Result<List<RemoteChat>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = authorizedRequest("/v1/chats", token, "GET")
+            val chats = response.optJSONArray("chats") ?: org.json.JSONArray()
+            buildList {
+                for (i in 0 until chats.length()) {
+                    val item = chats.getJSONObject(i)
+                    val user = item.getJSONObject("user")
+                    add(RemoteChat(
+                        id = item.getString("id"),
+                        user = RemoteUser(user.getString("id"), user.getString("displayName"),
+                            user.optString("username").takeIf { it.isNotBlank() && it != "null" },
+                            user.optString("avatarUrl").takeIf { it.isNotBlank() && it != "null" }),
+                        lastMessage = item.optString("lastMessage").takeIf { it.isNotBlank() && it != "null" }
+                    ))
+                }
+            }
+        }
+    }
+
+    suspend fun openChat(userId: String, token: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = authorizedRequest("/v1/chats", token, "POST", JSONObject(mapOf("userId" to userId)))
+            response.getString("chatId")
+        }
+    }
+
+    suspend fun getMessages(chatId: String, token: String): Result<List<RemoteMessage>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = authorizedRequest("/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/messages", token, "GET")
+            val messages = response.optJSONArray("messages") ?: org.json.JSONArray()
+            buildList {
+                for (i in 0 until messages.length()) {
+                    val item = messages.getJSONObject(i)
+                    add(RemoteMessage(item.getString("id"), item.getString("sender_id"),
+                        item.getString("body"), item.getString("created_at")))
+                }
+            }
+        }
+    }
+
+    suspend fun sendMessage(chatId: String, body: String, token: String): Result<RemoteMessage> = withContext(Dispatchers.IO) {
+        runCatching {
+            val response = authorizedRequest(
+                "/v1/chats/${URLEncoder.encode(chatId, "UTF-8")}/messages", token, "POST",
+                JSONObject(mapOf("body" to body))
+            )
+            val item = response.getJSONObject("message")
+            RemoteMessage(item.getString("id"), item.getString("sender_id"),
+                item.getString("body"), item.getString("created_at"))
+        }
+    }
+
+    private fun authorizedRequest(path: String, token: String, method: String, payload: JSONObject? = null): JSONObject {
+        require(isConfigured()) { "Сервер Redser ещё не опубликован." }
+        val connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 10000
+            readTimeout = 10000
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Accept", "application/json")
+            if (payload != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+        }
+        try {
+            if (payload != null) connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching { JSONObject(response).optString("error") }.getOrNull()
+                throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Ошибка сервера: $status")
+            }
+            return if (response.isBlank()) JSONObject() else JSONObject(response)
+        } finally { connection.disconnect() }
+    }
 
     suspend fun searchUsers(query: String, token: String): Result<List<RemoteUser>> =
         withContext(Dispatchers.IO) {
