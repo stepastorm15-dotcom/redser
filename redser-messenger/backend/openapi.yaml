@@ -1,127 +1,100 @@
 openapi: 3.1.0
 info:
   title: Redser Messenger API
-  version: 0.1.0
-  description: |
-    Initial API contract for real Redser accounts and user discovery.
-    This file describes the contract only; it is not a deployed service.
+  version: 0.2.0
+  description: Initial account and public user-discovery API. Not yet deployed.
 servers:
-  - url: https://api.redser.example
-    description: Placeholder; replace after the backend is deployed.
-security:
-  - bearerAuth: []
+  - url: https://YOUR-WORKER.workers.dev
+    description: Replace with the deployed Cloudflare Worker URL.
 paths:
   /health:
     get:
       security: []
-      summary: Check API availability
+      summary: Health check
       responses:
         '200':
-          description: API is available
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [status]
-                properties:
-                  status:
-                    type: string
-                    const: ok
-  /v1/me:
-    get:
-      summary: Get the authenticated user's public profile
-      responses:
-        '200':
-          description: Current user's profile
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfile'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-  /v1/users/search:
-    get:
-      summary: Search registered Redser users
-      description: |
-        Requires authentication. Search by public display name or exact phone number.
-        Phone lookup is allowed only for a verified account and only when the target
-        user has enabled phone discoverability. Phone numbers are never returned.
-        Apply server-side rate limits and return at most 20 results.
-      parameters:
-        - in: query
-          name: q
-          required: true
-          schema:
-            type: string
-            minLength: 2
-            maxLength: 80
-          description: Display-name fragment or exact international phone number.
-      responses:
-        '200':
-          description: Matching public profiles
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [users]
-                properties:
-                  users:
-                    type: array
-                    maxItems: 20
-                    items:
-                      $ref: '#/components/schemas/UserProfile'
-        '400':
-          description: Invalid or too-short query
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '429':
-          description: Search rate limit exceeded
-  /v1/me/discovery:
-    patch:
-      summary: Update profile discovery preferences
-      description: Phone discoverability is off by default.
+          description: Available
+  /v1/register:
+    post:
+      security: []
+      summary: Create an account
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: false
+              required: [username, displayName, password]
               properties:
-                searchableByName:
-                  type: boolean
-                searchableByPhone:
-                  type: boolean
+                username: { type: string, minLength: 3, maxLength: 24 }
+                displayName: { type: string, minLength: 1, maxLength: 40 }
+                password: { type: string, minLength: 10, maxLength: 128 }
       responses:
-        '204':
-          description: Preferences updated
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        '201':
+          description: Account created; returns a bearer token and public profile.
+        '400': { description: Invalid input }
+        '409': { description: Username unavailable }
+  /v1/login:
+    post:
+      security: []
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: Signed in; returns a bearer token and profile }
+        '401': { description: Invalid credentials }
+  /v1/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get current profile
+      responses:
+        '200': { description: Public profile }
+        '401': { description: Unauthorized }
+  /v1/users/search:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Find registered users by public name or username
+      description: |
+        Phone-number search is intentionally not enabled until verified phone ownership
+        and explicit per-user phone discoverability are implemented. Results never
+        include phone numbers. Production deployment must add server-side rate limiting.
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 80 }
+      responses:
+        '200':
+          description: Up to 20 public profiles
+        '400': { description: Invalid query }
+        '401': { description: Unauthorized }
+  /v1/me/discovery:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Change public-name discoverability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [searchableByName]
+              properties:
+                searchableByName: { type: boolean }
+      responses:
+        '204': { description: Updated }
+        '401': { description: Unauthorized }
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-  responses:
-    Unauthorized:
-      description: Missing or invalid access token
-  schemas:
-    UserProfile:
-      type: object
-      required: [id, displayName]
-      properties:
-        id:
-          type: string
-          format: uuid
-        displayName:
-          type: string
-          maxLength: 40
-        username:
-          type: string
-          nullable: true
-          maxLength: 24
-        avatarUrl:
-          type: string
-          format: uri
-          nullable: true
