@@ -184,6 +184,7 @@ window.REDSER_REGION_UI_INIT=function(){
     data.accountName=username.toLowerCase();persistRedserLocal();await ref.set(data);
     renderStats();renderSubjects();renderTopics();
     accountMessage('Готово! Ты вошёл как '+username+'. Прогресс сохранён в облаке.');
+    document.dispatchEvent(new Event('redser:account-ready'));
     panel.querySelector('#redserPassword').value='';
    }catch(error){
     console.warn('RED SER account:',error);
