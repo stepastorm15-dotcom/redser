@@ -203,7 +203,7 @@ export default {
       return json({ chatId: conversation?.id ?? conversationId }, 201);
     }
 
-    const messagesMatch = url.pathname.match(/^\\/v1\\/chats\\/([a-f0-9]+)\\/messages$/);
+    const messagesMatch = url.pathname.match(/^\\/v1\\/chats\\/([A-Za-z0-9_-]{20,64})\\/messages$/);
     if (messagesMatch && request.method === "GET") {
       const chatId = messagesMatch[1];
       const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
@@ -227,6 +227,9 @@ export default {
       const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
         .bind(chatId, userId, userId).first();
       if (!member) return fail(404, "Чат не найден.");
+      if (!(await consumeRateLimit(env, "message:" + userId, 60))) {
+        return fail(429, "Слишком много сообщений. Попробуйте через минуту.");
+      }
       const messageId = crypto.randomUUID();
       await env.DB.batch([
         env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, body) VALUES (?, ?, ?, ?)")
