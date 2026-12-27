@@ -37,7 +37,7 @@ footer{text-align:center;color:#8b858d;font-size:12px;padding:18px}
 <body>
 <header><div class="top">
 <div class="brand">
-<img class="bird" src="./redser-app-icon.png" alt="RED SER">
+<img class="bird" src="./redser-avatar.svg" alt="RED SER">
 Redser</div><div class="spacer"></div><div class="coins"><svg class="coin-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f2b632" stroke="#a87512" stroke-width="1.5"/><circle cx="12" cy="12" r="6.7" fill="none" stroke="#fff1b8" stroke-width="1.2"/><path d="M14.8 8.6c-.7-.6-1.6-.9-2.7-.9-1.6 0-2.7.8-2.7 2 0 2.8 5.4 1.1 5.4 4 0 1.2-1.1 2.2-2.9 2.2-1.2 0-2.2-.4-3-1.1M12 6.6v10.8" fill="none" stroke="#805600" stroke-width="1.3" stroke-linecap="round"/></svg> <span id="coinTop">0</span> редкоинов</div></div></header>
 <main>
 <section class="welcome"><div><h1>Повторяй. Учись. Открывай!</h1><p>Школьные вопросы в удобном игровом формате.</p></div><div class="mascot">🐦</div></section>
@@ -229,24 +229,19 @@ Redser</div><div class="spacer"></div><div class="coins"><svg class="coin-symbol
  function report(message){
   try{
    let box=document.getElementById('redserRuntimeError');
-   if(!box){box=document.createElement('div');box.id='redserRuntimeError';box.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#7f1520;color:#fff;padding:12px 14px;border-radius:12px;font:14px/1.4 system-ui;box-shadow:0 4px 22px #0005;max-height:35vh;overflow:auto;white-space:pre-wrap';document.body.appendChild(box);}
-   box.textContent='RED SER: ошибка приложения\\n'+String(message).slice(0,1200)+'\\nСделай скриншот этого сообщения.';
+   if(!box){
+    box=document.createElement('div');box.id='redserRuntimeError';
+    box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7f1520;color:#fff;padding:10px 12px;border-radius:12px;font:13px/1.35 system-ui;box-shadow:0 4px 18px #0004;max-height:92px;overflow:hidden;display:flex;align-items:flex-start;gap:10px';
+    const msg=document.createElement('div');msg.id='redserRuntimeErrorText';msg.style.cssText='flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere';
+    const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.style.cssText='background:#ffffff24;color:#fff;padding:2px 9px;border-radius:8px;font-size:20px;line-height:1.2;flex:none';
+    close.addEventListener('click',()=>box.remove());box.append(msg,close);document.body.appendChild(box);
+   }
+   const msg=box.querySelector('#redserRuntimeErrorText');
+   if(msg)msg.textContent='Ошибка RED SER: '+String(message).slice(0,320);
   }catch(e){}
  }
  window.addEventListener('error',function(e){report((e.message||'JavaScript error')+'\\n'+(e.filename||'')+':'+(e.lineno||''));});
  window.addEventListener('unhandledrejection',function(e){report('Ошибка фоновой операции: '+(e.reason?.message||e.reason||'неизвестная ошибка'));});
- // Запоминаем последнюю нажатую кнопку ДО выполнения её обработчика.
- // Это помогает найти синхронное зависание, которое не успевает показать JS-ошибку.
- try{
-  const previous=localStorage.getItem('redserLastClick');
-  if(previous){localStorage.removeItem('redserLastClick');setTimeout(()=>report('Последнее нажатие перед перезагрузкой: '+previous+'\\nЕсли приложение зависло, пришли этот текст.'),300);}
- }catch(e){}
- document.addEventListener('click',function(e){
-  const b=e.target&&e.target.closest?e.target.closest('button,[role="button"],input[type="button"],input[type="submit"]'):null;
-  if(!b)return;
-  const label=(b.innerText||b.value||b.getAttribute('aria-label')||b.id||b.className||'кнопка').trim().replace(/\\s+/g,' ').slice(0,100);
-  try{localStorage.setItem('redserLastClick',label+' | id='+b.id+' | class='+String(b.className).slice(0,80)+' | '+new Date().toISOString());}catch(err){}
- },true);
 })();
 </script>
 <script>
