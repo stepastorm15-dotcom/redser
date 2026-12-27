@@ -225,6 +225,8 @@ private fun HomeScreen(
     val tabs = listOf("Всё", "Контакты", "Чаты", "Каналы")
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
+    var searchVisible by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var showProfileEditor by remember { mutableStateOf(false) }
     var showPrivacySettings by remember { mutableStateOf(false) }
     var showNotificationSettings by remember { mutableStateOf(false) }
@@ -260,7 +262,18 @@ private fun HomeScreen(
                     Text(" messenger", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = onFeature) { Icon(Icons.Default.Add, contentDescription = "Создать") }
-                    IconButton(onClick = onFeature) { Icon(Icons.Default.Search, contentDescription = "Поиск") }
+                    IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) { Icon(Icons.Default.Search, contentDescription = "Поиск") }
+                }
+                if (searchVisible) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        placeholder = { Text("Поиск по контактам и каналам") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, contentDescription = "Очистить") } }
+                    )
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     tabs.forEach { tab -> TextButton(onClick = { onTab(tab) }) { Text(tab, color = if (activeTab == tab) Red else Muted, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium) } }
@@ -324,7 +337,7 @@ private fun HomeScreen(
             }
             if (activeTab == "Каналы") {
                 item {
-                    myChannels.forEach { channel ->
+                    myChannels.filter { it.contains(searchQuery, ignoreCase = true) }.forEach { channel ->
                         FeatureRow("📢", channel, "Локальный канал · пока виден только на этом устройстве", onFeature)
                     }
                     OutlinedButton(onClick = { showCreateChannel = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
@@ -356,6 +369,9 @@ private fun HomeScreen(
                     "Контакты" -> people
                     "Чаты" -> people.filter { it.hasChat }
                     else -> people
+                }.filter { person ->
+                    (localNames[person.id] ?: person.name).contains(searchQuery, ignoreCase = true) ||
+                        person.preview.contains(searchQuery, ignoreCase = true)
                 }
                 items(visiblePeople) { person ->
                     PersonRow(person, localNames[person.id] ?: person.name, { onOpenChat(person) }, { onEdit(person) })
