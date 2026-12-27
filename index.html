@@ -234,6 +234,18 @@ Redser</div><div class="spacer"></div><div class="coins">🪙 <span id="coinTop"
  }
  window.addEventListener('error',function(e){report((e.message||'JavaScript error')+'\\n'+(e.filename||'')+':'+(e.lineno||''));});
  window.addEventListener('unhandledrejection',function(e){report('Ошибка фоновой операции: '+(e.reason?.message||e.reason||'неизвестная ошибка'));});
+ // Запоминаем последнюю нажатую кнопку ДО выполнения её обработчика.
+ // Это помогает найти синхронное зависание, которое не успевает показать JS-ошибку.
+ try{
+  const previous=localStorage.getItem('redserLastClick');
+  if(previous){localStorage.removeItem('redserLastClick');setTimeout(()=>report('Последнее нажатие перед перезагрузкой: '+previous+'\\nЕсли приложение зависло, пришли этот текст.'),300);}
+ }catch(e){}
+ document.addEventListener('click',function(e){
+  const b=e.target&&e.target.closest?e.target.closest('button,[role="button"],input[type="button"],input[type="submit"]'):null;
+  if(!b)return;
+  const label=(b.innerText||b.value||b.getAttribute('aria-label')||b.id||b.className||'кнопка').trim().replace(/\\s+/g,' ').slice(0,100);
+  try{localStorage.setItem('redserLastClick',label+' | id='+b.id+' | class='+String(b.className).slice(0,80)+' | '+new Date().toISOString());}catch(err){}
+ },true);
 })();
 </script>
 <script>
