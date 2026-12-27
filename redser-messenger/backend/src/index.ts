@@ -81,6 +81,22 @@ async function bodyObject(request: Request): Promise<Record<string, unknown> | n
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch { return null; }
 }
+async function opaqueKey(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return b64url(new Uint8Array(digest));
+}
+async function consumeRateLimit(env: Env, key: string, limit: number): Promise<boolean> {
+  const bucket = Math.floor(Date.now() / 60000);
+  await env.DB.prepare(
+    "INSERT INTO api_rate_limits (rate_key, bucket, request_count) VALUES (?, ?, 1) ON CONFLICT(rate_key, bucket) DO UPDATE SET request_count = request_count + 1"
+  ).bind(key, bucket).run();
+  const row = await env.DB.prepare("SELECT request_count FROM api_rate_limits WHERE rate_key = ? AND bucket = ?")
+    .bind(key, bucket).first<{ request_count: number }>();
+  if (bucket % 60 === 0) {
+    await env.DB.prepare("DELETE FROM api_rate_limits WHERE bucket < ?").bind(bucket - 1440).run();
+  }
+  return (row?.request_count ?? limit + 1) <= limit;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -94,6 +110,12 @@ export default {
     }
     if (url.pathname === "/health" && request.method === "GET") return json({ status: "ok" });
     if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return fail(503, "Сервер не настроен.");
+
+    const clientIp = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if ((url.pathname === "/v1/register" || url.pathname === "/v1/login") &&
+        !(await consumeRateLimit(env, "auth:" + await opaqueKey(clientIp), url.pathname === "/v1/register" ? 5 : 10))) {
+      return fail(429, "Слишком много попыток. Попробуйте позже.");
+    }
 
     if (url.pathname === "/v1/register" && request.method === "POST") {
       const body = await bodyObject(request);
@@ -133,6 +155,7 @@ export default {
     }
 
     if (url.pathname === "/v1/users/search" && request.method === "GET") {
+      if (!(await consumeRateLimit(env, "search:" + userId, 30))) return fail(429, "Слишком много поисковых запросов. Попробуйте через минуту.");
       const q = (url.searchParams.get("q") ?? "").trim();
       if (q.length < 2 || q.length > 80) return fail(400, "Поисковый запрос должен содержать от 2 до 80 символов.");
       const matches = await env.DB.prepare(
