@@ -16,6 +16,7 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
+      - ".github/workflows/windows-desktop.yml"
 permissions:
   contents: read
 jobs:
