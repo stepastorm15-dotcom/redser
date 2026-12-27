@@ -19,6 +19,8 @@ on:
       - ".github/workflows/windows-desktop.yml"
 permissions:
   contents: write
+  pages: write
+  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -77,3 +79,12 @@ jobs:
             git commit -m "Publish latest Redser Android APK"
             git push
           fi
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website with APK
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy website with APK
+        id: deployment
+        uses: actions/deploy-pages@v4
