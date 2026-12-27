@@ -58,6 +58,22 @@ paths:
       responses:
         '200': { description: Public profile }
         '401': { description: Unauthorized }
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Update current public display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 40 }
+      responses:
+        '200': { description: Updated display name }
+        '400': { description: Invalid display name }
+        '401': { description: Unauthorized }
   /v1/users/search:
     get:
       security: [{ bearerAuth: [] }]
