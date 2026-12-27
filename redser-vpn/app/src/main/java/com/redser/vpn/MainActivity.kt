@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,6 +51,8 @@ private suspend fun loadServerCatalog(): List<RedserServer> = withContext(Dispat
         readTimeout = 7000
     }
     try {
+        val status = connection.responseCode
+        if (status !in 200..299) error("Server catalog returned HTTP $status")
         val body = connection.inputStream.bufferedReader().use { it.readText() }
         val root = JSONObject(body)
         val array = root.optJSONArray("servers") ?: return@withContext emptyList()
@@ -88,14 +91,20 @@ private fun RedserVpnScreen() {
     var connected by remember { mutableStateOf(false) }
     var servers by remember { mutableStateOf<List<RedserServer>>(emptyList()) }
     var catalogLoading by remember { mutableStateOf(true) }
+    var refreshCounter by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("Загружаем каталог серверов…") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshCounter) {
+        catalogLoading = true
         try {
-            servers = loadServerCatalog()
-            message = if (servers.isEmpty()) "Пока нет опубликованных серверов Redser" else "Каталог серверов обновлён"
+            val latest = loadServerCatalog()
+            servers = latest
+            if (selectedServer != null && latest.none { it.id == selectedServer?.id && it.available }) {
+                selectedServer = null
+            }
+            message = if (latest.isEmpty()) "Пока нет опубликованных серверов Redser" else "Серверов в каталоге: ${latest.size}"
         } catch (_: Exception) {
-            message = "Не удалось загрузить каталог. Проверьте подключение к интернету."
+            message = "Не удалось обновить каталог. Проверьте интернет и повторите попытку."
         } finally {
             catalogLoading = false
         }
@@ -116,7 +125,7 @@ private fun RedserVpnScreen() {
                         Text("VPN", color = Red, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("v0.5.0", color = Muted, fontSize = 12.sp)
+                    Text("v0.6.0", color = Muted, fontSize = 12.sp)
                 }
 
                 Spacer(Modifier.height(34.dp))
@@ -170,7 +179,7 @@ private fun RedserVpnScreen() {
                             message = "Пока нет доступных серверов для автовыбора"
                         } else {
                             selectedServer = best
-                            message = "Выбран ближайший доступный сервер"
+                            message = "Выбран первый доступный сервер"
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -178,7 +187,26 @@ private fun RedserVpnScreen() {
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Red)
                 ) { Text("Автоматически выбрать сервер") }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { refreshCounter++ },
+                    enabled = !catalogLoading,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Muted)
+                ) {
+                    if (catalogLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(17.dp), color = Red, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Обновляем каталог…")
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Обновить список серверов")
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = { message = "Настоящие серверы ещё не настроены. Подключение пока недоступно." },
                     enabled = false,
