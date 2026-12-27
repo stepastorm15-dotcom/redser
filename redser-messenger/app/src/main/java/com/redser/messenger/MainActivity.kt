@@ -228,12 +228,12 @@ private fun HomeScreen(
     var showProfileEditor by remember { mutableStateOf(false) }
     var showPrivacySettings by remember { mutableStateOf(false) }
     var showNotificationSettings by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val channelPrefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
     var showOnlineStatus by remember { mutableStateOf(channelPrefs.getBoolean("privacy_online", true)) }
     var showReadReceipts by remember { mutableStateOf(channelPrefs.getBoolean("privacy_receipts", true)) }
     var notifyMessages by remember { mutableStateOf(channelPrefs.getBoolean("notify_messages", true)) }
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val channelPrefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
     var profileAvatar by remember { mutableStateOf(channelPrefs.getString("profile_avatar", "🐦") ?: "🐦") }
