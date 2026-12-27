@@ -12,7 +12,7 @@
  const pick=(a,i)=>a[((i%a.length)+a.length)%a.length];
  function opts(correct,wrong,i){
   const vals=[String(correct),...wrong.map(String)].filter((x,j,a)=>a.indexOf(x)===j);
-  let k=0;while(vals.length<4){const x=String(Number(correct)+((i+k)%7+1));if(!vals.includes(x))vals.push(x);k++;}
+  let k=0;while(vals.length<4){const numeric=Number(correct);const x=Number.isFinite(numeric)?String(numeric+((i+k)%7+1)):'Вариант '+(i+1)+'.'+(k+1);if(!vals.includes(x))vals.push(x);k++;}
   const arr=vals.slice(0,4);let seed=(i*17+13)%997;
   for(let j=arr.length-1;j>0;j--){seed=(seed*9301+49297)%233280;const z=seed%(j+1);[arr[j],arr[z]]=[arr[z],arr[j]];}
   return {a:arr,c:arr.indexOf(String(correct))};
