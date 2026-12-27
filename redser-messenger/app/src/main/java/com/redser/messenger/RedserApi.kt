@@ -15,7 +15,7 @@ internal data class RemoteUser(
 )
 
 internal data class AccountSession(val token: String, val user: RemoteUser)
-internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?)
+internal data class RemoteChat(val id: String, val user: RemoteUser, val lastMessage: String?, val lastMessageAt: String?)
 internal data class RemoteMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
 internal data class RemoteMessagePage(val messages: List<RemoteMessage>, val hasMore: Boolean, val nextBefore: String?, val nextBeforeId: String?)
 
@@ -100,7 +100,8 @@ internal object RedserApi {
                         user = RemoteUser(user.getString("id"), user.getString("displayName"),
                             user.optString("username").takeIf { it.isNotBlank() && it != "null" },
                             user.optString("avatarUrl").takeIf { it.isNotBlank() && it != "null" }),
-                        lastMessage = item.optString("lastMessage").takeIf { it.isNotBlank() && it != "null" }
+                        lastMessage = item.optString("lastMessage").takeIf { it.isNotBlank() && it != "null" },
+                        lastMessageAt = item.optString("lastMessageAt").takeIf { it.isNotBlank() && it != "null" }
                     ))
                 }
             }
