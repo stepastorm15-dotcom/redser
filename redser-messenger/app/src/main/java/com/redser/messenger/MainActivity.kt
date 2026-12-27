@@ -226,6 +226,7 @@ private fun HomeScreen(
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
     var selectedChannel by remember { mutableStateOf<String?>(null) }
+    var channelPostDraft by remember { mutableStateOf("") }
     var showCreateGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     var searchVisible by remember { mutableStateOf(false) }
@@ -256,6 +257,19 @@ private fun HomeScreen(
     }
     LaunchedEffect(myChannels.toList()) {
         channelPrefs.edit().putString("local_channels", JSONArray(myChannels).toString()).apply()
+    }
+    var channelPosts by remember {
+        mutableStateOf(runCatching {
+            val json = JSONObject(channelPrefs.getString("local_channel_posts", "{}") ?: "{}")
+            json.keys().asSequence().associate { name ->
+                name to json.getJSONArray(name).let { array -> (0 until array.length()).map(array::getString) }
+            }
+        }.getOrDefault(emptyMap()))
+    }
+    LaunchedEffect(channelPosts) {
+        val json = JSONObject()
+        channelPosts.forEach { (name, posts) -> json.put(name, JSONArray(posts)) }
+        channelPrefs.edit().putString("local_channel_posts", json.toString()).apply()
     }
     val myGroups = remember {
         mutableStateListOf<String>().apply {
@@ -427,18 +441,49 @@ private fun HomeScreen(
             title = { Text(channel) },
             text = {
                 Column {
-                    Text("Это локальный канал Redser. Пока он доступен только на этом устройстве.", color = Muted)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Публикации, подписчики и общая лента появятся после подключения серверной части.", color = Muted, fontSize = 12.sp)
+                    Text("Локальный канал Redser · публикации видны только на этом устройстве.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = channelPostDraft,
+                        onValueChange = { channelPostDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Новая публикация") },
+                        placeholder = { Text("Напиши сообщение для канала") },
+                        minLines = 2,
+                        maxLines = 4
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("ПУБЛИКАЦИИ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    val posts = channelPosts[channel].orEmpty()
+                    if (posts.isEmpty()) {
+                        Text("Пока публикаций нет. Напиши первую!", color = Muted, modifier = Modifier.padding(vertical = 12.dp))
+                    } else {
+                        posts.asReversed().forEach { post ->
+                            Text(
+                                post,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    .background(Back, RoundedCornerShape(12.dp)).padding(12.dp),
+                                color = Ink
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedChannel = null }) { Text("Закрыть") }
+                TextButton(onClick = {
+                    val post = channelPostDraft.trim()
+                    if (post.isNotEmpty()) {
+                        channelPosts = channelPosts + (channel to (channelPosts[channel].orEmpty() + post))
+                        channelPostDraft = ""
+                    }
+                }, enabled = channelPostDraft.isNotBlank()) { Text("Опубликовать") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     myChannels.remove(channel)
+                    channelPosts = channelPosts - channel
                     selectedChannel = null
+                    channelPostDraft = ""
                 }) { Text("Удалить канал") }
             }
         )
