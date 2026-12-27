@@ -203,7 +203,7 @@ export default {
       return json({ chatId: conversation?.id ?? conversationId }, 201);
     }
 
-    const messagesMatch = url.pathname.match(/^\\/v1\\/chats\\/([A-Za-z0-9_-]{20,64})\\/messages$/);
+    const messagesMatch = url.pathname.match(/^\/v1\/chats\/([A-Za-z0-9_-]{20,64})\/messages$/);
     if (messagesMatch && request.method === "GET") {
       const chatId = messagesMatch[1];
       const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
