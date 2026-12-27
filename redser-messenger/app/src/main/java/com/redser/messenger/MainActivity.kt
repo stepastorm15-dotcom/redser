@@ -174,8 +174,16 @@ private fun RedserMessengerApp() {
                         apiToken = null
                         registered = false
                         activeSection = "Главная"
-                        remotePeople = emptyList()
-                        remoteSearchMessage = null
+                    },
+                    onUpdateProfileName = { newName ->
+                        val token = apiToken
+                        if (!token.isNullOrBlank()) {
+                            authScope.launch {
+                                RedserApi.updateDisplayName(newName, token).onFailure {
+                                    notice = "Имя сохранено на устройстве, но сервер не обновился: ${it.message}"
+                                }
+                            }
+                        }
                     },
                     activeTab = activeTab,
                     activeSection = activeSection,
@@ -291,6 +299,7 @@ private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> 
 private fun HomeScreen(
     apiToken: String?,
     onLogout: () -> Unit,
+    onUpdateProfileName: (String) -> Unit,
     activeTab: String,
     activeSection: String,
     onSection: (String) -> Unit,
@@ -736,6 +745,7 @@ private fun HomeScreen(
                     profileAbout = editProfileAbout.trim()
                     profileAvatar = editProfileAvatar.ifBlank { "🐦" }
                     channelPrefs.edit().putString("profile_name", profileName).putString("profile_about", profileAbout).putString("profile_avatar", profileAvatar).apply()
+                    onUpdateProfileName(profileName)
                     showProfileEditor = false
                 }) { Text("Сохранить") }
             },
