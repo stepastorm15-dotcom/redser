@@ -162,17 +162,46 @@ paths:
     post:
       security: [{ bearerAuth: [] }]
       summary: Send a message to a conversation
+      description: Requires a stable clientMessageId. Repeating the same ID for the same sender returns the original saved message instead of creating a duplicate.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [body]
+              required: [body, clientMessageId]
               properties:
                 body: { type: string, minLength: 1, maxLength: 4000 }
+                clientMessageId: { type: string, minLength: 16, maxLength: 64, pattern: '^[A-Za-z0-9_-]+
+        '400': { description: Invalid message }
+        '404': { description: Conversation not found or not a member }
+        '429': { description: Message rate limit reached }
+        '401': { description: Unauthorized }
+  /v1/me/discovery:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Change public-name discoverability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [searchableByName]
+              properties:
+                searchableByName: { type: boolean }
       responses:
-        '201': { description: Message saved }
+        '204': { description: Updated }
+        '401': { description: Unauthorized }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+ }
+      responses:
+        '200': { description: Message saved or previously saved message returned for an idempotent retry }
         '400': { description: Invalid message }
         '404': { description: Conversation not found or not a member }
         '429': { description: Message rate limit reached }
