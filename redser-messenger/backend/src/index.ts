@@ -165,6 +165,16 @@ export default {
       return json({ users: (matches.results ?? []).map((row: any) => publicProfile(row)) });
     }
 
+    if (url.pathname === "/v1/me" && request.method === "PATCH") {
+      const body = await bodyObject(request);
+      const displayName = typeof body?.displayName === "string" ? body.displayName.trim() : "";
+      if (displayName.length < 1 || displayName.length > 40) return fail(400, "Имя должно содержать от 1 до 40 символов.");
+      const result = await env.DB.prepare("UPDATE users SET display_name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .bind(displayName, userId).run();
+      if (!result.meta.changes) return fail(404, "Аккаунт не найден.");
+      return json({ displayName });
+    }
+
     if (url.pathname === "/v1/me/discovery" && request.method === "PATCH") {
       const body = await bodyObject(request);
       if (typeof body?.searchableByName !== "boolean") return fail(400, "Укажите searchableByName.");
