@@ -547,7 +547,13 @@ private fun HomeScreen(
                             OutlinedButton(onClick = onLogout) { Text("Выйти из аккаунта") }
                         }
                         Spacer(Modifier.height(24.dp))
-                        FeatureRow("👤", "Имя пользователя", profileName, { showProfileEditor = true })
+                        FeatureRow("👤", "Имя пользователя", profileName, {
+                            editProfileName = profileName
+                            editProfileAbout = profileAbout
+                            editProfileAvatar = profileAvatar
+                            editProfilePhone = profilePhone
+                            showProfileEditor = true
+                        })
                         FeatureRow("🔒", "Конфиденциальность", "Статус и отметки прочтения", { showPrivacySettings = true })
                         FeatureRow("🔔", "Уведомления", "Настройки оповещений", { showNotificationSettings = true })
                         FeatureRow("ℹ️", "О приложении", "Redser Messenger · тестовая версия", onFeature)
