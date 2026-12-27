@@ -128,13 +128,17 @@ private fun RedserMessengerApp() {
                             if (messageText.isNotEmpty()) {
                                 val token = apiToken
                                 val chatId = activeRemoteChatId
-                                if (person.remoteUserId != null && token != null && chatId != null) {
-                                    draft = ""
-                                    authScope.launch {
-                                        RedserApi.sendMessage(chatId, messageText, token).fold(
-                                            onSuccess = { sent -> remoteMessages = remoteMessages + sent },
-                                            onFailure = { notice = "Не удалось отправить сообщение: ${it.message}" }
-                                        )
+                                if (person.remoteUserId != null) {
+                                    if (token == null || chatId == null) {
+                                        notice = "Подключаем личный чат. Попробуй отправить сообщение ещё раз через секунду."
+                                    } else {
+                                        draft = ""
+                                        authScope.launch {
+                                            RedserApi.sendMessage(chatId, messageText, token).fold(
+                                                onSuccess = { sent -> remoteMessages = remoteMessages + sent },
+                                                onFailure = { notice = "Не удалось отправить сообщение: ${it.message}" }
+                                            )
+                                        }
                                     }
                                 } else {
                                     localMessages = localMessages + (person.id to (localMessages[person.id].orEmpty() + messageText))
