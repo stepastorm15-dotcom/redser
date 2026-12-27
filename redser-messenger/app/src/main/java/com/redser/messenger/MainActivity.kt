@@ -378,6 +378,7 @@ private fun HomeScreen(
     var searchVisible by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var remotePeople by remember { mutableStateOf<List<Person>>(emptyList()) }
+    var remoteChats by remember { mutableStateOf<List<Person>>(emptyList()) }
     var remoteSearchMessage by remember { mutableStateOf<String?>(null) }
     var showProfileEditor by remember { mutableStateOf(false) }
     var showPrivacySettings by remember { mutableStateOf(false) }
@@ -390,6 +391,22 @@ private fun HomeScreen(
     var notifyStories by remember { mutableStateOf(channelPrefs.getBoolean("notify_stories", true)) }
     var profileName by remember { mutableStateOf(channelPrefs.getString("profile_name", "Мой профиль") ?: "Мой профиль") }
     var profileAbout by remember { mutableStateOf(channelPrefs.getString("profile_about", "В Redser!") ?: "В Redser!") }
+    LaunchedEffect(apiToken, activeTab) {
+        val token = apiToken
+        if (token.isNullOrBlank() || !RedserApi.isConfigured() || activeTab == "Каналы" || activeTab == "Контакты") {
+            remoteChats = emptyList()
+            return@LaunchedEffect
+        }
+        while (true) {
+            RedserApi.listChats(token).onSuccess { chats ->
+                remoteChats = chats.map { chat ->
+                    val stableId = chat.user.id.hashCode().let { if (it == Int.MIN_VALUE) Int.MIN_VALUE + 1 else it }
+                    Person(stableId, chat.user.displayName, "👤", chat.lastMessage ?: "Начни переписку", "", false, true, chat.user.id)
+                }
+            }
+            kotlinx.coroutines.delay(10000)
+        }
+    }
     LaunchedEffect(searchQuery, searchVisible, apiToken) {
         remotePeople = emptyList()
         remoteSearchMessage = null
@@ -589,6 +606,13 @@ private fun HomeScreen(
                     }
                 }
             } else {
+                if (activeTab == "Чаты" || activeTab == "Всё") {
+                    item {
+                        FeatureRow("⭐", "Избранное", "Личные заметки и сохранённые сообщения", {
+                            onOpenChat(Person(Int.MAX_VALUE, "Избранное", "⭐", "Личные заметки и сохранённые сообщения", "", false, true))
+                        })
+                    }
+                }
                 if (activeTab == "Чаты") {
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -606,12 +630,16 @@ private fun HomeScreen(
                         }
                     }
                 }
-                val sourcePeople = if (activeTab == "Контакты" && searchQuery.isNotBlank()) people + remotePeople else people
+                val sourcePeople = when {
+                    activeTab == "Контакты" && searchQuery.isNotBlank() -> people + remotePeople
+                    activeTab == "Чаты" -> people + remoteChats
+                    else -> people
+                }
                 val visiblePeople = when (activeTab) {
                     "Контакты" -> sourcePeople
-                    "Чаты" -> people.filter { it.hasChat }
-                    else -> people
-                }.filter { person ->
+                    "Чаты" -> sourcePeople.filter { it.hasChat }
+                    else -> sourcePeople
+                }.distinctBy { it.remoteUserId ?: it.id.toString() }.filter { person ->
                     (localNames[person.id] ?: person.name).contains(searchQuery, ignoreCase = true) ||
                         person.preview.contains(searchQuery, ignoreCase = true)
                 }
@@ -922,6 +950,8 @@ private fun ChatScreen(
                 Text(displayName, fontWeight = FontWeight.Bold, color = Ink)
                 Text(
                     when {
+                        person.id == Int.MAX_VALUE -> "личное пространство · видно только тебе"
+                        person.remoteUserId != null -> person.remoteUserId.let { "пользователь Redser" }
                         person.id < 0 -> "группа · локально на этом устройстве"
                         person.online -> "был(а) недавно · демо"
                         else -> "демо-профиль"
@@ -935,21 +965,22 @@ private fun ChatScreen(
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.Bottom) {
             Text(
-                if (person.id < 0) "Сообщения группы сохраняются только на этом устройстве."
+                if (person.id == Int.MAX_VALUE) "Избранное — твой личный чат с самим собой. Сохраняй здесь заметки и важные сообщения."
+                else if (person.id < 0) "Сообщения группы сохраняются только на этом устройстве."
                 else if (person.remoteUserId != null) "Личный чат Redser. Сообщения загружаются с сервера."
                 else "Это демонстрационная переписка. Сообщения пока сохраняются только на этом устройстве.",
                 color = Muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
-            if (person.id < 0 && messages.isEmpty()) {
+            if ((person.id < 0 || person.id == Int.MAX_VALUE) && messages.isEmpty()) {
                 Text(
                     "Группа создана. Напиши первое сообщение!",
                     modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
                     color = Muted,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
-            } else if (person.id >= 0) {
+            } else if (person.id >= 0 && person.id != Int.MAX_VALUE && person.remoteUserId == null) {
                 Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
             }
             messages.forEach { msg ->
