@@ -33,6 +33,12 @@ jobs:
         working-directory: redser-vpn
         run: gradle wrapper --gradle-version 8.9
 
+      - name: Add approved Redser mascot
+        working-directory: redser-vpn
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -L "https://raw.githubusercontent.com/stepastorm15-dotcom/redser/main/redser-approved.webp" -o app/src/main/res/drawable-nodpi/redser_logo.webp
+
       - name: Build debug APK
         working-directory: redser-vpn
         run: ./gradlew assembleDebug
