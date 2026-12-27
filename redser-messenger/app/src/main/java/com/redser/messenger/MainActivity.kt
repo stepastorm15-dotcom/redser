@@ -36,6 +36,7 @@ private val Back = Color(0xFFF6F7FA)
 private val CardWhite = Color.White
 
 private data class Person(val id: Int, val name: String, val emoji: String, val preview: String, val time: String, val online: Boolean = false, val hasChat: Boolean = true, val remoteUserId: String? = null)
+private data class ChatDisplayMessage(val body: String, val outgoing: Boolean)
 private val demoPeople = emptyList<Person>()
 
 class MainActivity : ComponentActivity() {
@@ -63,6 +64,7 @@ private fun RedserMessengerApp() {
     val authScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("redser_messenger_local", android.content.Context.MODE_PRIVATE) }
+    var currentUserId by remember { mutableStateOf(prefs.getString("account_user_id", null)) }
     LaunchedEffect(Unit) {
         val savedToken = RedserTokenStore.read(context)
         if (!savedToken.isNullOrBlank()) {
@@ -119,7 +121,7 @@ private fun RedserMessengerApp() {
                     ChatScreen(
                         person = person,
                         displayName = localNames[person.id] ?: person.name,
-                        messages = if (person.remoteUserId != null) remoteMessages.map { it.body } else localMessages[person.id].orEmpty(),
+                        messages = if (person.remoteUserId != null) remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId) } else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
                         onDraft = { draft = it },
                         onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); draft = "" },
@@ -165,7 +167,8 @@ private fun RedserMessengerApp() {
                             RedserApi.createAccount(username, displayName, password).fold(
                                 onSuccess = { session ->
                                     RedserTokenStore.save(context, session.token)
-                                    prefs.edit().putString("profile_name", session.user.displayName).apply()
+                                    prefs.edit().putString("profile_name", session.user.displayName).putString("account_user_id", session.user.id).apply()
+                                    currentUserId = session.user.id
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
@@ -182,7 +185,8 @@ private fun RedserMessengerApp() {
                             RedserApi.signIn(username, password).fold(
                                 onSuccess = { session ->
                                     RedserTokenStore.save(context, session.token)
-                                    prefs.edit().putString("profile_name", session.user.displayName).apply()
+                                    prefs.edit().putString("profile_name", session.user.displayName).putString("account_user_id", session.user.id).apply()
+                                    currentUserId = session.user.id
                                     apiToken = session.token
                                     registered = true
                                     authMessage = null
@@ -203,6 +207,8 @@ private fun RedserMessengerApp() {
                     apiToken = apiToken,
                     onLogout = {
                         RedserTokenStore.clear(context)
+                        prefs.edit().remove("account_user_id").apply()
+                        currentUserId = null
                         apiToken = null
                         registered = false
                         activeSection = "Главная"
@@ -901,7 +907,7 @@ private fun FeatureRow(icon: String, title: String, subtitle: String, onClick: (
 private fun ChatScreen(
     person: Person,
     displayName: String,
-    messages: List<String>,
+    messages: List<ChatDisplayMessage>,
     draft: String,
     onDraft: (String) -> Unit,
     onBack: () -> Unit,
@@ -947,8 +953,17 @@ private fun ChatScreen(
                 Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
             }
             messages.forEach { msg ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text(msg, modifier = Modifier.padding(top = 8.dp).background(Color(0xFFFFE4E7), RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (msg.outgoing) Arrangement.End else Arrangement.Start
+                ) {
+                    Text(
+                        msg.body,
+                        modifier = Modifier.padding(top = 8.dp)
+                            .background(if (msg.outgoing) Color(0xFFFFE4E7) else CardWhite, RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        color = Ink
+                    )
                 }
             }
         }
