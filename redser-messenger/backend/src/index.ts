@@ -178,7 +178,7 @@ export default {
 
     if (url.pathname === "/v1/chats" && request.method === "GET") {
       const chats = await env.DB.prepare(
-        "SELECT c.id, c.user_a, c.user_b, c.updated_at, u.id AS other_id, u.display_name AS other_display_name, u.username AS other_username, u.avatar_url AS other_avatar_url, m.body AS last_message, m.created_at AS last_message_at, (SELECT COUNT(*) FROM messages unread WHERE unread.conversation_id = c.id AND unread.sender_id <> ? AND unread.created_at > COALESCE((SELECT last_read_at FROM conversation_reads cr WHERE cr.conversation_id = c.id AND cr.user_id = ?), '1970-01-01 00:00:00')) AS unread_count FROM conversations c JOIN users u ON u.id = CASE WHEN c.user_a = ? THEN c.user_b ELSE c.user_a END LEFT JOIN messages m ON m.id = (SELECT m2.id FROM messages m2 WHERE m2.conversation_id = c.id ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) WHERE c.user_a = ? OR c.user_b = ? ORDER BY COALESCE(m.created_at, c.updated_at) DESC LIMIT 100"
+        "SELECT c.id, c.user_a, c.user_b, c.updated_at, u.id AS other_id, u.display_name AS other_display_name, u.username AS other_username, u.avatar_url AS other_avatar_url, m.body AS last_message, m.created_at AS last_message_at, (SELECT COUNT(*) FROM messages unread WHERE unread.conversation_id = c.id AND unread.sender_id <> ? AND unread.rowid > COALESCE((SELECT last_read_rowid FROM conversation_reads cr WHERE cr.conversation_id = c.id AND cr.user_id = ?), 0)) AS unread_count FROM conversations c JOIN users u ON u.id = CASE WHEN c.user_a = ? THEN c.user_b ELSE c.user_a END LEFT JOIN messages m ON m.id = (SELECT m2.id FROM messages m2 WHERE m2.conversation_id = c.id ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1) WHERE c.user_a = ? OR c.user_b = ? ORDER BY COALESCE(m.created_at, c.updated_at) DESC LIMIT 100"
       ).bind(userId, userId, userId, userId, userId).all();
       return json({ chats: (chats.results ?? []).map((row: any) => ({
         id: row.id,
@@ -211,8 +211,10 @@ export default {
       const member = await env.DB.prepare("SELECT id FROM conversations WHERE id = ? AND (user_a = ? OR user_b = ?)")
         .bind(chatId, userId, userId).first();
       if (!member) return fail(404, "Чат не найден.");
-      await env.DB.prepare("INSERT INTO conversation_reads (conversation_id, user_id, last_read_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(conversation_id, user_id) DO UPDATE SET last_read_at = CURRENT_TIMESTAMP")
-        .bind(chatId, userId).run();
+      const latest = await env.DB.prepare("SELECT COALESCE(MAX(rowid), 0) AS last_read_rowid FROM messages WHERE conversation_id = ?")
+        .bind(chatId).first<{ last_read_rowid: number }>();
+      await env.DB.prepare("INSERT INTO conversation_reads (conversation_id, user_id, last_read_at, last_read_rowid) VALUES (?, ?, CURRENT_TIMESTAMP, ?) ON CONFLICT(conversation_id, user_id) DO UPDATE SET last_read_at = CURRENT_TIMESTAMP, last_read_rowid = MAX(conversation_reads.last_read_rowid, excluded.last_read_rowid)")
+        .bind(chatId, userId, latest?.last_read_rowid ?? 0).run();
       return json({ ok: true });
     }
 
