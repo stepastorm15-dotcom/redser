@@ -66,6 +66,10 @@ private fun RedserMessengerApp() {
     var apiToken by remember { mutableStateOf<String?>(null) }
     var activeRemoteChatId by remember { mutableStateOf<String?>(null) }
     var remoteMessages by remember { mutableStateOf<List<RemoteMessage>>(emptyList()) }
+    var remoteHasOlder by remember { mutableStateOf(false) }
+    var remoteLoadingOlder by remember { mutableStateOf(false) }
+    var remoteBefore by remember { mutableStateOf<String?>(null) }
+    var remoteBeforeId by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
     var authMessage by remember { mutableStateOf<String?>(null) }
     val authScope = rememberCoroutineScope()
@@ -115,7 +119,11 @@ private fun RedserMessengerApp() {
         val token = apiToken
         if (chatId != null && token != null) {
             while (true) {
-                RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = mergeRemoteMessages(remoteMessages, it) }
+                RedserApi.getMessages(chatId, token).onSuccess { page ->
+                    remoteMessages = mergeRemoteMessages(remoteMessages, page.messages)
+                    remoteHasOlder = page.hasMore
+                    if (remoteBefore == null) { remoteBefore = page.nextBefore; remoteBeforeId = page.nextBeforeId }
+                }
                 kotlinx.coroutines.delay(4000)
             }
         }
@@ -132,7 +140,27 @@ private fun RedserMessengerApp() {
                         messages = if (person.remoteUserId != null) remoteMessages.map { ChatDisplayMessage(it.body, it.senderId == currentUserId) } else localMessages[person.id].orEmpty().map { ChatDisplayMessage(it, true) },
                         draft = draft,
                         onDraft = { draft = it },
-                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); draft = "" },
+                        onBack = { selectedPerson = null; activeRemoteChatId = null; remoteMessages = emptyList(); remoteHasOlder = false; remoteLoadingOlder = false; remoteBefore = null; remoteBeforeId = null; draft = "" },
+                        hasOlderMessages = person.remoteUserId != null && remoteHasOlder,
+                        loadingOlderMessages = remoteLoadingOlder,
+                        onLoadOlderMessages = {
+                            val token = apiToken
+                            val chatId = activeRemoteChatId
+                            val before = remoteBefore
+                            val beforeId = remoteBeforeId
+                            if (!remoteLoadingOlder && token != null && chatId != null && before != null && beforeId != null) {
+                                remoteLoadingOlder = true
+                                authScope.launch {
+                                    RedserApi.getMessages(chatId, token, before, beforeId).onSuccess { page ->
+                                        remoteMessages = mergeRemoteMessages(remoteMessages, page.messages)
+                                        remoteHasOlder = page.hasMore
+                                        remoteBefore = page.nextBefore
+                                        remoteBeforeId = page.nextBeforeId
+                                    }.onFailure { notice = "Не удалось загрузить старые сообщения" }
+                                    remoteLoadingOlder = false
+                                }
+                            }
+                        },
                         onSend = {
                             val messageText = draft.trim()
                             if (messageText.isNotEmpty()) {
@@ -241,6 +269,10 @@ private fun RedserMessengerApp() {
                         selectedPerson = person
                         activeRemoteChatId = null
                         remoteMessages = emptyList()
+                        remoteHasOlder = false
+                        remoteLoadingOlder = false
+                        remoteBefore = null
+                        remoteBeforeId = null
                         val remoteId = person.remoteUserId
                         val token = apiToken
                         if (remoteId != null && token != null) {
@@ -248,7 +280,12 @@ private fun RedserMessengerApp() {
                                 RedserApi.openChat(remoteId, token).fold(
                                     onSuccess = { chatId ->
                                         activeRemoteChatId = chatId
-                                        RedserApi.getMessages(chatId, token).onSuccess { remoteMessages = mergeRemoteMessages(remoteMessages, it) }
+                                        RedserApi.getMessages(chatId, token).onSuccess { page ->
+                                            remoteMessages = mergeRemoteMessages(remoteMessages, page.messages)
+                                            remoteHasOlder = page.hasMore
+                                            remoteBefore = page.nextBefore
+                                            remoteBeforeId = page.nextBeforeId
+                                        }
                                     },
                                     onFailure = { notice = "Не удалось открыть чат: ${it.message}" }
                                 )
@@ -962,6 +999,9 @@ private fun ChatScreen(
     onDraft: (String) -> Unit,
     onBack: () -> Unit,
     onSend: () -> Unit,
+    hasOlderMessages: Boolean = false,
+    loadingOlderMessages: Boolean = false,
+    onLoadOlderMessages: () -> Unit = {},
     onFeature: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().background(Back)) {
@@ -1004,6 +1044,12 @@ private fun ChatScreen(
                 )
             } else if (person.id >= 0 && person.id != Int.MAX_VALUE && person.remoteUserId == null) {
                 Text(person.preview, modifier = Modifier.background(CardWhite, RoundedCornerShape(16.dp)).padding(12.dp), color = Ink)
+            }
+            if (hasOlderMessages || loadingOlderMessages) {
+                TextButton(onClick = onLoadOlderMessages, enabled = hasOlderMessages && !loadingOlderMessages,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(if (loadingOlderMessages) "Загружаем…" else "Загрузить предыдущие сообщения")
+                }
             }
             messages.forEach { msg ->
                 Row(
