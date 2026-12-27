@@ -42,11 +42,12 @@ internal class RedserOutboxWorker(
             while (index < messages.length()) {
                 val item = messages.optJSONObject(index)
                 val body = item?.optString("body").orEmpty()
-                if (body.isBlank()) {
+                val localId = item?.optString("localId").orEmpty()
+                if (body.isBlank() || localId.isBlank()) {
                     messages.remove(index)
                     continue
                 }
-                val result = RedserApi.sendMessage(chatId, body, token)
+                val result = RedserApi.sendMessage(chatId, body, token, localId)
                 if (result.isSuccess) {
                     messages.remove(index)
                 } else {
