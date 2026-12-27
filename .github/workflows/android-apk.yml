@@ -51,7 +51,7 @@ jobs:
           sudo apt-get install -y python3-pil
           python3 - <<'PY'
           from PIL import Image
-          import cairosvg, os
+          import os
           source=Image.open("redser-app-icon.png").convert("RGBA")
           out="android/app/src/main/res"
           for name,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
