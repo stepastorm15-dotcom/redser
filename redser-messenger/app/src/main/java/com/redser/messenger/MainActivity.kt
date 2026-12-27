@@ -169,6 +169,14 @@ private fun RedserMessengerApp() {
                 )
                 else -> HomeScreen(
                     apiToken = apiToken,
+                    onLogout = {
+                        RedserTokenStore.clear(context)
+                        apiToken = null
+                        registered = false
+                        activeSection = "Главная"
+                        remotePeople = emptyList()
+                        remoteSearchMessage = null
+                    },
                     activeTab = activeTab,
                     activeSection = activeSection,
                     onSection = { activeSection = it },
@@ -282,6 +290,7 @@ private fun VerificationScreen(phone: String, onBack: () -> Unit, onDemo: () -> 
 @Composable
 private fun HomeScreen(
     apiToken: String?,
+    onLogout: () -> Unit,
     activeTab: String,
     activeSection: String,
     onSection: (String) -> Unit,
@@ -453,8 +462,11 @@ private fun HomeScreen(
                         Spacer(Modifier.height(16.dp))
                         Text(profileName, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
                         Text(profileAbout, color = Muted)
-                        Text("Демонстрационный режим", color = Muted, fontSize = 12.sp)
+                        Text(if (apiToken != null) "Аккаунт Redser · выполнен вход" else "Демонстрационный режим", color = Muted, fontSize = 12.sp)
                         Button(onClick = { editProfileName = profileName; editProfileAbout = profileAbout; editProfileAvatar = profileAvatar; showProfileEditor = true }) { Text("Изменить профиль") }
+                        if (apiToken != null) {
+                            OutlinedButton(onClick = onLogout) { Text("Выйти из аккаунта") }
+                        }
                         Spacer(Modifier.height(24.dp))
                         FeatureRow("👤", "Имя пользователя", profileName, { showProfileEditor = true })
                         FeatureRow("🔒", "Конфиденциальность", "Статус и отметки прочтения", { showPrivacySettings = true })
