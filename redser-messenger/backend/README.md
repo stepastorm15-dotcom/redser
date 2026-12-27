@@ -1,39 +1,41 @@
 # Redser Messenger backend
 
-This folder is the starting point for the network backend used by Redser Messenger.
+Cloudflare Worker + D1 backend for Redser Messenger.
 
-## Current status
+## Implemented in the repository
 
-- `openapi.yaml` defines the first API contract for health checks, the signed-in profile, user search, and discovery preferences.
-- No backend is deployed yet.
-- The Android app is not connected to this API yet.
-- There is no real account registration, SMS verification, or global user search yet.
+- Account registration and login with PBKDF2-SHA-256 password hashes.
+- Signed, expiring bearer sessions.
+- Authenticated public profile and display-name update.
+- Search for registered users by public display name or username.
+- Per-IP limits for registration/login and per-account limits for search and sending messages.
+- One-to-one conversation creation/retrieval, conversation list, message history, and message sending.
+- SQL migrations for users, password hashes, rate limits, conversations, and messages.
+- Android client methods for account access, search, opening chats, loading messages, and sending messages.
 
-## Account and discovery rules
+## Not live yet
 
-1. A user must be authenticated before searching.
-2. Phone-number search requires a verified account and the target user's explicit opt-in.
-3. Phone numbers are never included in search responses.
-4. Phone discoverability is off by default.
-5. Search results expose only a public profile: ID, display name, optional username, and optional avatar.
-6. The service must enforce query length limits, result limits, rate limits, and abuse monitoring on the server. Client-side limits are not security controls.
-7. Do not upload a device address book. A future contact-matching feature must require a separate, clear permission and use privacy-preserving matching.
+The Worker has not been deployed and the Android API URL is still a placeholder. Until a Cloudflare D1 database is provisioned, the Worker secret is configured, migrations are applied, and the Worker is deployed, real users on separate devices cannot exchange messages.
 
-## Implementation sequence
+The Android app currently refreshes an open conversation periodically; it does not yet use WebSockets or push notifications. Message contents are not end-to-end encrypted. Do not use this as a production messenger for sensitive information.
 
-1. Choose and provision a hosting/database environment.
-2. Implement account registration and secure authentication.
-3. Add verified phone ownership and opt-in discovery preferences.
-4. Implement the endpoints in `openapi.yaml` and automated tests.
-5. Connect the Android search screen to the API with loading, empty, error, and rate-limit states.
-6. Add account deletion and data-retention controls before public launch.
+## Privacy and discovery
 
-## Configuration and secrets
+1. Search requires authentication.
+2. Search uses public display name and username only.
+3. Phone-number discovery is not enabled.
+4. Phone numbers are never returned by search.
+5. The client does not upload the device address book.
+6. Rate limits are enforced on the server, not trusted to the client.
 
-- Never commit database credentials, signing keys, SMS provider credentials, or real phone numbers.
-- Use environment secrets in the hosting provider.
-- The placeholder API hostname in the OpenAPI file must be replaced only after a real deployment exists.
+## Deploy
 
-## Testing
+Follow [DEPLOY.md](./DEPLOY.md). Never commit `SESSION_SECRET`, database credentials, or provider tokens. Replace the placeholder API URL in the Android client only after the Worker has a real deployment URL.
 
-The API contract can be reviewed now, but live integration tests require a deployed backend and test accounts. Do not treat a successful local UI build as proof that network search works.
+## Before public launch
+
+- Add automated integration tests and test two separate accounts/devices.
+- Add account deletion, recovery, session revocation, monitoring, backups, and abuse reporting.
+- Add WebSocket or push delivery and robust offline/retry handling.
+- Design and audit end-to-end encryption before claiming message confidentiality.
+- Review privacy disclosures and data retention.
