@@ -140,9 +140,11 @@ if(m.type==="move"){
  }
  const from=changed.find(i=>oldBoard[i]?.team===ws.team&&b[i]===null);
  if(from===undefined)return;
- const to=changed.find(i=>i!==from&&b[i]?.team===ws.team&&oldBoard[i]?.team!==ws.team);
+ const moving=oldBoard[from];
+ const candidates=changed.filter(i=>i!==from&&b[i]?.team===ws.team&&oldBoard[i]?.team!==ws.team);
+ const to=candidates.find(i=>b[i]?.type===moving.type)??candidates[0];
  if(to===undefined)return;
- const moving=oldBoard[from],arrived=b[to];
+ const arrived=b[to];
  const extrasForMove=changed.filter(i=>i!==from&&i!==to);
  if(!validateGuestMove(oldBoard,from,to,ws.team,r.dead||[],extrasForMove))return;
  const promotion=["pawn","rider","archer"].includes(moving.type)&&(Math.floor(to/8)===0||Math.floor(to/8)===7);
