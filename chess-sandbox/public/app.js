@@ -139,8 +139,8 @@ function search(state,depth,side,alpha,beta){
   const moves=movesFor(state.board,side,state.epTarget,state.castleRights);
   if(!moves.length)return evaluate(state.board)+(inCheckWithState(state,side)?(side==="white"?-30000:30000):0);
   moves.sort((a,b)=>(pieceValue[state.board[b.to]?.type]||0)-(pieceValue[state.board[a.to]?.type]||0));
-  if(side==="black"){let best=-Infinity;for(const m of moves){const value=search(applyBotMove(state,m),depth-1,"white",alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
-  let best=Infinity;for(const m of moves){const value=search(applyBotMove(state,m),depth-1,"black",alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
+  if(side==="black"){let best=-Infinity;for(const m of moves){const nextSide=m.kind==="shoot"?"black":"white";const value=search(applyBotMove(state,m),depth-1,nextSide,alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
+  let best=Infinity;for(const m of moves){const nextSide=m.kind==="shoot"?"white":"black";const value=search(applyBotMove(state,m),depth-1,nextSide,alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
 }
 function inCheckWithState(state,side){
   const liveBoard=board,liveEp=epTarget,liveRights=castleRights;
@@ -152,7 +152,7 @@ function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.045},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.3}}[level]||{depth:3,blunder:.045};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];
-  for(const m of moves){const state=applyBotMove(root,m);ranked.push({m,state,score:search(state,settings.depth-1,"white",-Infinity,Infinity)})}
+  for(const m of moves){const state=applyBotMove(root,m);ranked.push({m,state,score:search(state,settings.depth-1,m.kind==="shoot"?"black":"white",-Infinity,Infinity)})}
   if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
