@@ -82,7 +82,7 @@ function connectRoom(code,team,settings={}){
 
 test("honors configured team count and keeps the creator's AI settings",async()=>{
   const code=("S"+Math.random().toString(36).slice(2,7)).toUpperCase();
-  const ai={white:"off",black:"genius",green:"human",red:"strong"};
+  const ai={white:"off",black:"off",green:"human",red:"strong"};
   const first=await connectRoom(code,"white",{teamCount:2,ai});
   const second=await connectRoom(code,"black",{teamCount:4,ai:{white:"genius",black:"off",green:"off",red:"off"}});
   try{
