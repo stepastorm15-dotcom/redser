@@ -212,7 +212,7 @@ test("records an en-passant target only after a real pawn double-step",async()=>
     send(room.guest,{type:"move",board:moved,dead:[]});
     const result=await received;
     assert.equal(result.state.epTarget,19);
-    assert.equal(result.state.active,"green");
+    assert.equal(result.state.active,"white");
   }finally{room.close()}
 });
 
@@ -342,7 +342,7 @@ test("revokes castling rights when the owner removes a corner rook",async()=>{
     assert.equal(room.setup.state.castleRights.blackK,true);
     const edited=board.map(p=>p?{...p}:null);
     edited[7]=null;
-    const updated=nextMessage(room.guest,m=>m.type==="state");
+    const updated=nextMessage(room.guest,m=>m.type==="state"&&m.state.board[7]===null);
     send(room.owner,{type:"edit",board:edited,dead:[],active:"black"});
     const state=await updated;
     assert.equal(state.state.castleRights.blackK,false);
