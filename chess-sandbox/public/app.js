@@ -159,11 +159,12 @@ function evaluate(pos){
   }
   if(!blackKing)return -25000;if(!whiteKing)return 25000;return score;
 }
+function moveOrderScore(pos,m){const target=pos[m.to],victim=target?(pieceValue[target.type]||100):0;const mover=pos[m.from],promotion=mover&&(mover.type==="pawn"||mover.type==="rider"||mover.type==="archer")&&(Math.floor(m.to/8)===0||Math.floor(m.to/8)===7)?800:0;const center=3.5-Math.abs(3.5-m.to%8)+3.5-Math.abs(3.5-Math.floor(m.to/8));return victim*10-(pieceValue[mover?.type]||0)*.08+promotion+center*2+(m.kind==="shoot"?15:0)}
 function search(state,depth,side,alpha,beta){
   if(depth===0)return evaluate(state.board);
   const moves=movesFor(state.board,side,state.epTarget,state.castleRights);
   if(!moves.length)return evaluate(state.board)+(inCheckWithState(state,side)?(side==="white"?-30000:30000):0);
-  moves.sort((a,b)=>(pieceValue[state.board[b.to]?.type]||0)-(pieceValue[state.board[a.to]?.type]||0));
+  moves.sort((a,b)=>moveOrderScore(state.board,b)-moveOrderScore(state.board,a));
   if(side==="black"){let best=-Infinity;for(const m of moves){const nextSide=m.kind==="shoot"?"black":"white";const value=search(applyBotMove(state,m),depth-1,nextSide,alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
   let best=Infinity;for(const m of moves){const nextSide=m.kind==="shoot"?"white":"black";const value=search(applyBotMove(state,m),depth-1,nextSide,alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
 }
@@ -176,8 +177,8 @@ function inCheckWithState(state,side){
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.045},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.3}}[level]||{depth:3,blunder:.045};
-  const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];
-  for(const m of moves){const state=applyBotMove(root,m);ranked.push({m,state,score:search(state,settings.depth-1,m.kind==="shoot"?"black":"white",-Infinity,Infinity)})}
+  const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
+  for(const m of moves){const state=applyBotMove(root,m),score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
   if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
