@@ -117,7 +117,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board);if(!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board),hadKings=(r.board||[]).some(p=>p?.type==="king"&&(p.team==="white"||p.team==="black"));if(!r.castleRights||!hadKings)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
