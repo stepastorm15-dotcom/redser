@@ -304,3 +304,29 @@ test("rejects a pawn double-step across a disabled square",async()=>{
     await assert.rejects(nextMessage(owner,m=>m.type==="state",350),/Timed out/);
   }finally{room.close()}
 });
+
+
+test("does not restore castling rights after a king moves back to its starting square",async()=>{
+  const board=kingsOnlyBoard();
+  board[7]={type:"rook",team:"black"};
+  const room=await makeBlackGuestRoom("R",board);
+  try{
+    const away=board.map(p=>p?{...p}:null);
+    away[4]=null;away[3]={type:"king",team:"black"};
+    const movedState=nextMessage(room.owner,m=>m.type==="state");
+    send(room.guest,{type:"move",board:away,dead:[]});
+    const moved=await movedState;
+    assert.equal(moved.state.castleRights.blackK,false);
+
+    const resetState=nextMessage(room.owner,m=>m.type==="state");
+    send(room.owner,{type:"edit",board,dead:[],active:"black"});
+    const reset=await resetState;
+    assert.equal(reset.state.castleRights.blackK,false);
+
+    const castle=board.map(p=>p?{...p}:null);
+    castle[4]=null;castle[6]={type:"king",team:"black"};
+    castle[7]=null;castle[5]={type:"rook",team:"black"};
+    send(room.guest,{type:"move",board:castle,dead:[]});
+    await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
