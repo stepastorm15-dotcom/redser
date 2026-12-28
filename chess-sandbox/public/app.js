@@ -5,7 +5,13 @@ function initial(){let b=Array(64).fill(null),back=["rook","knight","bishop","qu
   const clear=(sx,sy)=>{let cx=a%8+sx,cy=Math.floor(a/8)+sy;while(cx!==b%8||cy!==Math.floor(b/8)){if(board[cy*8+cx])return false;cx+=sx;cy+=sy}return true};
   switch(p.type){
     case"knight":return x*y===2;
-    case"rider":return x*y===2||(x===0&&dy===forward&&!board[b]);
+    case"rider":{
+      if(x*y===2)return true;
+      if(dx===0&&dy===forward&&!board[b])return true;
+      const home=p.team==="white"?6:1;
+      if(dx===0&&dy===2*forward&&Math.floor(a/8)===home&&!board[b]&&!board[a+forward*8])return true;
+      return x===1&&dy===forward&&(!!board[b]||b===epTarget);
+    }
     case"king":return Math.max(x,y)===1||(x===2&&dy===0&&canCastle(a,b,p));
     case"pawn":{
       if(dx===0&&dy===forward&&!board[b])return true;
