@@ -31,3 +31,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sq.dead{background-image:repeating-linear-gradient(45deg,#17231d55 0 5px,transparent 5px 10px);filter:saturate(.55)}.sq:disabled{cursor:not-allowed}.sq[aria-pressed=true]{outline-offset:-4px}
 
 @media(forced-colors:active){.sq.selected,.sq.check-square,.sq:focus-visible{outline:3px solid Highlight;outline-offset:-3px}.sq.legal-target::after{border:2px solid Highlight;background:transparent}}.captured{max-height:120px;overflow:auto}.captured-piece{display:inline-grid;place-items:center;min-width:24px;min-height:28px}.board{user-select:none;-webkit-user-select:none}
+
+
+.head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.network-status{font-size:11px;color:#a8c9a9;white-space:nowrap}.network-status.offline{color:#ffb36b}.install-btn{padding:7px 10px;font-size:12px;background:#b9e769;color:#142016;border-color:#b9e769;font-weight:700}.hidden{display:none!important}@media(max-width:520px){header{flex-wrap:wrap}.head-actions{width:100%;justify-content:space-between}}
