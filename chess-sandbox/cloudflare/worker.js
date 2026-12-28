@@ -135,13 +135,13 @@ export class ChessRoom extends DurableObject {
     }
     if(m.type==="move"){
       if(meta.id===r.ownerId||player.team!==r.active||!validBoard(m.board)||!validDead(m.dead||[])||JSON.stringify([...m.dead].sort((a,b)=>a-b))!==JSON.stringify([...r.dead].sort((a,b)=>a-b)))return;
-      const result=validateMove(r.board||Array(64).fill(null),m.board,r.dead,player.team,r.enPassant,r.castleRights);if(!result)return;
+      const oldBoard=r.board||Array(64).fill(null);const result=validateMove(oldBoard,m.board,r.dead,player.team,r.enPassant,r.castleRights);if(!result)return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];
       if(!result.shot){
         r.castleHistoryStarted=true;
         if(result.p.type==="king"){r.castleRights[player.team+"K"]=false;r.castleRights[player.team+"Q"]=false}
         if(result.p.type==="rook"){const row=player.team==="white"?7:0;if(result.from===row*8)r.castleRights[player.team+"Q"]=false;if(result.from===row*8+7)r.castleRights[player.team+"K"]=false}
-        for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(r.board[row*8+file]===null&&result.from!==row*8+file&&result.to!==row*8+file)r.castleRights[side+suffix]=r.castleRights[side+suffix]&&!(m.board[row*8+file]===null&&result.to===row*8+file)}
+        for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]]){const i=row*8+file;if(oldBoard[i]?.type==="rook"&&oldBoard[i]?.team===side&&m.board[i]===null)r.castleRights[side+suffix]=false}}
         r.enPassant=result.p.type==="pawn"&&Math.abs(result.to-result.from)===16?{target:(result.from+result.to)/2,victim:result.to,team:player.team}:null;
         r.active=nextTeam(r,player.team);
       }
