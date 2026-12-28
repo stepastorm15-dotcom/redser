@@ -7,6 +7,7 @@ const r=ws.room;if(!r)return;
 if(m.type==="edit"&&ws===r.owner){r.board=m.board;r.dead=m.dead||[];r.active=m.active||"white";broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
+ if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
  const b=m.board,oldBoard=r.board||[];
  if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[])||m.dead.length>64)return;
  const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer"]);
@@ -40,7 +41,7 @@ if(m.type==="move"){
    if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
  }else if(extras.length>2)return;
  // Guests may update only their own move; turn ownership is derived on the server.
- r.board=b;r.dead=m.dead;r.active=ws.team==="white"?"black":"white";broadcast(r,{type:"state",state:snapshot(r)})
+ r.board=b;r.dead=m.dead;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
 });ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;if(!r.clients.size)rooms.delete(r.code);else broadcast(r,{type:"room",state:snapshot(r)})}})});
