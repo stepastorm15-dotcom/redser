@@ -34,3 +34,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 
 .head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.network-status{font-size:11px;color:#a8c9a9;white-space:nowrap}.network-status.offline{color:#ffb36b}.install-btn{padding:7px 10px;font-size:12px;background:#b9e769;color:#142016;border-color:#b9e769;font-weight:700}.hidden{display:none!important}@media(max-width:520px){header{flex-wrap:wrap}.head-actions{width:100%;justify-content:space-between}}
+
+/* Keep keyboard focus clear when navigating the board */
+.sq:focus-visible{outline:4px solid #f5d76e;outline-offset:-4px;z-index:3;filter:brightness(1.16)}
