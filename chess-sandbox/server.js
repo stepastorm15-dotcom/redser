@@ -112,7 +112,8 @@ if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
  const b=m.board,oldBoard=r.board||[];
- if(!validBoardPayload(b)||!Array.isArray(m.dead||[])||m.dead.length>64||(m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63)||new Set(m.dead||[]).size!==(m.dead||[]).length)return;\n const currentDead=(r.dead||[]).slice().sort((a,z)=>a-z),submittedDead=(m.dead||[]).slice().sort((a,z)=>a-z);if(JSON.stringify(currentDead)!==JSON.stringify(submittedDead))return;
+ if(!validBoardPayload(b)||!Array.isArray(m.dead||[])||m.dead.length>64||(m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63)||new Set(m.dead||[]).size!==(m.dead||[]).length)return;
+ const currentDead=(r.dead||[]).slice().sort((a,z)=>a-z),submittedDead=(m.dead||[]).slice().sort((a,z)=>a-z);if(JSON.stringify(currentDead)!==JSON.stringify(submittedDead))return;
  const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]);
  if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team)||(p.type==="archer"&&(!Number.isInteger(p.ammo??3)||(p.ammo??3)<0||(p.ammo??3)>3||!Number.isInteger(p.reload??0)||(p.reload??0)<0||(p.reload??0)>3))||(p.type!=="archer"&&("ammo" in p||"reload" in p)))))return;
  if((m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63))return;
