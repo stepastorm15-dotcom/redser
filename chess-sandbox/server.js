@@ -121,7 +121,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board);if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="config"&&ws===r.owner){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(["white","black","green","red"].slice(0,count));if([...r.clients].some(c=>!allowed.has(c.team)||ai[c.team]!=="off"))return;r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextOccupiedTeam(r,r.active);saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board);if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
