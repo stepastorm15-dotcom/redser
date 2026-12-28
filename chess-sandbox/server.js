@@ -5,7 +5,38 @@ const wss=new WebSocket.Server({server});function send(ws,o){if(ws.readyState===
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});let r=rooms.get(code);if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r)}ws.room=r;ws.name=String(m.name||"Игрок").slice(0,24);ws.team=m.team||"black";if(r.clients.size===0)r.owner=ws;r.clients.add(ws);send(ws,{type:"joined",code,owner:r.owner===ws,team:ws.team,state:snapshot(r)});broadcast(r,{type:"room",state:snapshot(r)});return}
 const r=ws.room;if(!r)return;
 if(m.type==="edit"&&ws===r.owner){r.board=m.board;r.dead=m.dead||[];r.active=m.active||"white";broadcast(r,{type:"state",state:snapshot(r)})}
-if(m.type==="move"){if(ws===r.owner)return;let b=m.board;if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[]))return;const changed=[];for(let i=0;i<64;i++)if(JSON.stringify(b[i])!==JSON.stringify((r.board||[])[i]))changed.push(i);if(changed.length<1||changed.length>4)return;const sources=changed.filter(i=>r.board?.[i]?.team===ws.team&&JSON.stringify(b[i])!==JSON.stringify(r.board[i]));const shot=sources.some(i=>{const before=r.board[i],after=b[i];return before?.type==="archer"&&after?.type==="archer"&&after.team===ws.team&&Number(after.ammo)===Number(before.ammo)-1&&after.reload===before.reload});if(!sources.length)return;if(sources.some(i=>b[i]!==null&&!shot&&!(r.board[i]?.type==="archer"&&b[i]?.type==="archer"&&b[i]?.team===ws.team)))return;if(!sources.some(i=>!b[i])&&!shot)return;const removedEnemy=changed.filter(i=>r.board?.[i]?.team&&r.board[i].team!==ws.team&&!b[i]);if(removedEnemy.length>1)return;r.board=b;r.dead=m.dead||r.dead;r.active=m.active||r.active;broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="move"){
+ if(ws===r.owner)return;
+ const b=m.board,oldBoard=r.board||[];
+ if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[])||m.dead.length>64)return;
+ const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer"]);
+ if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team))))return;
+ const changed=[];for(let i=0;i<64;i++)if(JSON.stringify(b[i])!==JSON.stringify(oldBoard[i]))changed.push(i);
+ if(changed.length<2||changed.length>4)return;
+ const samePiece=(a,z)=>!!a&&!!z&&a.team===z.team&&a.type===z.type&&JSON.stringify({...a,ammo:undefined,reload:undefined})===JSON.stringify({...z,ammo:undefined,reload:undefined});
+ // A shot changes only the archer's ammunition and removes the first piece on its file.
+ let shotFrom=-1;
+ for(const i of changed){const a=oldBoard[i],z=b[i];if(a?.team===ws.team&&a.type==="archer"&&z?.team===ws.team&&z.type==="archer"&&Number(z.ammo)===Number(a.ammo??3)-1&&z.reload===(Number(z.ammo)===0?3:(a.reload||0)))shotFrom=i}
+ if(shotFrom>=0){
+   if(changed.length!==2)return;
+   const step=ws.team==="white"?-8:8;let target=shotFrom+step;while(target>=0&&target<64&&!oldBoard[target])target+=step;
+   if(target<0||target>=64||!changed.includes(target)||b[target]!==null)return;
+   if(oldBoard[target]?.team===ws.team)return;
+   r.board=b;r.dead=m.dead;r.active=r.active;broadcast(r,{type:"state",state:snapshot(r)});return;
+ }
+ const from=changed.find(i=>oldBoard[i]?.team===ws.team&&b[i]===null);
+ if(from===undefined)return;
+ const to=changed.find(i=>i!==from&&b[i]?.team===ws.team&&oldBoard[i]?.team!==ws.team);
+ if(to===undefined)return;
+ const moving=oldBoard[from],arrived=b[to];
+ if(!samePiece(moving,arrived)&&!(["pawn","rider","archer"].includes(moving.type)&&["queen","rook","bishop","knight"].includes(arrived.type)&&arrived.team===ws.team))return;
+ if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
+ const extras=changed.filter(i=>i!==from&&i!==to);
+ if(extras.length>1)return;
+ if(extras.length===1){const victim=extras[0];if(!["pawn","rider","archer"].includes(moving.type)||oldBoard[victim]?.team===ws.team||b[victim]!==null||Math.abs(to-from)!==7&&Math.abs(to-from)!==9)return}
+ // Prevent guests from moving a piece that is not theirs or altering room turn metadata.
+ r.board=b;r.dead=m.dead;r.active=ws.team==="white"?"black":"white";broadcast(r,{type:"state",state:snapshot(r)})
+}
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
 });ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;if(!r.clients.size)rooms.delete(r.code);else broadcast(r,{type:"room",state:snapshot(r)})}})});
 const port=process.env.PORT||3000;server.listen(port,"0.0.0.0",()=>console.log("Chess Sandbox listening on "+port));
