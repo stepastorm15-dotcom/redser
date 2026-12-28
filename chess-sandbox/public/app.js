@@ -36,6 +36,7 @@ function isAttacked(pos,target,bySide){
     const p=board[from];if(!p||p.team!==bySide)continue;
     const dx=tx-from%8,dy=ty-Math.floor(from/8);
     if(p.type==="pawn"){const forward=p.team==="white"?-1:1;attacked=Math.abs(dx)===1&&dy===forward;continue}
+    if(p.type==="king"){attacked=Math.max(Math.abs(dx),Math.abs(dy))===1;continue}
     attacked=pseudoLegal(from,target,p);
   }
   board=live;return attacked;
@@ -58,15 +59,33 @@ function finishTurn(){
   else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+(side==="white"?"белых":"чёрных");
 }
 const pieceValue={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240};
-function movesFor(pos,side){
-  const live=board;board=pos;const out=[];
+function movesFor(pos,side,ep=epTarget,rights=castleRights){
+  const liveBoard=board,liveEp=epTarget,liveRights=castleRights;
+  board=pos;epTarget=ep;castleRights=rights;const out=[];
   for(let from=0;from<64;from++)if(board[from]?.team===side)for(let to=0;to<64;to++)if(legal(from,to,board[from]))out.push({from,to});
-  board=live;return out;
+  board=liveBoard;epTarget=liveEp;castleRights=liveRights;return out;
 }
-function applyBotMove(pos,m){
-  const next=pos.slice(),p={...next[m.from]};next[m.to]=p;next[m.from]=null;
+function applyBotMove(state,m){
+  const next=state.board.slice(),p={...next[m.from]},captured=next[m.to];
+  let nextEp=-1;const rights={...state.castleRights};
+  if(p.type==="pawn"&&m.to===state.epTarget&&m.from%8!==m.to%8&&!captured)next[m.to+(p.team==="white"?8:-8)]=null;
+  if(p.type==="king"&&Math.abs(m.to-m.from)===2){
+    const rookFrom=(p.team==="white"?56:0)+(m.to>m.from?7:0),rookTo=m.to>m.from?m.to-1:m.to+1;
+    next[rookTo]=next[rookFrom];next[rookFrom]=null;
+  }
+  if(p.type==="king"){rights[p.team+"K"]=false;rights[p.team+"Q"]=false}
+  if(p.type==="rook"){
+    if(m.from===56)rights.whiteQ=false;if(m.from===63)rights.whiteK=false;
+    if(m.from===0)rights.blackQ=false;if(m.from===7)rights.blackK=false;
+  }
+  if(captured?.type==="rook"){
+    if(m.to===56)rights.whiteQ=false;if(m.to===63)rights.whiteK=false;
+    if(m.to===0)rights.blackQ=false;if(m.to===7)rights.blackK=false;
+  }
+  if(p.type==="pawn"&&Math.abs(Math.floor(m.to/8)-Math.floor(m.from/8))===2)nextEp=(m.from+m.to)/2;
+  next[m.to]=p;next[m.from]=null;
   if(p.type==="pawn"&&(Math.floor(m.to/8)===0||Math.floor(m.to/8)===7))p.type="queen";
-  return next;
+  return {board:next,epTarget:nextEp,castleRights:rights};
 }
 function evaluate(pos){
   let score=0,blackKing=false,whiteKing=false;
@@ -78,23 +97,31 @@ function evaluate(pos){
   }
   if(!blackKing)return -25000;if(!whiteKing)return 25000;return score;
 }
-function search(pos,depth,side,alpha,beta){
-  if(depth===0)return evaluate(pos);
-  const moves=movesFor(pos,side);if(!moves.length)return evaluate(pos)+(side==="white"?-120:120);
-  moves.sort((a,b)=>(pieceValue[pos[b.to]?.type]||0)-(pieceValue[pos[a.to]?.type]||0));
-  if(side==="black"){let best=-Infinity;for(const m of moves){const value=search(applyBotMove(pos,m),depth-1,"white",alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
-  let best=Infinity;for(const m of moves){const value=search(applyBotMove(pos,m),depth-1,"black",alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
+function search(state,depth,side,alpha,beta){
+  if(depth===0)return evaluate(state.board);
+  const moves=movesFor(state.board,side,state.epTarget,state.castleRights);
+  if(!moves.length)return evaluate(state.board)+(inCheckWithState(state,side)?(side==="white"?-30000:30000):0);
+  moves.sort((a,b)=>(pieceValue[state.board[b.to]?.type]||0)-(pieceValue[state.board[a.to]?.type]||0));
+  if(side==="black"){let best=-Infinity;for(const m of moves){const value=search(applyBotMove(state,m),depth-1,"white",alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
+  let best=Infinity;for(const m of moves){const value=search(applyBotMove(state,m),depth-1,"black",alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
+}
+function inCheckWithState(state,side){
+  const liveBoard=board,liveEp=epTarget,liveRights=castleRights;
+  board=state.board;epTarget=state.epTarget;castleRights=state.castleRights;
+  const result=inCheck(state.board,side);
+  board=liveBoard;epTarget=liveEp;castleRights=liveRights;return result;
 }
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.045},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.3}}[level]||{depth:3,blunder:.045};
-  const root=board.slice(),moves=movesFor(root,"black"),ranked=[];
-  for(const m of moves){const pos=applyBotMove(root,m);ranked.push({m,score:search(pos,settings.depth-1,"white",-Infinity,Infinity)})}
-  if(!ranked.length){botThinking=false;$("#status").textContent="У бота нет доступных ходов";return}
+  const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];
+  for(const m of moves){const state=applyBotMove(root,m);ranked.push({m,state,score:search(state,settings.depth-1,"white",-Infinity,Infinity)})}
+  if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
   if(ranked.length>1&&Math.random()<settings.blunder){const pool=ranked.slice(1,Math.min(ranked.length,level==="genius"?4:7));choice=pool[Math.floor(Math.random()*pool.length)]||choice}
-  const captured=root[choice.m.to];recordMove(choice.m.from,choice.m.to,root[choice.m.from],captured,"black");board=applyBotMove(root,choice.m);active="white";botThinking=false;finishTurn();
+  recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
+  board=choice.state.board;epTarget=choice.state.epTarget;castleRights=choice.state.castleRights;active="white";botThinking=false;finishTurn();
   const labels={genius:"Гений",strong:"Сильный",human:"Тупой — автор сайта"};
   if(!gameOver)$("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
 }
