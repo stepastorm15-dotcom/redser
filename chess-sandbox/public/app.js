@@ -59,15 +59,39 @@ function finishTurn(){
   else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+(side==="white"?"белых":"чёрных");
 }
 const pieceValue={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240};
+function archerShotTarget(pos,from,side){
+  const step=side==="white"?-8:8;
+  for(let to=from+step;to>=0&&to<64;to+=step){
+    if(Math.floor(to/8)<0||Math.floor(to/8)>7)break;
+    if(pos[to])return to;
+  }
+  return -1;
+}
+function tickArcherReload(pos){
+  for(const p of pos)if(p?.type==="archer"&&p.reload>0){p.reload--;if(p.reload===0)p.ammo=3}
+}
 function movesFor(pos,side,ep=epTarget,rights=castleRights){
   const liveBoard=board,liveEp=epTarget,liveRights=castleRights;
   board=pos;epTarget=ep;castleRights=rights;const out=[];
-  for(let from=0;from<64;from++)if(board[from]?.team===side)for(let to=0;to<64;to++)if(legal(from,to,board[from]))out.push({from,to});
+  for(let from=0;from<64;from++)if(board[from]?.team===side){
+    const p=board[from];
+    for(let to=0;to<64;to++)if(legal(from,to,p))out.push({from,to,kind:"move"});
+    if(p.type==="archer"&&(p.ammo??3)>0&&!(p.reload>0)){
+      const to=archerShotTarget(pos,from,side);
+      if(to>=0)out.push({from,to,kind:"shoot"});
+    }
+  }
   board=liveBoard;epTarget=liveEp;castleRights=liveRights;return out;
 }
 function applyBotMove(state,m){
-  const next=state.board.slice(),p={...next[m.from]},captured=next[m.to];
+  const next=state.board.map(p=>p?{...p}:null),p={...next[m.from]};
   let nextEp=-1;const rights={...state.castleRights};
+  if(m.kind==="shoot"){
+    next[m.to]=null;p.ammo=Math.max(0,(p.ammo??3)-1);if(p.ammo===0)p.reload=3;
+    next[m.from]=p;tickArcherReload(next);
+    return {board:next,epTarget:state.epTarget,castleRights:rights};
+  }
+  const captured=next[m.to];
   if(p.type==="pawn"&&m.to===state.epTarget&&m.from%8!==m.to%8&&!captured)next[m.to+(p.team==="white"?8:-8)]=null;
   if(p.type==="king"&&Math.abs(m.to-m.from)===2){
     const rookFrom=(p.team==="white"?56:0)+(m.to>m.from?7:0),rookTo=m.to>m.from?m.to-1:m.to+1;
@@ -84,7 +108,8 @@ function applyBotMove(state,m){
   }
   if(p.type==="pawn"&&Math.abs(Math.floor(m.to/8)-Math.floor(m.from/8))===2)nextEp=(m.from+m.to)/2;
   next[m.to]=p;next[m.from]=null;
-  if(p.type==="pawn"&&(Math.floor(m.to/8)===0||Math.floor(m.to/8)===7))p.type="queen";
+  if(p.type==="pawn"&&(Math.floor(m.to/8)===0||Math.floor(m.to/8)===7))next[m.to].type="queen";
+  tickArcherReload(next);
   return {board:next,epTarget:nextEp,castleRights:rights};
 }
 function evaluate(pos){
@@ -94,6 +119,12 @@ function evaluate(pos){
     const file=i%8,rank=Math.floor(i/8),center=3.5-Math.abs(3.5-file)+3.5-Math.abs(3.5-rank);
     if(p.type!=="king")score+=sign*center*(p.type==="knight"||p.type==="bishop"?7:3);
     if(p.type==="pawn")score+=sign*(p.team==="black"?rank:7-rank)*5;
+    if(p.type==="rider")score+=sign*center*5;
+    if(p.type==="archer"){
+      score+=sign*((p.ammo??3)*24-(p.reload??0)*13);
+      const target=archerShotTarget(pos,i,p.team);
+      if(target>=0)score+=sign*(pieceValue[pos[target].type]||100)*.13;
+    }
   }
   if(!blackKing)return -25000;if(!whiteKing)return 25000;return score;
 }
@@ -120,7 +151,11 @@ function botMove(){
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
   if(ranked.length>1&&Math.random()<settings.blunder){const pool=ranked.slice(1,Math.min(ranked.length,level==="genius"?4:7));choice=pool[Math.floor(Math.random()*pool.length)]||choice}
-  recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
+  if(choice.m.kind==="shoot"){
+    const sq=i=>String.fromCharCode(97+i%8)+(8-Math.floor(i/8));
+    moveHistory.push({side:"black",text:"Лучник "+sq(choice.m.from)+" ⇢ "+sq(choice.m.to)+" (выстрел)"});
+    renderHistory();
+  }else recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
   board=choice.state.board;epTarget=choice.state.epTarget;castleRights=choice.state.castleRights;active="white";botThinking=false;finishTurn();
   const labels={genius:"Гений",strong:"Сильный",human:"Тупой — автор сайта"};
   if(!gameOver)$("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
