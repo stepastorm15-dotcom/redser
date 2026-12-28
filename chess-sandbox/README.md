@@ -29,7 +29,7 @@ npm run deploy:cloudflare
 
 After deployment, copy the Worker `workers.dev` HTTPS origin (for example, `https://chess-sandbox-rooms.<account>.workers.dev`). In `public/index.html`, set the `content` value of `meta[name="chess-ws-url"]` to the same origin with `https://` changed to `wss://`. The client appends the room code to this URL automatically. Then publish the static `public/` directory on GitHub Pages as usual.
 
-The Cloudflare adapter is a first deployment target and should be tested with two browser sessions before public play. The existing Node server remains available for local development and Node hosting.
+The Cloudflare adapter stores each room in its own Durable Object, keeps WebSocket sessions across idle hibernation, and runs configured team AI from server alarms (so AI turns do not depend on the room owner's browser). The three AI levels use different move-selection pools; this is a lightweight heuristic, not a deep chess engine. The adapter is a first deployment target and should be tested with two browser sessions before public play. The existing Node server remains available for local development and Node hosting; its multiplayer AI still runs in the owner's browser.
  
 ## Current scope
 
