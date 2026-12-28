@@ -37,7 +37,7 @@ function inferCastleRights(board){
 }
 function validAI(value){return !!value&&["white","black","green","red"].every(t=>["off","human","strong","genius"].includes(value[t]||"off"))}
 function validCastleRights(value){return !!value&&["whiteK","whiteQ","blackK","blackQ"].every(k=>typeof value[k]==="boolean")}
-function nextOccupiedTeam(room,after){const order=["white","black","green","red"],occupied=new Set([...room.clients].map(c=>c.team));for(let step=1;step<=order.length;step++){const candidate=order[(order.indexOf(after)+step+order.length)%order.length];if(occupied.has(candidate))return candidate}return after}
+function nextOccupiedTeam(room,after){const order=["white","black","green","red"].slice(0,room.teamCount||4),activeTeams=new Set([...room.clients].map(c=>c.team));for(const t of order)if(room.ai?.[t]&&room.ai[t]!=="off")activeTeams.add(t);for(let step=1;step<=order.length;step++){const candidate=order[(order.indexOf(after)+step+order.length)%order.length];if(activeTeams.has(candidate))return candidate}return after}
 function validBoardPayload(board){
  if(!Array.isArray(board)||board.length!==64)return false;
  const types=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]),teams=new Set(["white","black","green","red"]);
@@ -104,13 +104,15 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  let r=rooms.get(code);
  if(!r){const candidate=validBoardPayload(m.board)?m.board:null;const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):4;const ai=validAI(m.ai)?m.ai:{white:"off",black:"off",green:"off",red:"off"};r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white",enPassant:null,castleRights:candidate?inferCastleRights(candidate):null,castleHistoryStarted:false,teamCount:count,ai};rooms.set(code,r);saveRooms()}
  const teams=["white","black","green","red"].slice(0,r.teamCount||4);
- if(r.clients.size>=teams.length)return send(ws,{type:"error",message:"Все места игроков в этой комнате заняты."});
- const requested=teams.includes(m.team)?m.team:(teams[1]||teams[0]);
+ const humanTeams=teams.filter(t=>!r.ai?.[t]||r.ai[t]==="off");
+ if(r.clients.size>=humanTeams.length&&humanTeams.length>0)return send(ws,{type:"error",message:"Все места игроков в этой комнате заняты."});
+ const requested=humanTeams.includes(m.team)?m.team:(humanTeams[0]||teams[0]);
  const occupied=new Set([...r.clients].map(c=>c.team));
  let assigned;
- if(r.clients.size===0)assigned=teams[0];
- else if(!occupied.has(requested))assigned=requested;
- else assigned=teams.find(t=>!occupied.has(t)); if(!assigned)return send(ws,{type:"error",message:"Свободных команд больше нет."});
+ if(r.clients.size===0)assigned=requested;
+ else if(humanTeams.includes(requested)&&!occupied.has(requested))assigned=requested;
+ else assigned=humanTeams.find(t=>!occupied.has(t));
+ if(!assigned){if(r.clients.size===0)assigned=teams[0];else return send(ws,{type:"error",message:"Все места игроков в этой комнате заняты или управляются ИИ."});}
  ws.room=r;ws.name=String(m.name||"Игрок").slice(0,24);ws.team=assigned;
  if(r.clients.size===0)r.owner=ws;
  r.clients.add(ws);
