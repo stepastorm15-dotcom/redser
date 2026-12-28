@@ -1,0 +1,63 @@
+const {spawn}=require("node:child_process");
+const {test,before,after}=require("node:test");
+const assert=require("node:assert/strict");
+const path=require("node:path");
+
+const port=32000+Math.floor(Math.random()*20000);
+const base=`http://127.0.0.1:${port}`;
+let child;
+
+before(async()=>{
+  child=spawn(process.execPath,["server.js"],{
+    cwd:__dirname,
+    env:{...process.env,PORT:String(port)},
+    stdio:["ignore","pipe","pipe"]
+  });
+  let ready=false,lastError;
+  for(let i=0;i<60;i++){
+    if(child.exitCode!==null)throw new Error("Chess server exited during startup");
+    try{const response=await fetch(base);if(response.status===200){ready=true;break}}
+    catch(error){lastError=error}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  if(!ready)throw new Error("Chess server did not become ready: "+(lastError?.message||"timeout"));
+});
+
+after(()=>{
+  if(child&&!child.killed){child.kill("SIGTERM")}
+});
+
+test("serves the app shell with safe response headers",async()=>{
+  const response=await fetch(base+"/");
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type"),/text\/html/);
+  assert.equal(response.headers.get("x-content-type-options"),"nosniff");
+  assert.match(response.headers.get("content-security-policy"),/default-src 'self'/);
+  assert.match(await response.text(),/Chess Sandbox|Шахмат/);
+});
+
+test("supports HEAD without returning a body",async()=>{
+  const response=await fetch(base+"/", {method:"HEAD"});
+  assert.equal(response.status,200);
+  assert.equal(await response.text(),"");
+});
+
+test("serves the PWA manifest with its correct MIME type and no-cache policy",async()=>{
+  const response=await fetch(base+"/manifest.webmanifest");
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type"),/application\/manifest\+json/);
+  assert.match(response.headers.get("cache-control"),/no-cache/);
+  const manifest=await response.json();
+  assert.ok(manifest.name);
+});
+
+test("rejects unsupported HTTP methods",async()=>{
+  const response=await fetch(base+"/",{method:"POST"});
+  assert.equal(response.status,405);
+  assert.equal(response.headers.get("allow"),"GET, HEAD");
+});
+
+test("does not expose files outside the public directory",async()=>{
+  const response=await fetch(base+"/%2e%2e%2fserver.js");
+  assert.equal(response.status,403);
+});
