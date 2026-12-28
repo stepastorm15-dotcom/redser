@@ -148,7 +148,8 @@ if(m.type==="move"){
  const promotion=["pawn","rider","archer"].includes(moving.type)&&(Math.floor(to/8)===0||Math.floor(to/8)===7);
  if(promotion){if(!["queen","rook","bishop","knight"].includes(arrived.type)||arrived.team!==ws.team)return}
  else if(!samePiece(moving,arrived))return;
- if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
+ const isCastle=moving.type==="king"&&Math.abs(to-from)===2;
+ if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)&&!(isCastle&&((oldBoard[i]?.type==="rook"&&oldBoard[i]?.team===ws.team&&b[i]===null)||(oldBoard[i]===null&&b[i]?.type==="rook"&&b[i]?.team===ws.team)))))return;
  const extras=changed.filter(i=>i!==from&&i!==to);
  if(extras.length===1){const victim=extras[0];if(!["pawn","rider","archer"].includes(moving.type)||oldBoard[victim]?.team===ws.team||b[victim]!==null||Math.abs(to-from)!==7&&Math.abs(to-from)!==9)return}
  else if(extras.length===2){
