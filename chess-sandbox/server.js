@@ -156,6 +156,12 @@ if(m.type==="move"){
    if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
  }else if(extras.length>2)return;
  // Guests may update only their own move; turn ownership is derived on the server.
+ if(moving.type==="king"&&Math.abs(to-from)===2){
+  if(!kingIsSafe(oldBoard,ws.team,r.dead||[]))return;
+  const transit=oldBoard.map(p=>p?{...p}:null),middle=from+(to>from?1:-1);
+  transit[from]=null;transit[middle]={...moving};
+  if(!kingIsSafe(transit,ws.team,r.dead||[]))return;
+ }
  if(!kingIsSafe(b,ws.team,r.dead||[]))return;
  r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
