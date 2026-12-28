@@ -1,0 +1,1 @@
+{"name":"chess-sandbox","version":"1.0.0","private":true,"description":"Chess Sandbox multiplayer chess playground","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"}}
