@@ -114,7 +114,7 @@ export class ChessRoom extends DurableObject {
     }
     if(!r||!meta.id)return;
     const player=r.players.find(p=>p.id===meta.id);if(!player)return;
-    if(m.type==="edit"&&meta.id===r.ownerId){
+    if(m.type==="config"&&meta.id===r.ownerId){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(TEAMS.slice(0,count));if(r.players.some(p=>!allowed.has(p.team)||ai[p.team]!=="off")){this.send(ws,{type:"error",message:"Сначала освободите места игроков в командах, которые хотите передать ИИ или убрать."});return}r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextTeam(r,r.active);await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});return}if(m.type==="edit"&&meta.id===r.ownerId){
       if(!validBoard(m.board)||!validDead(m.dead||[]))return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];const inferred=rightsFor(r.board);
       if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];
