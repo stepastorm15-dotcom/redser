@@ -1,5 +1,5 @@
 const http=require("http"),fs=require("fs"),path=require("path"),WebSocket=require("ws");
-const root=path.join(__dirname,"public"),rooms=new Map(),dataDir=path.join(__dirname,"data"),roomsFile=path.join(dataDir,"rooms.json");const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml"};
+const root=path.join(__dirname,"public"),rooms=new Map(),dataDir=path.join(__dirname,"data"),roomsFile=path.join(dataDir,"rooms.json");const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".webmanifest":"application/manifest+json; charset=utf-8",".json":"application/json; charset=utf-8"};
 const server=http.createServer((req,res)=>{
  if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405,{"Allow":"GET, HEAD"}).end();return}
  let p;try{p=decodeURIComponent((req.url||"/").split("?")[0])}catch{res.writeHead(400).end("Bad request");return}
@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
  if(rel.startsWith("..")||path.isAbsolute(rel)){res.writeHead(403).end();return}
  fs.readFile(f,(e,b)=>{
   if(e){res.writeHead(404).end("Not found");return}
-  res.writeHead(200,{"Content-Type":mime[path.extname(f)]||"application/octet-stream","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Content-Security-Policy":"default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'","Cache-Control":path.extname(f)===".html"?"no-cache":"public, max-age=300"}).end(req.method==="HEAD"?undefined:b)
+  res.writeHead(200,{"Content-Type":mime[path.extname(f)]||"application/octet-stream","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"camera=(), microphone=(), geolocation=()","Content-Security-Policy":"default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'","Cache-Control":[".html",".webmanifest"].includes(path.extname(f))?"no-cache":"public, max-age=300"}).end(req.method==="HEAD"?undefined:b)
  })
 });
 function saveRooms(){
