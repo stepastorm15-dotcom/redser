@@ -1,6 +1,6 @@
 {
   "name": "Chess Sandbox",
-  "short_name": "Chess Sandbox",
+  "short_name": "Chess",
   "description": "Шахматная песочница с классическим режимом и дополнительными фигурами",
   "lang": "ru",
   "start_url": "./",
@@ -8,5 +8,13 @@
   "display": "standalone",
   "background_color": "#101713",
   "theme_color": "#101713",
-  "orientation": "any"
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
