@@ -31,7 +31,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
  if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
  let r=rooms.get(code);
- if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r);saveRooms()}
+ if(!r){const candidate=Array.isArray(m.board)&&m.board.length===64?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white"};rooms.set(code,r);saveRooms()}
  if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
  const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
  const occupied=new Set([...r.clients].map(c=>c.team));
@@ -48,13 +48,13 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){if(!Array.isArray(m.board)||m.board.length!==64)return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead:[];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="edit"&&ws===r.owner){if(!Array.isArray(m.board)||m.board.length!==64)return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
  const b=m.board,oldBoard=r.board||[];
  if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[])||m.dead.length>64)return;
- const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer"]);
+ const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]);
  if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team)||(p.type==="archer"&&(!Number.isInteger(p.ammo??3)||(p.ammo??3)<0||(p.ammo??3)>3||!Number.isInteger(p.reload??0)||(p.reload??0)<0||(p.reload??0)>3))||(p.type!=="archer"&&("ammo" in p||"reload" in p)))))return;
  if((m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63))return;
  const changed=[];for(let i=0;i<64;i++)if(JSON.stringify(b[i])!==JSON.stringify(oldBoard[i]))changed.push(i);
@@ -75,8 +75,8 @@ if(m.type==="move"){
    if(changed.length!==2)return;
    const step=ws.team==="white"?-8:8;let target=shotFrom+step;while(target>=0&&target<64&&!oldBoard[target])target+=step;
    if(target<0||target>=64||!changed.includes(target)||b[target]!==null)return;
-   if(oldBoard[target]?.team===ws.team)return;
-   r.board=b;r.dead=m.dead;saveRooms();broadcast(r,{type:"state",state:snapshot(r)});return;
+   
+   r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);saveRooms();broadcast(r,{type:"state",state:snapshot(r)});return;
  }
  const from=changed.find(i=>oldBoard[i]?.team===ws.team&&b[i]===null);
  if(from===undefined)return;
@@ -94,7 +94,7 @@ if(m.type==="move"){
    if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
  }else if(extras.length>2)return;
  // Guests may update only their own move; turn ownership is derived on the server.
- r.board=b;r.dead=m.dead;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
+ r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
 });ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}})});
