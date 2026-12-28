@@ -48,7 +48,10 @@ function validateGuestMove(board,from,to,team,dead,extras){
   if(Math.max(ax,ay)===1)return !extras.length;
   if(ay!==0||ax!==2||extras.length!==2)return false;
   const rookFrom=(team==="white"?56:0)+(dx>0?7:0),rookTo=dx>0?to-1:to+1;
-  return extras.includes(rookFrom)&&extras.includes(rookTo)&&board[rookFrom]?.type==="rook"&&board[rookFrom]?.team===team&&board[rookTo]===null;
+  if(target||dead.includes(rookFrom)||dead.includes(rookTo)||!extras.includes(rookFrom)||!extras.includes(rookTo)||board[rookFrom]?.type!=="rook"||board[rookFrom]?.team!==team||board[rookTo]!==null)return false;
+  const step=dx>0?1:-1;
+  for(let i=from+step;i!==rookFrom;i+=step)if(board[i]||dead.includes(i))return false;
+  return true;
  }
  if(p.type==="rook")return (dx===0||dy===0)&&clear(Math.sign(dx),Math.sign(dy))&&!extras.length;
  if(p.type==="bishop")return ax===ay&&clear(Math.sign(dx),Math.sign(dy))&&!extras.length;
@@ -129,7 +132,7 @@ if(m.type==="move"){
  };
  // A shot changes only the archer's ammunition and removes the first piece on its file.
  let shotFrom=-1;
- for(const i of changed){const a=oldBoard[i],z=b[i];if(a?.team===ws.team&&a.type==="archer"&&z?.team===ws.team&&z.type==="archer"&&Number(z.ammo)===Number(a.ammo??3)-1&&z.reload===(Number(z.ammo)===0?3:(a.reload||0)))shotFrom=i}
+ for(const i of changed){const a=oldBoard[i],z=b[i];if(a?.team===ws.team&&a.type==="archer"&&(a.ammo??3)>0&&(a.reload??0)===0&&z?.team===ws.team&&z.type==="archer"&&Number(z.ammo)===Number(a.ammo??3)-1&&z.reload===(Number(z.ammo)===0?3:(a.reload||0)))shotFrom=i}
  if(shotFrom>=0){
    if(changed.length!==2)return;
    const step=ws.team==="white"?-8:8;let target=shotFrom+step;while(target>=0&&target<64&&!oldBoard[target])target+=step;
