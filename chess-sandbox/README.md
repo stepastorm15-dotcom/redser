@@ -60,3 +60,8 @@ Run `npm test` from this directory. The built-in Node.js test runner starts an i
 
 
 The multiplayer smoke suite also exercises a legal kingside castle, rejects forged en-passant captures, verifies that a genuine pawn double-step creates an en-passant target, checks archer ammunition, and rejects castling after a king has moved even if the room owner edits it back to its starting square.
+
+
+## Royal War 3×3
+
+The local-only “Королевская война 3×3” mode combines nine connected 10×10 boards into one 30×30 battlefield. White starts at the south edge, Black at the north, Red at the east, and Green at the west. Each army has an expanded ten-piece back rank, including two flag-bearers. The central flag can be picked up and carried by a flag-bearer to the team's home edge. The last surviving king wins a half-victory if the flag was not delivered, or a full victory if that team delivered it. Losing your king means defeat. The mode includes a sandbox toggle, arbitrary piece placement, square removal/restoration, and team-coloured square painting. This is an experimental local ruleset, not a network multiplayer mode.
