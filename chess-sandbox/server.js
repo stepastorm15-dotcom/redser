@@ -26,6 +26,32 @@ try{
   }
  }
 }catch(e){console.error("Could not load saved rooms:",e.message)}
+function validateGuestMove(board,from,to,team,dead,extras){
+ const p=board[from],target=board[to];if(!p||p.team!==team||target?.team===team||dead.includes(from)||dead.includes(to))return false;
+ const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1;
+ const clear=(sx,sy)=>{let x=fx+sx,y=fy+sy;while(x!==tx||y!==ty){const i=y*8+x;if(board[i]||dead.includes(i))return false;x+=sx;y+=sy}return true};
+ const promotion=["pawn","rider","archer"].includes(p.type)&&(ty===0||ty===7);
+ if(promotion&&!["queen","rook","bishop","knight"].includes(board[to]?.type||""))return false;
+ if(!promotion&&board[to]?.type!==p.type)return false;
+ if(p.type==="knight")return ax*ay===2&&!extras.length;
+ if(p.type==="king"){
+  if(Math.max(ax,ay)===1)return !extras.length;
+  if(ay!==0||ax!==2||extras.length!==2)return false;
+  const rookFrom=(team==="white"?56:0)+(dx>0?7:0),rookTo=dx>0?to-1:to+1;
+  return extras.includes(rookFrom)&&extras.includes(rookTo)&&board[rookFrom]?.type==="rook"&&board[rookFrom]?.team===team&&board[rookTo]===null;
+ }
+ if(p.type==="rook")return (dx===0||dy===0)&&clear(Math.sign(dx),Math.sign(dy))&&!extras.length;
+ if(p.type==="bishop")return ax===ay&&clear(Math.sign(dx),Math.sign(dy))&&!extras.length;
+ if(p.type==="queen")return (dx===0||dy===0||ax===ay)&&clear(Math.sign(dx),Math.sign(dy))&&!extras.length;
+ if(["pawn","rider","archer"].includes(p.type)){
+  if(p.type==="rider"&&ax*ay===2&&!extras.length)return true;
+  if(dx===0&&!target&&dy===forward&&!extras.length)return true;
+  if(dx===0&&!target&&dy===2*forward&&fy===home&&!board[from+forward*8]&&!extras.length)return true;
+  if(ax===1&&dy===forward&&target&&target.team!==team&&!extras.length)return true;
+  if(ax===1&&dy===forward&&!target&&extras.length===1){const victim=extras[0];return victim===to+(team==="white"?8:-8)&&board[victim]?.team!==team&&board[victim]?.type==="pawn"}
+ }
+ return false;
+}
 const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
@@ -82,7 +108,7 @@ if(m.type==="move"){
  if(from===undefined)return;
  const to=changed.find(i=>i!==from&&b[i]?.team===ws.team&&oldBoard[i]?.team!==ws.team);
  if(to===undefined)return;
- const moving=oldBoard[from],arrived=b[to];
+ const moving=oldBoard[from],arrived=b[to];\n const extrasForMove=changed.filter(i=>i!==from&&i!==to);\n if(!validateGuestMove(oldBoard,from,to,ws.team,r.dead||[],extrasForMove))return;
  if(!samePiece(moving,arrived)&&!(["pawn","rider","archer"].includes(moving.type)&&["queen","rook","bishop","knight"].includes(arrived.type)&&arrived.team===ws.team))return;
  if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
  const extras=changed.filter(i=>i!==from&&i!==to);
