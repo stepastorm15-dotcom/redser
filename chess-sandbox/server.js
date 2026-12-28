@@ -1,12 +1,27 @@
 const http=require("http"),fs=require("fs"),path=require("path"),WebSocket=require("ws");
-const root=path.join(__dirname,"public"),rooms=new Map();const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml"};
+const root=path.join(__dirname,"public"),rooms=new Map(),dataDir=path.join(__dirname,"data"),roomsFile=path.join(dataDir,"rooms.json");const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer((req,res)=>{let p=decodeURIComponent((req.url||"/").split("?")[0]);if(p==="/")p="/index.html";let f=path.join(root,p);if(!f.startsWith(root)){res.writeHead(403).end();return}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404).end("Not found");return}res.writeHead(200,{"Content-Type":mime[path.extname(f)]||"application/octet-stream"}).end(b)})});
+function saveRooms(){
+ try{
+  fs.mkdirSync(dataDir,{recursive:true});
+  const data=[...rooms.values()].map(r=>({code:r.code,board:r.board,dead:r.dead,active:r.active}));
+  const temp=roomsFile+".tmp";fs.writeFileSync(temp,JSON.stringify(data));fs.renameSync(temp,roomsFile);
+ }catch(e){console.error("Could not save rooms:",e.message)}
+}
+try{
+ if(fs.existsSync(roomsFile)){
+  const saved=JSON.parse(fs.readFileSync(roomsFile,"utf8"));
+  for(const x of saved)if(x&&typeof x.code==="string"&&/^[A-Z0-9]{1,8}$/.test(x.code)){
+   rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white"});
+  }
+ }
+}catch(e){console.error("Could not load saved rooms:",e.message)}
 const wss=new WebSocket.Server({server});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
  if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
  let r=rooms.get(code);
- if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r)}
+ if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r);saveRooms()}
  if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
  const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
  const occupied=new Set([...r.clients].map(c=>c.team));
@@ -23,7 +38,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){r.board=m.board;r.dead=m.dead||[];r.active=m.active||"white";broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="edit"&&ws===r.owner){if(!Array.isArray(m.board)||m.board.length!==64)return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead:[];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
@@ -42,7 +57,7 @@ if(m.type==="move"){
    const step=ws.team==="white"?-8:8;let target=shotFrom+step;while(target>=0&&target<64&&!oldBoard[target])target+=step;
    if(target<0||target>=64||!changed.includes(target)||b[target]!==null)return;
    if(oldBoard[target]?.team===ws.team)return;
-   r.board=b;r.dead=m.dead;r.active=r.active;broadcast(r,{type:"state",state:snapshot(r)});return;
+   r.board=b;r.dead=m.dead;saveRooms();broadcast(r,{type:"state",state:snapshot(r)});return;
  }
  const from=changed.find(i=>oldBoard[i]?.team===ws.team&&b[i]===null);
  if(from===undefined)return;
@@ -60,8 +75,9 @@ if(m.type==="move"){
    if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
  }else if(extras.length>2)return;
  // Guests may update only their own move; turn ownership is derived on the server.
- r.board=b;r.dead=m.dead;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];broadcast(r,{type:"state",state:snapshot(r)})
+ r.board=b;r.dead=m.dead;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
-});ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;if(!r.clients.size)rooms.delete(r.code);else broadcast(r,{type:"room",state:snapshot(r)})}})});
+});ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}})});
+process.on("SIGTERM",()=>{saveRooms();server.close(()=>process.exit(0))});process.on("SIGINT",()=>{saveRooms();server.close(()=>process.exit(0))});
 const port=process.env.PORT||3000;server.listen(port,"0.0.0.0",()=>console.log("Chess Sandbox listening on "+port));
