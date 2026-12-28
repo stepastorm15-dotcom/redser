@@ -98,3 +98,58 @@ test("assigns unique teams and caps rooms at four players",async()=>{
     for(const ws of players)ws.close();
   }
 });
+
+function nextMessage(ws, predicate, timeoutMs=1500){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{cleanup();reject(new Error("Timed out waiting for WebSocket message"))},timeoutMs);
+    const handler=raw=>{
+      let message;try{message=JSON.parse(raw)}catch{return}
+      if(predicate(message)){cleanup();resolve(message)}
+    };
+    const cleanup=()=>{clearTimeout(timer);ws.off("message",handler)};
+    ws.on("message",handler);
+  });
+}
+function send(ws,message){ws.send(JSON.stringify(message))}
+function sparseBoard(){
+  const board=Array(64).fill(null);
+  board[0]={type:"rook",team:"black"};
+  board[4]={type:"king",team:"black"};
+  board[60]={type:"king",team:"white"};
+  return board;
+}
+
+test("accepts a legal guest rook move and rejects forged diagonal movement",async()=>{
+  const code=("M"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const ownerResult=await connectRoom(code,"white");
+  const guestResult=await connectRoom(code,"black");
+  const owner=ownerResult.ws,guest=guestResult.ws;
+  try{
+    assert.equal(ownerResult.message.owner,true);
+    assert.equal(guestResult.message.team,"black");
+    const initial=sparseBoard();
+    const ownerState=nextMessage(owner,m=>m.type==="state");
+    send(owner,{type:"edit",board:initial,dead:[],active:"black"});
+    await ownerState;
+
+    const legalBoard=initial.map(p=>p?{...p}:null);
+    legalBoard[0]=null;
+    legalBoard[8]={type:"rook",team:"black"};
+    const legalState=nextMessage(owner,m=>m.type==="state");
+    send(guest,{type:"move",board:legalBoard,dead:[]});
+    const accepted=await legalState;
+    assert.equal(accepted.state.board[8].type,"rook");
+    assert.equal(accepted.state.active,"green");
+
+    const resetState=nextMessage(owner,m=>m.type==="state");
+    send(owner,{type:"edit",board:legalBoard,dead:[],active:"black"});
+    await resetState;
+    const forged=legalBoard.map(p=>p?{...p}:null);
+    forged[8]=null;
+    forged[17]={type:"rook",team:"black"};
+    send(guest,{type:"move",board:forged,dead:[]});
+    await assert.rejects(nextMessage(owner,m=>m.type==="state",350),/Timed out/);
+  }finally{
+    owner.close();guest.close();
+  }
+});
