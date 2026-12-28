@@ -32,9 +32,14 @@ if(m.type==="move"){
  if(!samePiece(moving,arrived)&&!(["pawn","rider","archer"].includes(moving.type)&&["queen","rook","bishop","knight"].includes(arrived.type)&&arrived.team===ws.team))return;
  if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
  const extras=changed.filter(i=>i!==from&&i!==to);
- if(extras.length>1)return;
  if(extras.length===1){const victim=extras[0];if(!["pawn","rider","archer"].includes(moving.type)||oldBoard[victim]?.team===ws.team||b[victim]!==null||Math.abs(to-from)!==7&&Math.abs(to-from)!==9)return}
- // Prevent guests from moving a piece that is not theirs or altering room turn metadata.
+ else if(extras.length===2){
+   if(moving.type!=="king"||Math.abs(to-from)!==2)return;
+   const rookFrom=extras.find(i=>oldBoard[i]?.type==="rook"&&oldBoard[i]?.team===ws.team&&b[i]===null);
+   const rookTo=extras.find(i=>i!==rookFrom&&b[i]?.type==="rook"&&b[i]?.team===ws.team&&oldBoard[i]===null);
+   if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
+ }else if(extras.length>2)return;
+ // Guests may update only their own move; turn ownership is derived on the server.
  r.board=b;r.dead=m.dead;r.active=ws.team==="white"?"black":"white";broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
