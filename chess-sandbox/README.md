@@ -29,3 +29,6 @@ The sandbox now includes a decorative flag-bearer token (⚑), board coordinate 
 
 
 Recent reliability pass: multiplayer validation now accepts the decorative flag-bearer and permits an archer to shoot the first occupied square in its line, including a friendly piece, matching the client sandbox rule. Archer shots that would expose the shooter king are rejected before creating undo/capture history. JSON import validates archer ammunition and reload values; export records its timestamp. The board controls have additional mobile layout and keyboard-focus improvements.
+
+
+Additional polish: local autosaves now retain the finished-game flag, websocket messages are parsed defensively, chat is bounded to the latest 80 messages and autoscrolls, and connection errors show a retry hint. Piece rendering tolerates unknown piece identifiers without crashing.
