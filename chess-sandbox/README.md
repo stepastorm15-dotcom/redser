@@ -18,4 +18,4 @@ Render web service, root directory `chess-sandbox`, runtime Node, start command 
 
 ## Current scope
 
-Includes solo sandbox, a basic classic-move mode, shared rooms, invitation links, chat, owner board editing, four team colours, custom rider and archer piece types. Room state is in memory; rooms reset when the server restarts. This is an early playable version, not a tournament-grade chess engine: full check/checkmate, castling, en passant, persistent accounts, and robust anti-cheat validation are not yet implemented.
+Includes solo sandbox, a basic classic-move mode, shared rooms, invitation links, chat, owner board editing, four team colours, custom rider and archer piece types. Archers can fire along their file, have three shots, then reload over three turn passes; firing includes a short sound effect. Room state is in memory; rooms reset when the server restarts. This is an early playable version, not a tournament-grade chess engine: full check/checkmate, castling, en passant, persistent accounts, and robust anti-cheat validation are not yet implemented.
