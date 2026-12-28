@@ -23,3 +23,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #undoBtn,#redoBtn,#flipBtn,#clearDeadBtn,#exportBtn,#importBtn,#soundBtn{font-size:12px;padding:8px 6px}
 
 .captured{margin-top:12px;padding:10px;border-radius:10px;background:#ffffff0b;color:#dce7dc}.captured>div{display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center;margin-top:8px}.captured-piece{font-size:25px;line-height:1}.captured-piece.white{color:#f5f0df;text-shadow:0 1px 3px #000}.captured-piece.black{color:#171d19;text-shadow:0 0 2px #cbd6c9}.captured-piece.green{color:#5fc48a}.captured-piece.red{color:#ef7777}.captured .empty{color:#8eaa9b;font-size:12px}
+
+/* Coordinates, contrast and decorative flag-bearer support. */
+.sq[data-square]::before{content:attr(data-square);position:absolute;left:3px;top:2px;font-size:9px;line-height:1;color:#18251d88;pointer-events:none;z-index:1}.sq.dark[data-square]::before{color:#f3f5eaaa}.sq .piece{position:relative;z-index:2;display:inline-grid;place-items:center;min-width:1em;min-height:1em}.sq .piece.white{color:#f7f2e7;text-shadow:0 1px 2px #202820,0 0 5px #0008}.sq .piece.black{color:#202820;text-shadow:0 1px 1px #fff8}.sq .piece.green{color:#2eaa68}.sq .piece.red{color:#d84c4c}
