@@ -4,7 +4,7 @@ let maps=[],dead=new Set(),painted=new Map(),turn="white",tool="move",team="whit
 const idx=(x,y)=>y*30+x,loc=(x,y)=>({b:(y/10|0)*3+(x/10|0),i:(y%10)*10+x%10});
 function fresh(){maps=Array.from({length:9},()=>Array(100).fill(null));dead=new Set();painted=new Map();turn="white";carry=null;flag={x:14,y:14};flagDeliveredBy=null;ended=false;selected=null;message="";
 const put=(b,x,y,t,p)=>maps[b][y*10+x]={team:t,type:p};
-const setup=(b,t,rot)=>{const back=["rider","rook","knight","bishop","queen","king","flagbearer","flagbearer","bishop","archer"];for(let x=0;x<10;x++){let xx=rot?9-x:x;put(b,xx,rot?9:0,t,back[x]);put(b,xx,rot?8:1,t,"pawn")}};
+const setup=(b,t,rot)=>{const back=["rider","rook","knight","bishop","queen","king","flagbearer","flagbearer","bishop","archer"];for(let x=0;x<10;x++){let xx=rot?9-x:x;put(b,xx,rot?0:9,t,back[x]);put(b,xx,rot?1:8,t,"pawn")}};
 setup(7,"white",false);setup(1,"black",true);
 const side=(b,t,rev)=>{const back=["rider","rook","knight","bishop","queen","king","flagbearer","flagbearer","bishop","archer"];for(let x=0;x<10;x++){let yy=rev?9-x:x;put(b,rev?0:9,yy,t,back[x]);put(b,rev?1:8,yy,t,"pawn")}};
 side(5,"red",false);side(3,"green",true);
