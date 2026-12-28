@@ -61,3 +61,40 @@ test("does not expose files outside the public directory",async()=>{
   const response=await fetch(base+"/%2e%2e%2fserver.js");
   assert.equal(response.status,403);
 });
+
+const WebSocket=require("ws");
+function connectRoom(code,team){
+  return new Promise((resolve,reject)=>{
+    const ws=new WebSocket(base.replace("http","ws"));
+    const timer=setTimeout(()=>reject(new Error("WebSocket join timed out")),3000);
+    ws.once("error",error=>{clearTimeout(timer);reject(error)});
+    ws.on("message",raw=>{
+      let message;try{message=JSON.parse(raw)}catch{return}
+      if(message.type==="joined"||message.type==="error"){
+        clearTimeout(timer);
+        if(message.type==="joined")ws._assignedTeam=message.team;
+        resolve({ws,message});
+      }
+    });
+    ws.once("open",()=>ws.send(JSON.stringify({type:"join",code,team,name:"test",board:Array(64).fill(null)})));
+  });
+}
+
+test("assigns unique teams and caps rooms at four players",async()=>{
+  const code=("T"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const players=[];
+  try{
+    for(const requested of ["white","black","green","red"]){
+      const result=await connectRoom(code,requested);
+      assert.equal(result.message.type,"joined");
+      players.push(result.ws);
+    }
+    const teams=new Set(players.map(ws=>ws._assignedTeam));
+    assert.deepEqual([...teams].sort(),["black","green","red","white"]);
+    const fifth=await connectRoom(code,"white");
+    assert.equal(fifth.message.type,"error");
+    fifth.ws.close();
+  }finally{
+    for(const ws of players)ws.close();
+  }
+});
