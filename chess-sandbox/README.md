@@ -35,7 +35,7 @@ Additional polish: local autosaves now retain the finished-game flag, websocket 
 
 ## Multiplayer move validation
 
-Guest moves are now checked by the server against the moving piece's movement geometry, path obstruction, team ownership, promotion, en-passant capture, and castling rook displacement. This reduces accidental or trivial forged board updates, but it is not a complete anti-cheat system: the server does not yet independently verify king safety, check, checkmate, or all castling attack conditions.
+Guest moves are now checked by the server against the moving piece's movement geometry, path obstruction, team ownership, promotion, en-passant capture, and castling rook displacement. This reduces forged board updates: the server checks king safety, castling transit safety, archer shot paths, and retains en-passant eligibility from the immediately preceding double-step. Castling rights are tracked server-side and revoked when a king or corner rook moves or the corner rook is captured. This is still not a complete anti-cheat system or a tournament-grade chess engine.
 
 The HTTP server serves the PWA manifest with its dedicated `application/manifest+json` media type, avoids stale manifest caching, and adds a restrictive Permissions-Policy alongside the existing content-security and referrer policies. Multiplayer board payloads are schema-checked before both owner edits and guest moves are accepted.
 
@@ -44,4 +44,4 @@ The HTTP server serves the PWA manifest with its dedicated `application/manifest
 Run `npm test` from this directory. The built-in Node.js test runner starts an isolated local server process and checks the app shell, security headers, HEAD handling, PWA manifest MIME/cache headers, unsupported methods, path traversal protection, and WebSocket room team assignment/capacity, and server-side acceptance/rejection of guest rook moves.
 
 
-The multiplayer smoke suite also exercises a legal kingside castle, an en-passant-shaped capture, and an archer shot that consumes ammunition. These are server acceptance tests for the current board-state protocol; the server still does not retain a complete move ledger to prove that an en-passant opportunity arose from the immediately preceding move.
+The multiplayer smoke suite also exercises a legal kingside castle, rejects forged en-passant captures, verifies that a genuine pawn double-step creates an en-passant target, checks archer ammunition, and rejects castling after a king has moved even if the room owner edits it back to its starting square.
