@@ -27,6 +27,8 @@ jobs:
         run: |
           node --check server.js
           node --check public/app.js
+          node --check public/war.js
+          node --check public/sw.js
           node --check cloudflare/worker.js
           npx wrangler deploy --dry-run
         working-directory: chess-sandbox
