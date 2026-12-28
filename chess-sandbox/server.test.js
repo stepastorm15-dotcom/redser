@@ -63,7 +63,7 @@ test("does not expose files outside the public directory",async()=>{
 });
 
 const WebSocket=require("ws");
-function connectRoom(code,team){
+function connectRoom(code,team,settings={}){
   return new Promise((resolve,reject)=>{
     const ws=new WebSocket(base.replace("http","ws"));
     const timer=setTimeout(()=>reject(new Error("WebSocket join timed out")),3000);
@@ -76,9 +76,27 @@ function connectRoom(code,team){
         resolve({ws,message});
       }
     });
-    ws.once("open",()=>ws.send(JSON.stringify({type:"join",code,team,name:"test",board:Array(64).fill(null)})));
+    ws.once("open",()=>ws.send(JSON.stringify({type:"join",code,team,name:"test",board:Array(64).fill(null),...settings})));
   });
 }
+
+test("honors configured team count and keeps the creator's AI settings",async()=>{
+  const code=("S"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const ai={white:"off",black:"genius",green:"human",red:"strong"};
+  const first=await connectRoom(code,"white",{teamCount:2,ai});
+  const second=await connectRoom(code,"black",{teamCount:4,ai:{white:"genius",black:"off",green:"off",red:"off"}});
+  try{
+    assert.equal(first.message.type,"joined");
+    assert.equal(second.message.type,"joined");
+    assert.equal(first.message.state.teamCount,2);
+    assert.deepEqual(first.message.state.ai,ai);
+    assert.equal(second.message.state.teamCount,2);
+    assert.deepEqual(second.message.state.ai,ai);
+    const third=await connectRoom(code,"green");
+    assert.equal(third.message.type,"error");
+    third.ws.close();
+  }finally{first.ws.close();second.ws.close()}
+});
 
 test("assigns unique teams and caps rooms at four players",async()=>{
   const code=("T"+Math.random().toString(36).slice(2,7)).toUpperCase();
