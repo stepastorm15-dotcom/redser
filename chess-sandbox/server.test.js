@@ -139,7 +139,7 @@ test("accepts a legal guest rook move and rejects forged diagonal movement",asyn
     send(guest,{type:"move",board:legalBoard,dead:[]});
     const accepted=await legalState;
     assert.equal(accepted.state.board[8].type,"rook");
-    assert.equal(accepted.state.active,"green");
+    assert.equal(accepted.state.active,"white");
 
     const resetState=nextMessage(owner,m=>m.type==="state");
     send(owner,{type:"edit",board:legalBoard,dead:[],active:"black"});
@@ -184,7 +184,7 @@ test("accepts a legal black kingside castle",async()=>{
     const result=await received;
     assert.equal(result.state.board[6].type,"king");
     assert.equal(result.state.board[5].type,"rook");
-    assert.equal(result.state.active,"green");
+    assert.equal(result.state.active,"white");
   }finally{room.close()}
 });
 
@@ -382,4 +382,41 @@ test("does not restore kingside castling after a corner rook moves away and back
     const restored=await reset;
     assert.equal(restored.state.castleRights.blackK,false);
   }finally{room.close()}
+});
+
+
+test("skips empty teams when advancing turns in a two-player room",async()=>{
+  const code=("T"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const whiteResult=await connectRoom(code,"white");
+  const blackResult=await connectRoom(code,"black");
+  const white=whiteResult.ws,black=blackResult.ws;
+  try{
+    const board=sparseBoard();
+    const ready=nextMessage(white,m=>m.type==="state");
+    send(white,{type:"edit",board,dead:[],active:"black"});
+    await ready;
+    const moved=board.map(p=>p?{...p}:null);
+    moved[0]=null;moved[8]={type:"rook",team:"black"};
+    const update=nextMessage(white,m=>m.type==="state");
+    send(black,{type:"move",board:moved,dead:[]});
+    const result=await update;
+    assert.equal(result.state.active,"white");
+  }finally{white.close();black.close()}
+});
+
+test("moves the active turn to an occupied team when its player disconnects",async()=>{
+  const code=("U"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const whiteResult=await connectRoom(code,"white");
+  const blackResult=await connectRoom(code,"black");
+  const white=whiteResult.ws,black=blackResult.ws;
+  try{
+    const ready=nextMessage(white,m=>m.type==="state");
+    send(white,{type:"edit",board:sparseBoard(),dead:[],active:"black"});
+    await ready;
+    const disconnected=nextMessage(white,m=>m.type==="room");
+    black.close();
+    const room=await disconnected;
+    assert.equal(room.state.active,"white");
+    assert.deepEqual(room.state.players.map(p=>p.team),["white"]);
+  }finally{white.close();if(black.readyState===WebSocket.OPEN)black.close()}
 });
