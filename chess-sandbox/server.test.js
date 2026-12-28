@@ -263,3 +263,32 @@ test("rejects an archer shot through an intervening piece",async()=>{
     await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
   }finally{room.close()}
 });
+
+
+test("rejects guest attempts to change disabled-square state",async()=>{
+  const board=sparseBoard();
+  const room=await makeBlackGuestRoom("D",board);
+  try{
+    const forgedDead=nextMessage(room.owner,m=>m.type==="state",350);
+    const moved=board.map(p=>p?{...p}:null);
+    moved[0]=null;moved[8]={type:"rook",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[17]});
+    await assert.rejects(forgedDead,/Timed out/);
+  }finally{room.close()}
+});
+
+test("rejects a pawn double-step across a disabled square",async()=>{
+  const board=kingsOnlyBoard();
+  board[9]={type:"pawn",team:"black"};
+  const room=await makeBlackGuestRoom("Q",board);
+  try{
+    const owner=room.owner;
+    const updated=nextMessage(owner,m=>m.type==="state");
+    send(owner,{type:"edit",board,dead:[17],active:"black"});
+    await updated;
+    const moved=board.map(p=>p?{...p}:null);
+    moved[9]=null;moved[25]={type:"pawn",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[17]});
+    await assert.rejects(nextMessage(owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
