@@ -16,3 +16,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* Latest action stays visible after the piece moves or fires. */
 .sq.last-move{box-shadow:inset 0 0 0 4px #f0c85b}
 .sq.last-move.selected{box-shadow:inset 0 0 0 4px #f0c85b,inset 0 0 0 7px #b9e769}
+
+/* Additional interaction feedback */
+.sq.check-square{box-shadow:inset 0 0 0 5px #e34b4b;background-image:repeating-linear-gradient(135deg,#e34b4b22 0 8px,transparent 8px 16px)}
+#copyInviteBtn{margin-top:8px;width:100%}
+#undoBtn,#redoBtn,#flipBtn,#clearDeadBtn,#exportBtn,#importBtn,#soundBtn{font-size:12px;padding:8px 6px}
