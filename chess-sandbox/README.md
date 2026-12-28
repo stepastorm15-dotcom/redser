@@ -14,7 +14,7 @@ Open http://localhost:3000.
 
 ## Deploy
 
-Render web service, root directory `chess-sandbox`, runtime Node, start command `npm start`.
+The Node WebSocket server can be deployed as a Render web service with root directory `chess-sandbox`, runtime Node, and start command `npm start`. For a static frontend with a separate WebSocket host, set the `content` of `<meta name="chess-ws-url">` in `public/index.html` to the `wss://` endpoint. Leave it empty to connect to the same host as the page.
 
 ## Current scope
 
