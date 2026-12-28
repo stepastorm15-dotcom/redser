@@ -36,6 +36,7 @@ function inferCastleRights(board){
  return rights;
 }
 function validCastleRights(value){return !!value&&["whiteK","whiteQ","blackK","blackQ"].every(k=>typeof value[k]==="boolean")}
+function nextOccupiedTeam(room,after){const order=["white","black","green","red"],occupied=new Set([...room.clients].map(c=>c.team));for(let step=1;step<=order.length;step++){const candidate=order[(order.indexOf(after)+step+order.length)%order.length];if(occupied.has(candidate))return candidate}return after}
 function validBoardPayload(board){
  if(!Array.isArray(board)||board.length!==64)return false;
  const types=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]),teams=new Set(["white","black","green","red"]);
@@ -179,9 +180,9 @@ if(m.type==="move"){
   if(!kingIsSafe(transit,ws.team,r.dead||[]))return;
  }
  if(!kingIsSafe(b,ws.team,r.dead||[]))return;
- r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.castleHistoryStarted=true;if(moving.type==="king"){r.castleRights[ws.team+"K"]=false;r.castleRights[ws.team+"Q"]=false}if(moving.type==="rook"){const row=ws.team==="white"?7:0;if(from===row*8)r.castleRights[ws.team+"Q"]=false;if(from===row*8+7)r.castleRights[ws.team+"K"]=false}for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(oldBoard[row*8+file]?.type==="rook"&&oldBoard[row*8+file]?.team===side&&oldBoard[row*8+file]?.type==="rook"&&!(b[row*8+file]?.team===side&&b[row*8+file]?.type==="rook"))r.castleRights[side+suffix]=false}r.enPassant=moving.type==="pawn"&&Math.abs(to-from)===16?{target:(from+to)/2,victim:to,team:ws.team}:null;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
+ r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.castleHistoryStarted=true;if(moving.type==="king"){r.castleRights[ws.team+"K"]=false;r.castleRights[ws.team+"Q"]=false}if(moving.type==="rook"){const row=ws.team==="white"?7:0;if(from===row*8)r.castleRights[ws.team+"Q"]=false;if(from===row*8+7)r.castleRights[ws.team+"K"]=false}for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(oldBoard[row*8+file]?.type==="rook"&&oldBoard[row*8+file]?.team===side&&oldBoard[row*8+file]?.type==="rook"&&!(b[row*8+file]?.team===side&&b[row*8+file]?.type==="rook"))r.castleRights[side+suffix]=false}r.enPassant=moving.type==="pawn"&&Math.abs(to-from)===16?{target:(from+to)/2,victim:to,team:ws.team}:null;r.active=nextOccupiedTeam(r,ws.team);saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
-});ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}})});
+});ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;if(r.clients.size&&! [...r.clients].some(c=>c.team===r.active))r.active=nextOccupiedTeam(r,ws.team);saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}})});
 process.on("SIGTERM",()=>{saveRooms();server.close(()=>process.exit(0))});process.on("SIGINT",()=>{saveRooms();server.close(()=>process.exit(0))});
 const port=process.env.PORT||3000;server.listen(port,"0.0.0.0",()=>console.log("Chess Sandbox listening on "+port));
