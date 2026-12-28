@@ -5,7 +5,7 @@ compatibility_date = "2026-12-27"
 [[d1_databases]]
 binding = "DB"
 database_name = "redser-messenger"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "fc176c7e-0873-41da-acbf-e7dc354cc31d"
 migrations_dir = "migrations"
 
 # Set SESSION_SECRET with: npx wrangler secret put SESSION_SECRET
