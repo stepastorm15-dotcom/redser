@@ -2,7 +2,26 @@ const http=require("http"),fs=require("fs"),path=require("path"),WebSocket=requi
 const root=path.join(__dirname,"public"),rooms=new Map();const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml"};
 const server=http.createServer((req,res)=>{let p=decodeURIComponent((req.url||"/").split("?")[0]);if(p==="/")p="/index.html";let f=path.join(root,p);if(!f.startsWith(root)){res.writeHead(403).end();return}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404).end("Not found");return}res.writeHead(200,{"Content-Type":mime[path.extname(f)]||"application/octet-stream"}).end(b)})});
 const wss=new WebSocket.Server({server});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
-wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});let r=rooms.get(code);if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r)}ws.room=r;ws.name=String(m.name||"Игрок").slice(0,24);ws.team=m.team||"black";if(r.clients.size===0)r.owner=ws;r.clients.add(ws);send(ws,{type:"joined",code,owner:r.owner===ws,team:ws.team,state:snapshot(r)});broadcast(r,{type:"room",state:snapshot(r)});return}
+wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
+ let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+ if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
+ let r=rooms.get(code);
+ if(!r){r={code,clients:new Set(),owner:ws,board:m.board||null,dead:[],active:"white"};rooms.set(code,r)}
+ if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
+ const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
+ const occupied=new Set([...r.clients].map(c=>c.team));
+ let assigned;
+ if(r.clients.size===0)assigned="white";
+ else if(!occupied.has(requested))assigned=requested;
+ else assigned=["white","black","green","red"].find(t=>!occupied.has(t));
+ if(!assigned)return send(ws,{type:"error",message:"Свободных команд больше нет."});
+ ws.room=r;ws.name=String(m.name||"Игрок").slice(0,24);ws.team=assigned;
+ if(r.clients.size===0)r.owner=ws;
+ r.clients.add(ws);
+ send(ws,{type:"joined",code,owner:r.owner===ws,team:ws.team,state:snapshot(r)});
+ broadcast(r,{type:"room",state:snapshot(r)});
+ return
+}
 const r=ws.room;if(!r)return;
 if(m.type==="edit"&&ws===r.owner){r.board=m.board;r.dead=m.dead||[];r.active=m.active||"white";broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
