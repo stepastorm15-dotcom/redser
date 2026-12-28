@@ -41,4 +41,4 @@ The HTTP server serves the PWA manifest with its dedicated `application/manifest
 
 ## Server smoke tests
 
-Run `npm test` from this directory. The built-in Node.js test runner starts an isolated local server process and checks the app shell, security headers, HEAD handling, PWA manifest MIME/cache headers, unsupported methods, path traversal protection, and WebSocket room team assignment/capacity.
+Run `npm test` from this directory. The built-in Node.js test runner starts an isolated local server process and checks the app shell, security headers, HEAD handling, PWA manifest MIME/cache headers, unsupported methods, path traversal protection, and WebSocket room team assignment/capacity, and server-side acceptance/rejection of guest rook moves.
