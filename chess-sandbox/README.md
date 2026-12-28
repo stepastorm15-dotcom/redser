@@ -14,8 +14,23 @@ Open http://localhost:3000.
 
 ## Deploy
 
-The Node WebSocket server can be deployed as a Render web service with root directory `chess-sandbox`, runtime Node, and start command `npm start`. For a static frontend with a separate WebSocket host, set the `content` of `<meta name="chess-ws-url">` in `public/index.html` to the `wss://` endpoint. Leave it empty to connect to the same host as the page.
+The Node WebSocket server can run on a Node host with root directory `chess-sandbox`, runtime Node, and start command `npm start`.
 
+### Cloudflare multiplayer backend
+
+A separate WebSocket backend is available using a Durable Object per room. It stores room state in Durable Object storage and uses hibernatable WebSockets. To deploy it:
+
+```bash
+cd chess-sandbox
+npm install
+npx wrangler login
+npm run deploy:cloudflare
+```
+
+After deployment, copy the Worker `workers.dev` HTTPS origin (for example, `https://chess-sandbox-rooms.<account>.workers.dev`). In `public/index.html`, set the `content` value of `meta[name="chess-ws-url"]` to the same origin with `https://` changed to `wss://`. The client appends the room code to this URL automatically. Then publish the static `public/` directory on GitHub Pages as usual.
+
+The Cloudflare adapter is a first deployment target and should be tested with two browser sessions before public play. The existing Node server remains available for local development and Node hosting.
+ 
 ## Current scope
 
 The board includes undo/redo (also Ctrl+Z/Ctrl+Y), board rotation, check highlighting, a captured-piece tray, sound toggle, JSON import/export, and automatic local-session saving in the browser. Room invitations can be copied, and chat/join fields support Enter. These are client-side conveniences; multiplayer undo is restricted to the room owner.
