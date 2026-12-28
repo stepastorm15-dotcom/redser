@@ -26,3 +26,6 @@ Includes solo sandbox, a basic classic-move mode, shared rooms, invitation links
 ## Added piece presentation
 
 The sandbox now includes a decorative flag-bearer token (⚑), board coordinate labels, keyboard navigation between focused squares, and persistent board orientation and sound preferences. JSON export/import now preserves move history, captured pieces, castling rights, en-passant target, and last move. The flag-bearer is a sandbox decoration only; no chess movement rule has been assigned to it.
+
+
+Recent reliability pass: multiplayer validation now accepts the decorative flag-bearer and permits an archer to shoot the first occupied square in its line, including a friendly piece, matching the client sandbox rule. Archer shots that would expose the shooter king are rejected before creating undo/capture history. JSON import validates archer ammunition and reload values; export records its timestamp. The board controls have additional mobile layout and keyboard-focus improvements.
