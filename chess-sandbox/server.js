@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
 function saveRooms(){
  try{
   fs.mkdirSync(dataDir,{recursive:true});
-  const data=[...rooms.values()].map(r=>({code:r.code,board:r.board,dead:r.dead,active:r.active,enPassant:r.enPassant||null,castleRights:r.castleRights||null}));
+  const data=[...rooms.values()].map(r=>({code:r.code,board:r.board,dead:r.dead,active:r.active,enPassant:r.enPassant||null,castleRights:r.castleRights||null,castleHistoryStarted:!!r.castleHistoryStarted}));
   const temp=roomsFile+".tmp";fs.writeFileSync(temp,JSON.stringify(data));fs.renameSync(temp,roomsFile);
  }catch(e){console.error("Could not save rooms:",e.message)}
 }
@@ -22,7 +22,7 @@ try{
  if(fs.existsSync(roomsFile)){
   const saved=JSON.parse(fs.readFileSync(roomsFile,"utf8"));
   for(const x of saved)if(x&&typeof x.code==="string"&&/^[A-Z0-9]{1,8}$/.test(x.code)&&validBoardPayload(x.board)){
-   rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white",enPassant:x.enPassant&&Number.isInteger(x.enPassant.target)&&Number.isInteger(x.enPassant.victim)&&["white","black","green","red"].includes(x.enPassant.team)?x.enPassant:null,castleRights:validCastleRights(x.castleRights)?x.castleRights:(x.board?inferCastleRights(x.board):null)});
+   rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white",enPassant:x.enPassant&&Number.isInteger(x.enPassant.target)&&Number.isInteger(x.enPassant.victim)&&["white","black","green","red"].includes(x.enPassant.team)?x.enPassant:null,castleRights:validCastleRights(x.castleRights)?x.castleRights:(x.board?inferCastleRights(x.board):null),castleHistoryStarted:x.castleHistoryStarted===true});
   }
  }
 }catch(e){console.error("Could not load saved rooms:",e.message)}
@@ -95,12 +95,12 @@ function kingIsSafe(board,team,dead=[]){
  for(let i=0;i<64;i++){const p=board[i];if(p&&p.team!==team&&attacked(i,p))return false}
  return true;
 }
-const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
+const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:!!r.castleHistoryStarted,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
  if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
  let r=rooms.get(code);
- if(!r){const candidate=validBoardPayload(m.board)?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white",enPassant:null,castleRights:candidate?inferCastleRights(candidate):null};rooms.set(code,r);saveRooms()}
+ if(!r){const candidate=validBoardPayload(m.board)?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white",enPassant:null,castleRights:candidate?inferCastleRights(candidate):null,castleHistoryStarted:false};rooms.set(code,r);saveRooms()}
  if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
  const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
  const occupied=new Set([...r.clients].map(c=>c.team));
@@ -117,7 +117,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;const hadKings=(r.board||[]).some(p=>p?.type==="king"&&(p.team==="white"||p.team==="black"));r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board);if(!r.castleRights||!hadKings)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;const hadKings=(r.board||[]).some(p=>p?.type==="king"&&(p.team==="white"||p.team==="black"));r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];const inferred=inferCastleRights(m.board);if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";r.enPassant=null;saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
@@ -179,7 +179,7 @@ if(m.type==="move"){
   if(!kingIsSafe(transit,ws.team,r.dead||[]))return;
  }
  if(!kingIsSafe(b,ws.team,r.dead||[]))return;
- r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);if(moving.type==="king"){r.castleRights[ws.team+"K"]=false;r.castleRights[ws.team+"Q"]=false}if(moving.type==="rook"){const row=ws.team==="white"?7:0;if(from===row*8)r.castleRights[ws.team+"Q"]=false;if(from===row*8+7)r.castleRights[ws.team+"K"]=false}for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(oldBoard[row*8+file]?.type==="rook"&&oldBoard[row*8+file]?.team===side&&oldBoard[row*8+file]?.type==="rook"&&!(b[row*8+file]?.team===side&&b[row*8+file]?.type==="rook"))r.castleRights[side+suffix]=false}r.enPassant=moving.type==="pawn"&&Math.abs(to-from)===16?{target:(from+to)/2,victim:to,team:ws.team}:null;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
+ r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.castleHistoryStarted=true;if(moving.type==="king"){r.castleRights[ws.team+"K"]=false;r.castleRights[ws.team+"Q"]=false}if(moving.type==="rook"){const row=ws.team==="white"?7:0;if(from===row*8)r.castleRights[ws.team+"Q"]=false;if(from===row*8+7)r.castleRights[ws.team+"K"]=false}for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(oldBoard[row*8+file]?.type==="rook"&&oldBoard[row*8+file]?.team===side&&oldBoard[row*8+file]?.type==="rook"&&!(b[row*8+file]?.team===side&&b[row*8+file]?.type==="rook"))r.castleRights[side+suffix]=false}r.enPassant=moving.type==="pawn"&&Math.abs(to-from)===16?{target:(from+to)/2,victim:to,team:ws.team}:null;r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
 });ws.on("close",()=>{const r=ws.room;if(r){r.clients.delete(ws);if(r.owner===ws)r.owner=r.clients.values().next().value||null;saveRooms();broadcast(r,{type:"room",state:snapshot(r)})}})});
