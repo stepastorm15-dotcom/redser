@@ -13,14 +13,24 @@ on:
 permissions:
   contents: read
 jobs:
-  syntax:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check server syntax
-        run: node --check chess-sandbox/server.js
-      - name: Check browser script syntax
-        run: node --check chess-sandbox/public/app.js
+      - name: Install dependencies
+        working-directory: chess-sandbox
+        run: npm install
+      - name: Run server smoke tests
+        working-directory: chess-sandbox
+        run: npm test
+      - name: Check JavaScript syntax
+        working-directory: chess-sandbox
+        run: |
+          node --check server.js
+          node --check server.test.js
+          node --check public/app.js
