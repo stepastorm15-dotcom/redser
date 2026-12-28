@@ -78,7 +78,10 @@ function movesFor(pos,side,ep=epTarget,rights=castleRights){
     for(let to=0;to<64;to++)if(legal(from,to,p))out.push({from,to,kind:"move"});
     if(p.type==="archer"&&(p.ammo??3)>0&&!(p.reload>0)){
       const to=archerShotTarget(pos,from,side);
-      if(to>=0)out.push({from,to,kind:"shoot"});
+      if(to>=0){
+        const after=pos.slice();after[to]=null;
+        if(!inCheck(after,side))out.push({from,to,kind:"shoot"});
+      }
     }
   }
   board=liveBoard;epTarget=liveEp;castleRights=liveRights;return out;
@@ -123,7 +126,10 @@ function evaluate(pos){
     if(p.type==="archer"){
       score+=sign*((p.ammo??3)*24-(p.reload??0)*13);
       const target=archerShotTarget(pos,i,p.team);
-      if(target>=0)score+=sign*(pieceValue[pos[target].type]||100)*.13;
+      if(target>=0){
+        const targetValue=pieceValue[pos[target].type]||100;
+        score+=sign*(pos[target].team===p.team?-targetValue:targetValue)*.13;
+      }
     }
   }
   if(!blackKing)return -25000;if(!whiteKing)return 25000;return score;
