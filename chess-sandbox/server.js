@@ -45,10 +45,19 @@ if(m.type==="move"){
  const b=m.board,oldBoard=r.board||[];
  if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[])||m.dead.length>64)return;
  const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer"]);
- if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team))))return;
+ if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team)||(p.type==="archer"&&(!Number.isInteger(p.ammo??3)||(p.ammo??3)<0||(p.ammo??3)>3||!Number.isInteger(p.reload??0)||(p.reload??0)<0||(p.reload??0)>3))||(p.type!=="archer"&&("ammo" in p||"reload" in p)))))return;
+ if((m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63))return;
  const changed=[];for(let i=0;i<64;i++)if(JSON.stringify(b[i])!==JSON.stringify(oldBoard[i]))changed.push(i);
  if(changed.length<2||changed.length>4)return;
- const samePiece=(a,z)=>!!a&&!!z&&a.team===z.team&&a.type===z.type&&JSON.stringify({...a,ammo:undefined,reload:undefined})===JSON.stringify({...z,ammo:undefined,reload:undefined});
+ const samePiece=(a,z)=>{
+  if(!a||!z||a.team!==z.team||a.type!==z.type)return false;
+  if(a.type==="archer"){
+   const oldAmmo=a.ammo??3,oldReload=a.reload??0;
+   const expectedAmmo=oldReload===1?3:oldAmmo,expectedReload=Math.max(0,oldReload-1);
+   return (z.ammo??3)===expectedAmmo&&(z.reload??0)===expectedReload;
+  }
+  return JSON.stringify(a)===JSON.stringify(z);
+ };
  // A shot changes only the archer's ammunition and removes the first piece on its file.
  let shotFrom=-1;
  for(const i of changed){const a=oldBoard[i],z=b[i];if(a?.team===ws.team&&a.type==="archer"&&z?.team===ws.team&&z.type==="archer"&&Number(z.ammo)===Number(a.ammo??3)-1&&z.reload===(Number(z.ammo)===0?3:(a.reload||0)))shotFrom=i}
