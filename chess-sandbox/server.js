@@ -62,6 +62,29 @@ function validateGuestMove(board,from,to,team,dead,extras){
  }
  return false;
 }
+function kingIsSafe(board,team,dead=[]){
+ const kings=[];for(let i=0;i<64;i++)if(board[i]?.team===team&&board[i]?.type==="king")kings.push(i);
+ if(!kings.length)return true;
+ const king=kings[0],kx=king%8,ky=Math.floor(king/8);
+ const attacked=(from,p)=>{
+  const x=from%8,y=Math.floor(from/8),dx=kx-x,dy=ky-y,ax=Math.abs(dx),ay=Math.abs(dy);
+  if(p.type==="pawn"||p.type==="rider")return ax===1&&dy===(p.team==="white"?-1:1);
+  if(p.type==="archer"){
+   if(dx!==0||Math.sign(dy)!==(p.team==="white"?-1:1)||(p.ammo??3)<=0||(p.reload??0)>0)return false;
+   for(let yy=y+(p.team==="white"?-1:1);yy!==ky;yy+=p.team==="white"?-1:1)if(board[yy*8+x]||dead.includes(yy*8+x))return false;
+   return true;
+  }
+  if(p.type==="knight")return ax*ay===2;
+  if(p.type==="king")return Math.max(ax,ay)===1;
+  let line=false;if(p.type==="rook")line=dx===0||dy===0;else if(p.type==="bishop")line=ax===ay;else if(p.type==="queen")line=dx===0||dy===0||ax===ay;
+  if(!line||(!dx&&!dy))return false;
+  const sx=Math.sign(dx),sy=Math.sign(dy);let xx=x+sx,yy=y+sy;
+  while(xx!==kx||yy!==ky){const i=yy*8+xx;if(board[i]||dead.includes(i))return false;xx+=sx;yy+=sy}
+  return true;
+ };
+ for(let i=0;i<64;i++){const p=board[i];if(p&&p.team!==team&&attacked(i,p))return false}
+ return true;
+}
 const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
