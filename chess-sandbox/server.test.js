@@ -161,8 +161,8 @@ async function makeBlackGuestRoom(prefix,board){
   const owner=ownerResult.ws,guest=guestResult.ws;
   const state=nextMessage(owner,m=>m.type==="state");
   send(owner,{type:"edit",board,dead:[],active:"black"});
-  await state;
-  return {owner,guest,close(){owner.close();guest.close()}};
+  const setup=await state;
+  return {owner,guest,setup,close(){owner.close();guest.close()}};
 }
 function kingsOnlyBoard(){
   const board=Array(64).fill(null);
@@ -311,6 +311,7 @@ test("does not restore castling rights after a king moves back to its starting s
   board[7]={type:"rook",team:"black"};
   const room=await makeBlackGuestRoom("R",board);
   try{
+    assert.equal(room.setup.state.castleRights.blackK,true);
     const away=board.map(p=>p?{...p}:null);
     away[4]=null;away[3]={type:"king",team:"black"};
     const movedState=nextMessage(room.owner,m=>m.type==="state");
@@ -328,5 +329,21 @@ test("does not restore castling rights after a king moves back to its starting s
     castle[7]=null;castle[5]={type:"rook",team:"black"};
     send(room.guest,{type:"move",board:castle,dead:[]});
     await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
+
+
+test("revokes castling rights when the owner removes a corner rook",async()=>{
+  const board=kingsOnlyBoard();
+  board[7]={type:"rook",team:"black"};
+  const room=await makeBlackGuestRoom("X",board);
+  try{
+    assert.equal(room.setup.state.castleRights.blackK,true);
+    const edited=board.map(p=>p?{...p}:null);
+    edited[7]=null;
+    const updated=nextMessage(room.guest,m=>m.type==="state");
+    send(room.owner,{type:"edit",board:edited,dead:[],active:"black"});
+    const state=await updated;
+    assert.equal(state.state.castleRights.blackK,false);
   }finally{room.close()}
 });
