@@ -91,7 +91,7 @@ function validateMove(oldB,newB,dead,team,ep,rights) {
 const VALUE={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240,flagbearer:0};
 function clearLine(board,from,to,dead){const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),sx=Math.sign(tx-fx),sy=Math.sign(ty-fy);let x=fx+sx,y=fy+sy;while(x!==tx||y!==ty){const i=y*8+x;if(board[i]||dead.includes(i))return false;x+=sx;y+=sy}return true}
 function aiLegal(board,from,to,team,dead,ep){
-  const p=board[from],target=board[to];if(!p||p.team!==team||dead.includes(from)||dead.includes(to)||target?.team===team||from===to)return false;
+  const p=board[from],target=board[to];if(!p||p.team!==team||dead.includes(from)||dead.includes(to)||target?.team===team||target?.type==="king"||from===to)return false;
   const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1;
   let ok=false;
   if(p.type==="knight")ok=ax*ay===2;
@@ -126,7 +126,7 @@ function aiMoves(room,team){
   return out;
 }
 function makeAIMove(room,move){
-  const b=copyBoard(room.board||Array(64).fill(null)),p={...b[move.from]},team=p.team;
+  const b=copyBoard(room.board||Array(64).fill(null)),p={...b[move.from]},team=p.team;if(!room.castleRights)room.castleRights=rightsFor(b);
   if(move.kind==="shoot"){
     b[move.to]=null;p.ammo=Math.max(0,(p.ammo??3)-1);if(p.ammo===0)p.reload=3;b[move.from]=p;
     room.board=b;room.dead=[...new Set([...(room.dead||[]),move.to])];return;
@@ -189,7 +189,7 @@ export class ChessRoom extends DurableObject {
       if(!assigned){this.send(ws,{type:"error",message:"Все места игроков в этой комнате заняты или управляются ИИ."});return}
       const id=crypto.randomUUID(),player={id,name:String(m.name||"Игрок").slice(0,24),team:assigned};
       if(!r.ownerId)r.ownerId=id;r.players.push(player);ws.serializeAttachment({id,name:player.name,team:player.team});
-      await this.ctx.storage.put("room",r);this.send(ws,{type:"joined",code:r.code,owner:r.ownerId===id,team:player.team,state:this.snapshot(r)});this.broadcast(r,"room",{state:this.snapshot(r)});return;
+      await this.ctx.storage.put("room",r);this.send(ws,{type:"joined",code:r.code,owner:r.ownerId===id,team:player.team,state:this.snapshot(r)});this.broadcast(r,"room",{state:this.snapshot(r)});await this.scheduleAI(r);return;
     }
     if(!r||!meta.id)return;
     const player=r.players.find(p=>p.id===meta.id);if(!player)return;
