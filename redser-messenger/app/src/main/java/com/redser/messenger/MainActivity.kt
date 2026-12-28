@@ -556,6 +556,7 @@ private fun HomeScreen(
     var showCreateChannel by remember { mutableStateOf(false) }
     var newChannelName by remember { mutableStateOf("") }
     var selectedChannel by remember { mutableStateOf<String?>(null) }
+    var channelNameDraft by remember { mutableStateOf("") }
     var channelPostDraft by remember { mutableStateOf("") }
     var editingPostIndex by remember { mutableStateOf<Int?>(null) }
     var editingPostDraft by remember { mutableStateOf("") }
@@ -783,7 +784,7 @@ private fun HomeScreen(
             if (activeTab == "Каналы") {
                 item {
                     myChannels.filter { it.contains(searchQuery, ignoreCase = true) }.forEach { channel ->
-                        FeatureRow("📢", channel, "Открыть управление каналом · локально", { selectedChannel = channel })
+                        FeatureRow("📢", channel, "Открыть управление каналом · локально", { selectedChannel = channel; channelNameDraft = channel })
                     }
                     OutlinedButton(onClick = { showCreateChannel = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) { Text("＋ Создать канал") }
                     if (showCreateChannel) {
@@ -881,7 +882,30 @@ private fun HomeScreen(
             text = {
                 Column {
                     Text("Локальный канал Redser · публикации видны только на этом устройстве.", color = Muted, fontSize = 12.sp)
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = channelNameDraft,
+                        onValueChange = { channelNameDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Название канала") },
+                        singleLine = true
+                    )
+                    TextButton(
+                        onClick = {
+                            val renamed = channelNameDraft.trim()
+                            if (renamed.isNotEmpty() && myChannels.none { it != channel && it.equals(renamed, ignoreCase = true) }) {
+                                val position = myChannels.indexOf(channel)
+                                if (position >= 0) myChannels[position] = renamed
+                                channelPosts = channelPosts - channel + (renamed to channelPosts[channel].orEmpty())
+                                channelReactions = channelReactions - channel + (renamed to channelReactions[channel].orEmpty())
+                                selectedChannel = renamed
+                            }
+                        },
+                        enabled = channelNameDraft.trim().isNotEmpty() &&
+                            !channelNameDraft.trim().equals(channel, ignoreCase = true) &&
+                            myChannels.none { it != channel && it.equals(channelNameDraft.trim(), ignoreCase = true) }
+                    ) { Text("Переименовать канал") }
+                    Spacer(Modifier.height(4.dp))
                     OutlinedTextField(
                         value = channelPostDraft,
                         onValueChange = { channelPostDraft = it },
