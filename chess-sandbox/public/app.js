@@ -41,8 +41,14 @@ function isAttacked(pos,target,bySide){
   for(let from=0;from<64&&!attacked;from++){
     const p=board[from];if(!p||p.team!==bySide)continue;
     const dx=tx-from%8,dy=ty-Math.floor(from/8);
-    if(p.type==="pawn"){const forward=p.team==="white"?-1:1;attacked=Math.abs(dx)===1&&dy===forward;continue}
+    if(p.type==="pawn"||p.type==="rider"&&Math.abs(dx)===1&&dy===(p.team==="white"?-1:1)){const forward=p.team==="white"?-1:1;attacked=Math.abs(dx)===1&&dy===forward;continue}
     if(p.type==="king"){attacked=Math.max(Math.abs(dx),Math.abs(dy))===1;continue}
+    if(p.type==="archer"){
+      if((p.ammo??3)<=0||p.reload>0)continue;
+      const step=p.team==="white"?-8:8;
+      for(let to=from+step;to>=0&&to<64;to+=step){if(pos[to]){attacked=to===target;break}}
+      continue;
+    }
     attacked=pseudoLegal(from,target,p);
   }
   board=live;return attacked;
