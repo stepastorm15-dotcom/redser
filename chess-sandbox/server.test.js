@@ -98,6 +98,19 @@ test("honors configured team count and keeps the creator's AI settings",async()=
   }finally{first.ws.close();second.ws.close()}
 });
 
+test("AI-controlled teams do not consume human seats",async()=>{
+  const code=("A"+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const first=await connectRoom(code,"white",{teamCount:2,ai:{white:"genius",black:"off",green:"off",red:"off"}});
+  try{
+    assert.equal(first.message.type,"joined");
+    assert.equal(first.message.team,"black");
+    assert.equal(first.message.state.ai.white,"genius");
+    const extra=await connectRoom(code,"black");
+    assert.equal(extra.message.type,"error");
+    extra.ws.close();
+  }finally{first.ws.close()}
+});
+
 test("assigns unique teams and caps rooms at four players",async()=>{
   const code=("T"+Math.random().toString(36).slice(2,7)).toUpperCase();
   const players=[];
