@@ -135,6 +135,7 @@ if(m.type==="move"){
    const step=ws.team==="white"?-8:8;let target=shotFrom+step;while(target>=0&&target<64&&!oldBoard[target])target+=step;
    if(target<0||target>=64||!changed.includes(target)||b[target]!==null)return;
    
+   if(!kingIsSafe(b,ws.team,r.dead||[]))return;
    r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);saveRooms();broadcast(r,{type:"state",state:snapshot(r)});return;
  }
  const from=changed.find(i=>oldBoard[i]?.team===ws.team&&b[i]===null);
@@ -155,6 +156,7 @@ if(m.type==="move"){
    if(rookFrom===undefined||rookTo===undefined||!samePiece(oldBoard[rookFrom],b[rookTo]))return;
  }else if(extras.length>2)return;
  // Guests may update only their own move; turn ownership is derived on the server.
+ if(!kingIsSafe(b,ws.team,r.dead||[]))return;
  r.board=b;r.dead=m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64);r.active=({white:"black",black:"green",green:"red",red:"white"})[ws.team];saveRooms();broadcast(r,{type:"state",state:snapshot(r)})
 }
 if(m.type==="chat"){let msg=String(m.text||"").trim().slice(0,400);if(msg)broadcast(r,{type:"chat",name:ws.name,text:msg})}
