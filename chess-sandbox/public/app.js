@@ -58,7 +58,7 @@ function botMove(){
   let choice=ranked[0];
   if(ranked.length>1&&Math.random()<settings.blunder){const pool=ranked.slice(1,Math.min(ranked.length,level==="genius"?4:7));choice=pool[Math.floor(Math.random()*pool.length)]||choice}
   board=applyBotMove(root,choice.m);active="white";botThinking=false;
-  const labels={genius:"Гений",strong:"Сильный",human:"Человечный"};
+  const labels={genius:"Гений",strong:"Сильный",human:"Тупой — автор сайта"};
   $("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
 }
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("#lobby").classList.toggle("hidden",mode!=="multi");$("#status").textContent=mode==="multi"?"Онлайн-режим":mode==="chess"?"Классические шахматы":"Локальная песочница";tool="move";document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x.dataset.tool==="move"));render()});document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;selected=-1;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b))});$("#turnBtn").onclick=()=>{active=({white:"black",black:"green",green:"red",red:"white"})[active];board.forEach(p=>{if(p?.type==="archer"&&p.reload>0){p.reload--;if(p.reload===0)p.ammo=3}});sync();render()};
