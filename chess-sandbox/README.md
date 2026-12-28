@@ -32,3 +32,7 @@ Recent reliability pass: multiplayer validation now accepts the decorative flag-
 
 
 Additional polish: local autosaves now retain the finished-game flag, websocket messages are parsed defensively, chat is bounded to the latest 80 messages and autoscrolls, and connection errors show a retry hint. Piece rendering tolerates unknown piece identifiers without crashing.
+
+## Multiplayer move validation
+
+Guest moves are now checked by the server against the moving piece's movement geometry, path obstruction, team ownership, promotion, en-passant capture, and castling rook displacement. This reduces accidental or trivial forged board updates, but it is not a complete anti-cheat system: the server does not yet independently verify king safety, check, checkmate, or all castling attack conditions.
