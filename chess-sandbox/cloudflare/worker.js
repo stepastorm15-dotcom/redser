@@ -88,6 +88,72 @@ function validateMove(oldB,newB,dead,team,ep,rights) {
   if(!kingSafe(newB,team,dead))return null;
   return {from,to,p};
 }
+const VALUE={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240,flagbearer:0};
+function clearLine(board,from,to,dead){const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),sx=Math.sign(tx-fx),sy=Math.sign(ty-fy);let x=fx+sx,y=fy+sy;while(x!==tx||y!==ty){const i=y*8+x;if(board[i]||dead.includes(i))return false;x+=sx;y+=sy}return true}
+function aiLegal(board,from,to,team,dead,ep){
+  const p=board[from],target=board[to];if(!p||p.team!==team||dead.includes(from)||dead.includes(to)||target?.team===team||from===to)return false;
+  const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1;
+  let ok=false;
+  if(p.type==="knight")ok=ax*ay===2;
+  else if(p.type==="king")ok=Math.max(ax,ay)===1;
+  else if(p.type==="rook")ok=(dx===0||dy===0)&&clearLine(board,from,to,dead);
+  else if(p.type==="bishop")ok=ax===ay&&clearLine(board,from,to,dead);
+  else if(p.type==="queen")ok=(dx===0||dy===0||ax===ay)&&clearLine(board,from,to,dead);
+  else if(["pawn","rider","archer"].includes(p.type)){
+    ok=(p.type==="rider"&&ax*ay===2)||(dx===0&&!target&&dy===forward)||(dx===0&&!target&&dy===2*forward&&fy===home&&!board[from+forward*8]&&!dead.includes(from+forward*8))||(ax===1&&dy===forward&&target&&target.team!==team);
+    if(!ok&&ax===1&&dy===forward&&!target&&ep?.target===to&&ep.team!==team&&ep.victim===to+(team==="white"?8:-8)&&board[ep.victim]?.type==="pawn"&&board[ep.victim]?.team===ep.team)ok=true;
+  }
+  if(!ok)return false;
+  const next=copyBoard(board);
+  if(["pawn","rider","archer"].includes(p.type)&&to===ep?.target&&fx!==tx&&!target)next[ep.victim]=null;
+  next[to]={...p};next[from]=null;
+  if(["pawn","rider","archer"].includes(p.type)&&(ty===0||ty===7))next[to].type="queen";
+  return kingSafe(next,team,dead);
+}
+function aiMoves(room,team){
+  const b=room.board||Array(64).fill(null),dead=room.dead||[],out=[];
+  for(let from=0;from<64;from++)if(b[from]?.team===team&&!dead.includes(from)){
+    const p=b[from];
+    for(let to=0;to<64;to++)if(aiLegal(b,from,to,team,dead,room.enPassant))out.push({kind:"move",from,to});
+    if(p.type==="archer"&&(p.ammo??3)>0&&(p.reload??0)===0){
+      const step=team==="white"?-8:8;let to=from+step;while(to>=0&&to<64&&!b[to])to+=step;
+      if(to>=0&&to<64&&b[to]?.type!=="king"){
+        const after=copyBoard(b);after[to]=null;
+        if(kingSafe(after,team,dead))out.push({kind:"shoot",from,to});
+      }
+    }
+  }
+  return out;
+}
+function makeAIMove(room,move){
+  const b=copyBoard(room.board||Array(64).fill(null)),p={...b[move.from]},team=p.team;
+  if(move.kind==="shoot"){
+    b[move.to]=null;p.ammo=Math.max(0,(p.ammo??3)-1);if(p.ammo===0)p.reload=3;b[move.from]=p;
+    room.board=b;room.dead=[...new Set([...(room.dead||[]),move.to])];return;
+  }
+  const captured=b[move.to];
+  if(["pawn","rider","archer"].includes(p.type)&&move.to===room.enPassant?.target&&move.from%8!==move.to%8&&!captured)b[room.enPassant.victim]=null;
+  if(p.type==="king"){room.castleRights[team+"K"]=false;room.castleRights[team+"Q"]=false}
+  if(p.type==="rook"){const row=team==="white"?7:0;if(move.from===row*8)room.castleRights[team+"Q"]=false;if(move.from===row*8+7)room.castleRights[team+"K"]=false}
+  if(captured?.type==="rook"){const row=captured.team==="white"?7:0;if(move.to===row*8)room.castleRights[captured.team+"Q"]=false;if(move.to===row*8+7)room.castleRights[captured.team+"K"]=false}
+  room.enPassant=["pawn","rider","archer"].includes(p.type)&&Math.abs(move.to-move.from)===16?{target:(move.from+move.to)/2,victim:move.to,team}:null;
+  b[move.to]=p;b[move.from]=null;if(["pawn","rider","archer"].includes(p.type)&&(Math.floor(move.to/8)===0||Math.floor(move.to/8)===7))b[move.to].type="queen";
+  for(const piece of b)if(piece?.team===team&&piece.type==="archer"&&(piece.reload??0)>0){piece.reload--;if(piece.reload===0)piece.ammo=3}
+  room.board=b;room.active=nextTeam(room,team);
+}
+function chooseAIMove(room,moves){
+  const level=room.ai[room.active]||"human";
+  const ranked=moves.map(move=>{
+    const target=room.board[move.to],piece=room.board[move.from],capture=target&&target.team!==room.active?(VALUE[target.type]||0):0;
+    const fx=move.from%8,fy=Math.floor(move.from/8),tx=move.to%8,ty=Math.floor(move.to/8);
+    const center=7-(Math.abs(3.5-tx)+Math.abs(3.5-ty)),progress=(room.active==="white"?fy-ty:ty-fy);
+    const shot=move.kind==="shoot"?((VALUE[target?.type]||0)*0.7):0;
+    return {move,score:capture*2+shot+center*(["knight","bishop","rider"].includes(piece.type)?7:2)+progress*4+Math.random()*12};
+  }).sort((a,b)=>b.score-a.score);
+  if(level==="human")return moves[Math.floor(Math.random()*moves.length)];
+  const pool=ranked.slice(0,Math.min(level==="genius"?2:5,ranked.length));
+  return pool[Math.floor(Math.random()*pool.length)].move;
+}
 function newRoom(code,m) {
   const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):4;
   const ai=validAI(m.ai)?{...EMPTY_AI(),...m.ai}:EMPTY_AI();
@@ -107,7 +173,7 @@ export class ChessRoom extends DurableObject {
   constructor(ctx,env){super(ctx,env);this.ctx=ctx}
   async room(){return await this.ctx.storage.get("room")||null}
   send(ws,m){try{ws.send(JSON.stringify(m))}catch{}}
-  snapshot(r){return {board:r.board,dead:r.dead,active:r.active,teamCount:r.teamCount,ai:r.ai,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:r.castleHistoryStarted,players:r.players.map(p=>({name:p.name,team:p.team,owner:p.id===r.ownerId}))}}
+  snapshot(r){return {serverAI:true,board:r.board,dead:r.dead,active:r.active,teamCount:r.teamCount,ai:r.ai,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:r.castleHistoryStarted,players:r.players.map(p=>({name:p.name,team:p.team,owner:p.id===r.ownerId}))}}
   broadcast(r,type,extra={}){for(const ws of this.ctx.getWebSockets()){const a=ws.deserializeAttachment()||{};this.send(ws,{type,...extra,owner:a.id===r.ownerId})}}
   async fetch(request){if(request.headers.get("Upgrade")!=="websocket")return new Response("Expected WebSocket",{status:426});const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);return new Response(null,{status:101,webSocket:client})}
   async webSocketMessage(ws,raw){
@@ -127,11 +193,11 @@ export class ChessRoom extends DurableObject {
     }
     if(!r||!meta.id)return;
     const player=r.players.find(p=>p.id===meta.id);if(!player)return;
-    if(m.type==="config"&&meta.id===r.ownerId){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(TEAMS.slice(0,count));if(r.players.some(p=>!allowed.has(p.team)||(ai[p.team]!=="off"&&p.id!==r.ownerId))){this.send(ws,{type:"error",message:"Сначала освободите места игроков в командах, которые хотите передать ИИ или убрать."});return}r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextTeam(r,r.active);await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});return}if(m.type==="edit"&&meta.id===r.ownerId){
+    if(m.type==="config"&&meta.id===r.ownerId){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(TEAMS.slice(0,count));if(r.players.some(p=>!allowed.has(p.team)||(ai[p.team]!=="off"&&p.id!==r.ownerId))){this.send(ws,{type:"error",message:"Сначала освободите места игроков в командах, которые хотите передать ИИ или убрать."});return}r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextTeam(r,r.active);await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});await this.scheduleAI(r);return}if(m.type==="edit"&&meta.id===r.ownerId){
       if(!validBoard(m.board)||!validDead(m.dead||[]))return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];const inferred=rightsFor(r.board);
       if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];
-      r.active=TEAMS.includes(m.active)?m.active:"white";r.enPassant=null;await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});return;
+      r.active=TEAMS.includes(m.active)?m.active:"white";r.enPassant=null;await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return;
     }
     if(m.type==="move"){
       if(meta.id===r.ownerId||player.team!==r.active||!validBoard(m.board)||!validDead(m.dead||[])||JSON.stringify([...m.dead].sort((a,b)=>a-b))!==JSON.stringify([...r.dead].sort((a,b)=>a-b)))return;
@@ -145,7 +211,7 @@ export class ChessRoom extends DurableObject {
         r.enPassant=result.p.type==="pawn"&&Math.abs(result.to-result.from)===16?{target:(result.from+result.to)/2,victim:result.to,team:player.team}:null;
         r.active=nextTeam(r,player.team);
       }
-      await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});return;
+      await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return;
     }
     if(m.type==="chat"){const text=String(m.text||"").trim().slice(0,400);if(text)this.broadcast(r,"chat",{name:player.name,text})}
   }
@@ -153,8 +219,16 @@ export class ChessRoom extends DurableObject {
     const meta=ws.deserializeAttachment()||{};const r=await this.room();if(!r||!meta.id)return;
     r.players=r.players.filter(p=>p.id!==meta.id);if(r.ownerId===meta.id)r.ownerId=r.players[0]?.id||null;
     if(r.players.length&&!r.players.some(p=>p.team===r.active))r.active=nextTeam(r,meta.team);
-    await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});
+    await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});await this.scheduleAI(r);
     if(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code)){try{ws.close(code,reason)}catch{}}
+  }
+  async scheduleAI(r){if(r?.ai?.[r.active]&&r.ai[r.active]!=="off")await this.ctx.storage.setAlarm(Date.now()+300)}
+  async alarm(){
+    const r=await this.room();if(!r||!r.ai?.[r.active]||r.ai[r.active]==="off")return;
+    const side=r.active,moves=aiMoves(r,side);
+    if(!moves.length){const next=nextTeam(r,side);if(next===side)return;r.active=next;await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return}
+    const choice=chooseAIMove(r,moves);makeAIMove(r,choice);
+    await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);
   }
   async webSocketError(ws){try{ws.close(1011,"WebSocket error")}catch{}}
 }
