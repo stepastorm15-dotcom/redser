@@ -318,6 +318,7 @@ test("does not restore castling rights after a king moves back to its starting s
     send(room.guest,{type:"move",board:away,dead:[]});
     const moved=await movedState;
     assert.equal(moved.state.castleRights.blackK,false);
+    assert.equal(moved.state.castleHistoryStarted,true);
 
     const resetState=nextMessage(room.owner,m=>m.type==="state");
     send(room.owner,{type:"edit",board,dead:[],active:"black"});
@@ -345,5 +346,20 @@ test("revokes castling rights when the owner removes a corner rook",async()=>{
     send(room.owner,{type:"edit",board:edited,dead:[],active:"black"});
     const state=await updated;
     assert.equal(state.state.castleRights.blackK,false);
+  }finally{room.close()}
+});
+
+
+test("allows room owner to finish initial castling setup before the first move",async()=>{
+  const board=kingsOnlyBoard();
+  const room=await makeBlackGuestRoom("Y",board);
+  try{
+    const configured=board.map(p=>p?{...p}:null);
+    configured[7]={type:"rook",team:"black"};
+    const update=nextMessage(room.owner,m=>m.type==="state");
+    send(room.owner,{type:"edit",board:configured,dead:[],active:"black"});
+    const state=await update;
+    assert.equal(state.state.castleRights.blackK,true);
+    assert.equal(state.state.castleHistoryStarted,false);
   }finally{room.close()}
 });
