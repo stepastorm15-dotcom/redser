@@ -23,3 +23,12 @@
 ## Сборка
 
 GitHub Actions workflow build-redser-messenger.yml собирает debug APK для тестирования интерфейса.
+
+
+## Подготовка Firebase для онлайн-режима
+
+В Android-модуле добавлены Firebase SDK зависимости (Authentication, Cloud Firestore, Storage и Cloud Messaging) и объявлена версия плагина Google Services.
+
+**Firebase пока не подключён к конкретному проекту.** В репозитории отсутствует `app/google-services.json`, поэтому плагин Google Services намеренно не включён в модуль приложения: без файла конфигурации сборка сломается. Для подключения нужно зарегистрировать Android-приложение с package name `com.redser.messenger` в нужном Firebase-проекте, скачать `google-services.json` и добавить его в `redser-messenger/app/`. После этого можно включить плагин и реализовать авторизацию и синхронизацию.
+
+Не отправляйте в чат пароли, приватные ключи или учётные данные Firebase. Файл конфигурации нужно получать из Firebase Console вашего проекта.
