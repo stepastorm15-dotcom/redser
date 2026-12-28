@@ -1,0 +1,21 @@
+# Chess Sandbox
+
+A small Node.js + WebSocket chess playground. The app lives in this subdirectory so the existing Redser project at the repository root is untouched.
+
+## Run locally
+
+```bash
+cd chess-sandbox
+npm install
+npm start
+```
+
+Open http://localhost:3000.
+
+## Deploy
+
+Render web service, root directory `chess-sandbox`, runtime Node, start command `npm start`.
+
+## Current scope
+
+Includes solo sandbox, a basic classic-move mode, shared rooms, invitation links, chat, owner board editing, four team colours, custom rider and archer piece types. Room state is in memory; rooms reset when the server restarts. This is an early playable version, not a tournament-grade chess engine: full check/checkmate, castling, en passant, persistent accounts, and robust anti-cheat validation are not yet implemented.
