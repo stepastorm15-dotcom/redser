@@ -1,0 +1,46 @@
+/* Firebase Realtime Database transport for Chess Sandbox. */
+(function(){
+ const firebaseConfig={"apiKey":"AIzaSyCKf-2KZ-AO0sHU-Ozn9mISMD_ULGOXo7M","authDomain":"chess-sandbox-2bde7.firebaseapp.com","databaseURL":"https://chess-sandbox-2bde7-default-rtdb.europe-west1.firebasedatabase.app","projectId":"chess-sandbox-2bde7","storageBucket":"chess-sandbox-2bde7.firebasestorage.app","messagingSenderId":"1072218947200","appId":"1:1072218947200:web:2ccf3e48985e74691af065"};
+ if(!window.firebase){console.error("Firebase SDK failed to load.");return}
+ if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+ const auth=firebase.auth(),db=firebase.database();
+ window.createFirebaseRoomSocket=function(code){
+  const h={};let readyState=0,closed=false,refs=[],uid=null,metaRef,stateRef,playersRef,chatRef,playerRef,lastState=null;
+  const api={get readyState(){return readyState},set onopen(f){h.open=f},get onopen(){return h.open},set onmessage(f){h.message=f},get onmessage(){return h.message},set onerror(f){h.error=f},get onerror(){return h.error},set onclose(f){h.close=f},get onclose(){return h.close},
+   send(raw){let m;try{m=JSON.parse(raw)}catch{return} handle(m).catch(fail)},
+   close(){closed=true;readyState=3;refs.forEach(([r,e,fn])=>r.off(e,fn));refs=[];if(playerRef&&uid)playerRef.remove().catch(()=>{});if(h.close)h.close()}};
+  function emit(m){if(!closed&&h.message)h.message({data:JSON.stringify(m)})}
+  function fail(e){console.error(e);emit({type:"error",message:e?.message||"Ошибка Firebase"});if(h.error)h.error(e)}
+  function listen(r,e,fn){r.on(e,fn,fail);refs.push([r,e,fn])}
+  async function join(m){
+   uid=auth.currentUser?.uid;if(!uid)throw new Error("Не удалось выполнить анонимный вход Firebase.");
+   const root=db.ref("chessSandboxRooms/"+code);metaRef=root.child("meta");stateRef=root.child("state");playersRef=root.child("players");chatRef=root.child("chat");
+   let meta=(await metaRef.once("value")).val(),isOwner=false;
+   const name=String(m.name||"Игрок").trim().slice(0,24)||"Игрок";
+   if(!meta){const proposal={owner:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,teamCount:[2,3,4].includes(m.teamCount)?m.teamCount:4,ai:m.ai||{white:"off",black:"off",green:"off",red:"off"}};
+    const tx=await metaRef.transaction(v=>v||proposal);meta=tx.snapshot.val();isOwner=meta.owner===uid;
+   }else isOwner=meta.owner===uid;
+   const existing=(await playersRef.once("value")).val()||{},teams=["white","black","green","red"],limit=[2,3,4].includes(meta.teamCount)?meta.teamCount:4,counts=[0,0,0,0];
+   Object.values(existing).forEach(p=>{const i=teams.indexOf(p.team);if(i>=0)counts[i]++});
+   let ix=teams.indexOf(m.team);if(ix<0||ix>=limit||(!isOwner&&counts[ix]>0)){ix=0;for(let i=1;i<limit;i++)if(counts[i]<counts[ix])ix=i}
+   const chosen=teams[ix];playerRef=playersRef.child(uid);
+   await playerRef.set({uid,name,team:chosen,owner:isOwner,joinedAt:firebase.database.ServerValue.TIMESTAMP});
+   if(isOwner&&!(await stateRef.once("value")).exists())await stateRef.set({board:m.board||[],dead:[],active:"white",teamCount:limit,ai:meta.ai||m.ai||{},epTarget:-1,castleRights:{whiteK:true,whiteQ:true,blackK:true,blackQ:true}});
+   listen(stateRef,"value",s=>{lastState=s.val();if(lastState){lastState.players=Object.values(window.__chessRoomPlayers||{});emit({type:"state",state:lastState})}});
+   listen(playersRef,"value",s=>{window.__chessRoomPlayers=s.val()||{};if(lastState){lastState.players=Object.values(window.__chessRoomPlayers);emit({type:"state",state:lastState})}});
+   listen(chatRef,"child_added",s=>{const x=s.val();if(x)emit({type:"chat",name:x.name||"Игрок",text:x.text||""})});
+   const state=(await stateRef.once("value")).val()||{board:m.board||[],dead:[],active:"white"};
+   state.players=Object.values((await playersRef.once("value")).val()||{});state.teamCount=meta.teamCount;state.ai=meta.ai||state.ai||{};
+   emit({type:"joined",code,owner:isOwner,team:chosen,state});
+  }
+  async function handle(m){
+   if(m.type==="join"){await join(m);return}if(readyState!==1||!uid)return;
+   if(m.type==="move"||m.type==="edit")await stateRef.update({board:m.board,dead:m.dead,active:m.active});
+   else if(m.type==="config"){const meta=(await metaRef.once("value")).val()||{};if(meta.owner!==uid)throw Error("Настройки комнаты может менять только её владелец.");await metaRef.update({teamCount:m.teamCount,ai:m.ai});await stateRef.update({teamCount:m.teamCount,ai:m.ai})}
+   else if(m.type==="chat"){const p=(await playerRef.once("value")).val()||{},text=String(m.text||"").trim().slice(0,500);if(text)await chatRef.push({uid,name:p.name||"Игрок",text,at:firebase.database.ServerValue.TIMESTAMP})}
+  }
+  auth.onAuthStateChanged(user=>{if(closed||!user||readyState!==0)return;uid=user.uid;readyState=1;if(h.open)h.open()});
+  if(!auth.currentUser)auth.signInAnonymously().catch(fail);
+  return api;
+ };
+})();
