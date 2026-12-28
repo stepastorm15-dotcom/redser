@@ -1,0 +1,26 @@
+name: Chess Sandbox checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chess-sandbox/**"
+      - ".github/workflows/chess-sandbox-checks.yml"
+  pull_request:
+    paths:
+      - "chess-sandbox/**"
+      - ".github/workflows/chess-sandbox-checks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server syntax
+        run: node --check chess-sandbox/server.js
+      - name: Check browser script syntax
+        run: node --check chess-sandbox/public/app.js
