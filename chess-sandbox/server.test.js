@@ -363,3 +363,23 @@ test("allows room owner to finish initial castling setup before the first move",
     assert.equal(state.state.castleHistoryStarted,false);
   }finally{room.close()}
 });
+
+
+test("does not restore kingside castling after a corner rook moves away and back",async()=>{
+  const board=kingsOnlyBoard();
+  board[7]={type:"rook",team:"black"};
+  const room=await makeBlackGuestRoom("Z",board);
+  try{
+    const away=board.map(p=>p?{...p}:null);
+    away[7]=null;away[15]={type:"rook",team:"black"};
+    const moved=nextMessage(room.owner,m=>m.type==="state");
+    send(room.guest,{type:"move",board:away,dead:[]});
+    const result=await moved;
+    assert.equal(result.state.castleRights.blackK,false);
+
+    const reset=nextMessage(room.owner,m=>m.type==="state");
+    send(room.owner,{type:"edit",board,dead:[],active:"black"});
+    const restored=await reset;
+    assert.equal(restored.state.castleRights.blackK,false);
+  }finally{room.close()}
+});
