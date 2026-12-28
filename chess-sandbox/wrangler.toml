@@ -1,0 +1,14 @@
+name = "chess-sandbox-rooms"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-28"
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ChessRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChessRoom"]
