@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "chessSandboxRooms": {
+      "$code": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid))"
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+        },
+        "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('chessSandboxRooms').child($code).child('players').child(auth.uid).exists()"
+        },
+        "chat": {
+          ".read": "auth != null",
+          "$message": { ".write": "auth != null && root.child('chessSandboxRooms').child($code).child('players').child(auth.uid).exists()" }
+        }
+      }
+    }
+  }
+}
