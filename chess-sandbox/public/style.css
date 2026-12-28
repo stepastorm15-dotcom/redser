@@ -21,3 +21,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sq.check-square{box-shadow:inset 0 0 0 5px #e34b4b;background-image:repeating-linear-gradient(135deg,#e34b4b22 0 8px,transparent 8px 16px)}
 #copyInviteBtn{margin-top:8px;width:100%}
 #undoBtn,#redoBtn,#flipBtn,#clearDeadBtn,#exportBtn,#importBtn,#soundBtn{font-size:12px;padding:8px 6px}
+
+.captured{margin-top:12px;padding:10px;border-radius:10px;background:#ffffff0b;color:#dce7dc}.captured>div{display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center;margin-top:8px}.captured-piece{font-size:25px;line-height:1}.captured-piece.white{color:#f5f0df;text-shadow:0 1px 3px #000}.captured-piece.black{color:#171d19;text-shadow:0 0 2px #cbd6c9}.captured-piece.green{color:#5fc48a}.captured-piece.red{color:#ef7777}.captured .empty{color:#8eaa9b;font-size:12px}
