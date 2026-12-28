@@ -188,19 +188,31 @@ test("accepts a legal black kingside castle",async()=>{
   }finally{room.close()}
 });
 
-test("accepts a valid en-passant capture",async()=>{
+test("rejects forged en-passant without a preceding double-step",async()=>{
   const board=kingsOnlyBoard();
   board[27]={type:"pawn",team:"black"};
   board[28]={type:"pawn",team:"white"};
   const room=await makeBlackGuestRoom("E",board);
   try{
-    const received=nextMessage(room.owner,m=>m.type==="state");
     const moved=board.map(p=>p?{...p}:null);
     moved[27]=null;moved[28]=null;moved[36]={type:"pawn",team:"black"};
     send(room.guest,{type:"move",board:moved,dead:[]});
+    await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
+
+test("records an en-passant target only after a real pawn double-step",async()=>{
+  const board=kingsOnlyBoard();
+  board[11]={type:"pawn",team:"black"};
+  const room=await makeBlackGuestRoom("P",board);
+  try{
+    const moved=board.map(p=>p?{...p}:null);
+    moved[11]=null;moved[27]={type:"pawn",team:"black"};
+    const received=nextMessage(room.owner,m=>m.type==="state");
+    send(room.guest,{type:"move",board:moved,dead:[]});
     const result=await received;
-    assert.equal(result.state.board[36].team,"black");
-    assert.equal(result.state.board[28],null);
+    assert.equal(result.state.epTarget,19);
+    assert.equal(result.state.active,"green");
   }finally{room.close()}
 });
 
