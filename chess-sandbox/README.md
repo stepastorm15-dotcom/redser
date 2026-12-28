@@ -36,3 +36,5 @@ Additional polish: local autosaves now retain the finished-game flag, websocket 
 ## Multiplayer move validation
 
 Guest moves are now checked by the server against the moving piece's movement geometry, path obstruction, team ownership, promotion, en-passant capture, and castling rook displacement. This reduces accidental or trivial forged board updates, but it is not a complete anti-cheat system: the server does not yet independently verify king safety, check, checkmate, or all castling attack conditions.
+
+The HTTP server serves the PWA manifest with its dedicated `application/manifest+json` media type, avoids stale manifest caching, and adds a restrictive Permissions-Policy alongside the existing content-security and referrer policies. Multiplayer board payloads are schema-checked before both owner edits and guest moves are accepted.
