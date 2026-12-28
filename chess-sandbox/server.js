@@ -40,9 +40,6 @@ function validateGuestMove(board,from,to,team,dead,extras){
  const p=board[from],target=board[to];if(!p||p.team!==team||target?.team===team||dead.includes(from)||dead.includes(to))return false;
  const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1;
  const clear=(sx,sy)=>{let x=fx+sx,y=fy+sy;while(x!==tx||y!==ty){const i=y*8+x;if(board[i]||dead.includes(i))return false;x+=sx;y+=sy}return true};
- const promotion=["pawn","rider","archer"].includes(p.type)&&(ty===0||ty===7);
- if(promotion&&!["queen","rook","bishop","knight"].includes(board[to]?.type||""))return false;
- if(!promotion&&board[to]?.type!==p.type)return false;
  if(p.type==="knight")return ax*ay===2&&!extras.length;
  if(p.type==="king"){
   if(Math.max(ax,ay)===1)return !extras.length;
@@ -148,7 +145,9 @@ if(m.type==="move"){
  const moving=oldBoard[from],arrived=b[to];
  const extrasForMove=changed.filter(i=>i!==from&&i!==to);
  if(!validateGuestMove(oldBoard,from,to,ws.team,r.dead||[],extrasForMove))return;
- if(!samePiece(moving,arrived)&&!(["pawn","rider","archer"].includes(moving.type)&&["queen","rook","bishop","knight"].includes(arrived.type)&&arrived.team===ws.team))return;
+ const promotion=["pawn","rider","archer"].includes(moving.type)&&(Math.floor(to/8)===0||Math.floor(to/8)===7);
+ if(promotion){if(!["queen","rook","bishop","knight"].includes(arrived.type)||arrived.team!==ws.team)return}
+ else if(!samePiece(moving,arrived))return;
  if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
  const extras=changed.filter(i=>i!==from&&i!==to);
  if(extras.length===1){const victim=extras[0];if(!["pawn","rider","archer"].includes(moving.type)||oldBoard[victim]?.team===ws.team||b[victim]!==null||Math.abs(to-from)!==7&&Math.abs(to-from)!==9)return}
