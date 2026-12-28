@@ -26,6 +26,16 @@ try{
   }
  }
 }catch(e){console.error("Could not load saved rooms:",e.message)}
+function validBoardPayload(board){
+ if(!Array.isArray(board)||board.length!==64)return false;
+ const types=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]),teams=new Set(["white","black","green","red"]);
+ return board.every(p=>{
+  if(p===null)return true;
+  if(!p||typeof p!=="object"||Array.isArray(p)||!types.has(p.type)||!teams.has(p.team))return false;
+  if(p.type==="archer")return Number.isInteger(p.ammo??3)&&(p.ammo??3)>=0&&(p.ammo??3)<=3&&Number.isInteger(p.reload??0)&&(p.reload??0)>=0&&(p.reload??0)<=3;
+  return !("ammo" in p)&&!("reload" in p);
+ });
+}
 function validateGuestMove(board,from,to,team,dead,extras){
  const p=board[from],target=board[to];if(!p||p.team!==team||target?.team===team||dead.includes(from)||dead.includes(to))return false;
  const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1;
@@ -74,12 +84,12 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  return
 }
 const r=ws.room;if(!r)return;
-if(m.type==="edit"&&ws===r.owner){if(!Array.isArray(m.board)||m.board.length!==64)return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
+if(m.type==="edit"&&ws===r.owner){if(!validBoardPayload(m.board))return;r.board=m.board;r.dead=Array.isArray(m.dead)?m.dead.filter(i=>Number.isInteger(i)&&i>=0&&i<64):[];r.active=["white","black","green","red"].includes(m.active)?m.active:"white";saveRooms();broadcast(r,{type:"state",state:snapshot(r)})}
 if(m.type==="move"){
  if(ws===r.owner)return;
  if(!["white","black","green","red"].includes(ws.team)||r.active!==ws.team)return;
  const b=m.board,oldBoard=r.board||[];
- if(!Array.isArray(b)||b.length!==64||!Array.isArray(m.dead||[])||m.dead.length>64)return;
+ if(!validBoardPayload(b)||!Array.isArray(m.dead||[])||m.dead.length>64)return;
  const validTypes=new Set(["king","queen","rook","bishop","knight","pawn","rider","archer","flagbearer"]);
  if(b.some(p=>p!==null&&(!p||typeof p!=="object"||!validTypes.has(p.type)||!["white","black","green","red"].includes(p.team)||(p.type==="archer"&&(!Number.isInteger(p.ammo??3)||(p.ammo??3)<0||(p.ammo??3)>3||!Number.isInteger(p.reload??0)||(p.reload??0)<0||(p.reload??0)>3))||(p.type!=="archer"&&("ammo" in p||"reload" in p)))))return;
  if((m.dead||[]).some(i=>!Number.isInteger(i)||i<0||i>63))return;
