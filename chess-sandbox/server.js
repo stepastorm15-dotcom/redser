@@ -21,7 +21,7 @@ function saveRooms(){
 try{
  if(fs.existsSync(roomsFile)){
   const saved=JSON.parse(fs.readFileSync(roomsFile,"utf8"));
-  for(const x of saved)if(x&&typeof x.code==="string"&&/^[A-Z0-9]{1,8}$/.test(x.code)){
+  for(const x of saved)if(x&&typeof x.code==="string"&&/^[A-Z0-9]{1,8}$/.test(x.code)&&validBoardPayload(x.board)){
    rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white"});
   }
  }
@@ -67,7 +67,7 @@ wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
  if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
  let r=rooms.get(code);
- if(!r){const candidate=Array.isArray(m.board)&&m.board.length===64?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white"};rooms.set(code,r);saveRooms()}
+ if(!r){const candidate=validBoardPayload(m.board)?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white"};rooms.set(code,r);saveRooms()}
  if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
  const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
  const occupied=new Set([...r.clients].map(c=>c.team));
@@ -118,7 +118,9 @@ if(m.type==="move"){
  if(from===undefined)return;
  const to=changed.find(i=>i!==from&&b[i]?.team===ws.team&&oldBoard[i]?.team!==ws.team);
  if(to===undefined)return;
- const moving=oldBoard[from],arrived=b[to];\n const extrasForMove=changed.filter(i=>i!==from&&i!==to);\n if(!validateGuestMove(oldBoard,from,to,ws.team,r.dead||[],extrasForMove))return;
+ const moving=oldBoard[from],arrived=b[to];
+ const extrasForMove=changed.filter(i=>i!==from&&i!==to);
+ if(!validateGuestMove(oldBoard,from,to,ws.team,r.dead||[],extrasForMove))return;
  if(!samePiece(moving,arrived)&&!(["pawn","rider","archer"].includes(moving.type)&&["queen","rook","bishop","knight"].includes(arrived.type)&&arrived.team===ws.team))return;
  if(changed.some(i=>i!==from&&i!==to&&!(oldBoard[i]?.team&&oldBoard[i].team!==ws.team&&b[i]===null)))return;
  const extras=changed.filter(i=>i!==from&&i!==to);
