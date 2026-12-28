@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
 function saveRooms(){
  try{
   fs.mkdirSync(dataDir,{recursive:true});
-  const data=[...rooms.values()].map(r=>({code:r.code,board:r.board,dead:r.dead,active:r.active,enPassant:r.enPassant||null,castleRights:r.castleRights||null,castleHistoryStarted:!!r.castleHistoryStarted}));
+  const data=[...rooms.values()].map(r=>({code:r.code,board:r.board,dead:r.dead,active:r.active,enPassant:r.enPassant||null,castleRights:r.castleRights||null,castleHistoryStarted:!!r.castleHistoryStarted,teamCount:r.teamCount||4,ai:r.ai||{}}));
   const temp=roomsFile+".tmp";fs.writeFileSync(temp,JSON.stringify(data));fs.renameSync(temp,roomsFile);
  }catch(e){console.error("Could not save rooms:",e.message)}
 }
@@ -22,7 +22,7 @@ try{
  if(fs.existsSync(roomsFile)){
   const saved=JSON.parse(fs.readFileSync(roomsFile,"utf8"));
   for(const x of saved)if(x&&typeof x.code==="string"&&/^[A-Z0-9]{1,8}$/.test(x.code)&&validBoardPayload(x.board)){
-   rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white",enPassant:x.enPassant&&Number.isInteger(x.enPassant.target)&&Number.isInteger(x.enPassant.victim)&&["white","black","green","red"].includes(x.enPassant.team)?x.enPassant:null,castleRights:validCastleRights(x.castleRights)?x.castleRights:(x.board?inferCastleRights(x.board):null),castleHistoryStarted:x.castleHistoryStarted===true});
+   rooms.set(x.code,{code:x.code,clients:new Set(),owner:null,board:Array.isArray(x.board)?x.board:null,dead:Array.isArray(x.dead)?x.dead:[],active:["white","black","green","red"].includes(x.active)?x.active:"white",enPassant:x.enPassant&&Number.isInteger(x.enPassant.target)&&Number.isInteger(x.enPassant.victim)&&["white","black","green","red"].includes(x.enPassant.team)?x.enPassant:null,castleRights:validCastleRights(x.castleRights)?x.castleRights:(x.board?inferCastleRights(x.board):null),castleHistoryStarted:x.castleHistoryStarted===true,teamCount:[2,3,4].includes(x.teamCount)?x.teamCount:4,ai:validAI(x.ai)?x.ai:{}});
   }
  }
 }catch(e){console.error("Could not load saved rooms:",e.message)}
@@ -35,6 +35,7 @@ function inferCastleRights(board){
  }
  return rights;
 }
+function validAI(value){return !!value&&["white","black","green","red"].every(t=>["off","human","strong","genius"].includes(value[t]||"off"))}
 function validCastleRights(value){return !!value&&["whiteK","whiteQ","blackK","blackQ"].every(k=>typeof value[k]==="boolean")}
 function nextOccupiedTeam(room,after){const order=["white","black","green","red"],occupied=new Set([...room.clients].map(c=>c.team));for(let step=1;step<=order.length;step++){const candidate=order[(order.indexOf(after)+step+order.length)%order.length];if(occupied.has(candidate))return candidate}return after}
 function validBoardPayload(board){
@@ -96,20 +97,20 @@ function kingIsSafe(board,team,dead=[]){
  for(let i=0;i<64;i++){const p=board[i];if(p&&p.team!==team&&attacked(i,p))return false}
  return true;
 }
-const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:!!r.castleHistoryStarted,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
+const wss=new WebSocket.Server({server,maxPayload:64*1024});function send(ws,o){if(ws.readyState===1)ws.send(JSON.stringify(o))}function broadcast(room,o){for(const c of room.clients)send(c,{...o,owner:c===room.owner})}function snapshot(r){return {board:r.board,dead:r.dead,active:r.active,teamCount:r.teamCount||4,ai:r.ai||{},epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:!!r.castleHistoryStarted,players:[...r.clients].map(c=>({name:c.name,team:c.team,owner:c===r.owner}))}}
 wss.on("connection",ws=>{ws.on("message",raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(m.type==="join"){
  let code=String(m.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
  if(!code)return send(ws,{type:"error",message:"Введите код комнаты"});
  let r=rooms.get(code);
- if(!r){const candidate=validBoardPayload(m.board)?m.board:null;r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white",enPassant:null,castleRights:candidate?inferCastleRights(candidate):null,castleHistoryStarted:false};rooms.set(code,r);saveRooms()}
- if(r.clients.size>=4)return send(ws,{type:"error",message:"В комнате уже заняты все четыре команды."});
- const requested=["white","black","green","red"].includes(m.team)?m.team:"black";
+ if(!r){const candidate=validBoardPayload(m.board)?m.board:null;const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):4;const ai=validAI(m.ai)?m.ai:{white:"off",black:"off",green:"off",red:"off"};r={code,clients:new Set(),owner:ws,board:candidate,dead:[],active:"white",enPassant:null,castleRights:candidate?inferCastleRights(candidate):null,castleHistoryStarted:false,teamCount:count,ai};rooms.set(code,r);saveRooms()}
+ const teams=["white","black","green","red"].slice(0,r.teamCount||4);
+ if(r.clients.size>=teams.length)return send(ws,{type:"error",message:"Все места игроков в этой комнате заняты."});
+ const requested=teams.includes(m.team)?m.team:(teams[1]||teams[0]);
  const occupied=new Set([...r.clients].map(c=>c.team));
  let assigned;
- if(r.clients.size===0)assigned="white";
+ if(r.clients.size===0)assigned=teams[0];
  else if(!occupied.has(requested))assigned=requested;
- else assigned=["white","black","green","red"].find(t=>!occupied.has(t));
- if(!assigned)return send(ws,{type:"error",message:"Свободных команд больше нет."});
+ else assigned=teams.find(t=>!occupied.has(t)); if(!assigned)return send(ws,{type:"error",message:"Свободных команд больше нет."});
  ws.room=r;ws.name=String(m.name||"Игрок").slice(0,24);ws.team=assigned;
  if(r.clients.size===0)r.owner=ws;
  r.clients.add(ws);
