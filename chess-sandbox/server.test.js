@@ -153,3 +153,71 @@ test("accepts a legal guest rook move and rejects forged diagonal movement",asyn
     owner.close();guest.close();
   }
 });
+
+async function makeBlackGuestRoom(prefix,board){
+  const code=(prefix+Math.random().toString(36).slice(2,7)).toUpperCase();
+  const ownerResult=await connectRoom(code,"white");
+  const guestResult=await connectRoom(code,"black");
+  const owner=ownerResult.ws,guest=guestResult.ws;
+  const state=nextMessage(owner,m=>m.type==="state");
+  send(owner,{type:"edit",board,dead:[],active:"black"});
+  await state;
+  return {owner,guest,close(){owner.close();guest.close()}};
+}
+function kingsOnlyBoard(){
+  const board=Array(64).fill(null);
+  board[4]={type:"king",team:"black"};
+  board[60]={type:"king",team:"white"};
+  return board;
+}
+
+test("accepts a legal black kingside castle",async()=>{
+  const board=kingsOnlyBoard();
+  board[7]={type:"rook",team:"black"};
+  const room=await makeBlackGuestRoom("C",board);
+  try{
+    const received=nextMessage(room.owner,m=>m.type==="state");
+    const moved=board.map(p=>p?{...p}:null);
+    moved[4]=null;moved[6]={type:"king",team:"black"};
+    moved[7]=null;moved[5]={type:"rook",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    const result=await received;
+    assert.equal(result.state.board[6].type,"king");
+    assert.equal(result.state.board[5].type,"rook");
+    assert.equal(result.state.active,"green");
+  }finally{room.close()}
+});
+
+test("accepts a valid en-passant capture",async()=>{
+  const board=kingsOnlyBoard();
+  board[27]={type:"pawn",team:"black"};
+  board[28]={type:"pawn",team:"white"};
+  const room=await makeBlackGuestRoom("E",board);
+  try{
+    const received=nextMessage(room.owner,m=>m.type==="state");
+    const moved=board.map(p=>p?{...p}:null);
+    moved[27]=null;moved[28]=null;moved[36]={type:"pawn",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    const result=await received;
+    assert.equal(result.state.board[36].team,"black");
+    assert.equal(result.state.board[28],null);
+  }finally{room.close()}
+});
+
+test("accepts an archer shot and spends one arrow",async()=>{
+  const board=kingsOnlyBoard();
+  board[8]={type:"archer",team:"black",ammo:3,reload:0};
+  board[24]={type:"pawn",team:"white"};
+  const room=await makeBlackGuestRoom("A",board);
+  try{
+    const received=nextMessage(room.owner,m=>m.type==="state");
+    const moved=board.map(p=>p?{...p}:null);
+    moved[8]={type:"archer",team:"black",ammo:2,reload:0};
+    moved[24]=null;
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    const result=await received;
+    assert.equal(result.state.board[8].ammo,2);
+    assert.equal(result.state.board[24],null);
+    assert.equal(result.state.active,"black");
+  }finally{room.close()}
+});
