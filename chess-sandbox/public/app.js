@@ -161,7 +161,14 @@ function botMove(){
     const sq=i=>String.fromCharCode(97+i%8)+(8-Math.floor(i/8));
     moveHistory.push({side:"black",text:"Лучник "+sq(choice.m.from)+" ⇢ "+sq(choice.m.to)+" (выстрел)"});
     renderHistory();
-  }else recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
+    board=choice.state.board;epTarget=choice.state.epTarget;castleRights=choice.state.castleRights;
+    botThinking=false;
+    $("#status").textContent="Бот стреляет лучником и продолжает ход.";
+    render();
+    setTimeout(botMove,180);
+    return;
+  }
+  recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
   board=choice.state.board;epTarget=choice.state.epTarget;castleRights=choice.state.castleRights;active="white";botThinking=false;finishTurn();
   const labels={genius:"Гений",strong:"Сильный",human:"Тупой — автор сайта"};
   if(!gameOver)$("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
