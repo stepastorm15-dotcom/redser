@@ -35,7 +35,7 @@
   }
   async function handle(m){
    if(m.type==="join"){await join(m);return}if(readyState!==1||!uid)return;
-   if(m.type==="move"||m.type==="edit")await stateRef.update({board:m.board,dead:m.dead,active:m.active});
+   if(m.type==="move"||m.type==="edit")await stateRef.update({board:m.board,dead:m.dead,active:m.active,epTarget:m.epTarget??-1,castleRights:m.castleRights||{}});
    else if(m.type==="config"){const meta=(await metaRef.once("value")).val()||{};if(meta.owner!==uid)throw Error("Настройки комнаты может менять только её владелец.");await metaRef.update({teamCount:m.teamCount,ai:m.ai});await stateRef.update({teamCount:m.teamCount,ai:m.ai})}
    else if(m.type==="chat"){const p=(await playerRef.once("value")).val()||{},text=String(m.text||"").trim().slice(0,500);if(text)await chatRef.push({uid,name:p.name||"Игрок",text,at:firebase.database.ServerValue.TIMESTAMP})}
   }
