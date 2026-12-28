@@ -42,3 +42,6 @@ The HTTP server serves the PWA manifest with its dedicated `application/manifest
 ## Server smoke tests
 
 Run `npm test` from this directory. The built-in Node.js test runner starts an isolated local server process and checks the app shell, security headers, HEAD handling, PWA manifest MIME/cache headers, unsupported methods, path traversal protection, and WebSocket room team assignment/capacity, and server-side acceptance/rejection of guest rook moves.
+
+
+The multiplayer smoke suite also exercises a legal kingside castle, an en-passant-shaped capture, and an archer shot that consumes ammunition. These are server acceptance tests for the current board-state protocol; the server still does not retain a complete move ledger to prove that an en-passant opportunity arose from the immediately preceding move.
