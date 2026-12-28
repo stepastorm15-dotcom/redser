@@ -20,23 +20,46 @@ function initial(){let b=Array(64).fill(null),back=["rook","knight","bishop","qu
     default:return false;
   }
 }
+const pieceValue={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240};
+function movesFor(pos,side){
+  const live=board;board=pos;const out=[];
+  for(let from=0;from<64;from++)if(board[from]?.team===side)for(let to=0;to<64;to++)if(legal(from,to,board[from]))out.push({from,to});
+  board=live;return out;
+}
+function applyBotMove(pos,m){
+  const next=pos.slice(),p={...next[m.from]};next[m.to]=p;next[m.from]=null;
+  if(p.type==="pawn"&&(Math.floor(m.to/8)===0||Math.floor(m.to/8)===7))p.type="queen";
+  return next;
+}
+function evaluate(pos){
+  let score=0,blackKing=false,whiteKing=false;
+  for(let i=0;i<64;i++){const p=pos[i];if(!p)continue;const sign=p.team==="black"?1:-1;score+=sign*(pieceValue[p.type]||0);
+    if(p.type==="king"){if(sign===1)blackKing=true;else whiteKing=true}
+    const file=i%8,rank=Math.floor(i/8),center=3.5-Math.abs(3.5-file)+3.5-Math.abs(3.5-rank);
+    if(p.type!=="king")score+=sign*center*(p.type==="knight"||p.type==="bishop"?7:3);
+    if(p.type==="pawn")score+=sign*(p.team==="black"?rank:7-rank)*5;
+  }
+  if(!blackKing)return -25000;if(!whiteKing)return 25000;return score;
+}
+function search(pos,depth,side,alpha,beta){
+  if(depth===0)return evaluate(pos);
+  const moves=movesFor(pos,side);if(!moves.length)return evaluate(pos)+(side==="white"?-120:120);
+  moves.sort((a,b)=>(pieceValue[pos[b.to]?.type]||0)-(pieceValue[pos[a.to]?.type]||0));
+  if(side==="black"){let best=-Infinity;for(const m of moves){const value=search(applyBotMove(pos,m),depth-1,"white",alpha,beta);best=Math.max(best,value);alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}
+  let best=Infinity;for(const m of moves){const value=search(applyBotMove(pos,m),depth-1,"black",alpha,beta);best=Math.min(best,value);beta=Math.min(beta,best);if(beta<=alpha)break}return best;
+}
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking)return;
-  botThinking=true;
-  const moves=[];
-  for(let from=0;from<64;from++)if(board[from]?.team==="black")for(let to=0;to<64;to++)if(legal(from,to,board[from])){
-    const target=board[to],piece=board[from],value={pawn:10,knight:30,bishop:32,rook:50,queen:90,king:900,rider:35,archer:25};
-    const center=3.5-Math.abs(3.5-to%8)+3.5-Math.abs(3.5-Math.floor(to/8));
-    let score=(target?(value[target.type]||0)*1.25:0)+(center*1.7)+(piece.type==="pawn"?(Math.floor(to/8)-Math.floor(from/8))*1.2:0)+Math.random()*5;
-    if(piece.type==="pawn"&&Math.floor(to/8)===7)score+=85;
-    moves.push({from,to,score});
-  }
-  if(!moves.length){botThinking=false;$("#status").textContent="У бота нет доступных ходов";return}
-  moves.sort((a,b)=>b.score-a.score);
-  const choice=moves[0],piece=board[choice.from];
-  board[choice.to]=piece;board[choice.from]=null;
-  if(piece.type==="pawn"&&Math.floor(choice.to/8)===7)piece.type="queen";
-  active="white";botThinking=false;$("#status").textContent="Бот сделал ход. Твой ход.";render();
+  botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.045},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.3}}[level]||{depth:3,blunder:.045};
+  const root=board.slice(),moves=movesFor(root,"black"),ranked=[];
+  for(const m of moves){const pos=applyBotMove(root,m);ranked.push({m,score:search(pos,settings.depth-1,"white",-Infinity,Infinity)})}
+  if(!ranked.length){botThinking=false;$("#status").textContent="У бота нет доступных ходов";return}
+  ranked.sort((a,b)=>b.score-a.score);
+  let choice=ranked[0];
+  if(ranked.length>1&&Math.random()<settings.blunder){const pool=ranked.slice(1,Math.min(ranked.length,level==="genius"?4:7));choice=pool[Math.floor(Math.random()*pool.length)]||choice}
+  board=applyBotMove(root,choice.m);active="white";botThinking=false;
+  const labels={genius:"Гений",strong:"Сильный",human:"Человечный"};
+  $("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
 }
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));$("#lobby").classList.toggle("hidden",mode!=="multi");$("#status").textContent=mode==="multi"?"Онлайн-режим":mode==="chess"?"Классические шахматы":"Локальная песочница";tool="move";document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x.dataset.tool==="move"));render()});document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;selected=-1;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b))});$("#turnBtn").onclick=()=>{active=({white:"black",black:"green",green:"red",red:"white"})[active];board.forEach(p=>{if(p?.type==="archer"&&p.reload>0){p.reload--;if(p.reload===0)p.ammo=3}});sync();render()};
 $("#botBtn").onclick=()=>{botEnabled=!botEnabled;$("#botBtn").textContent="Играть против бота: "+(botEnabled?"вкл.":"выкл.");if(botEnabled){mode="chess";active="white";selected=-1;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x.dataset.mode==="chess"));$("#lobby").classList.add("hidden");$("#status").textContent="Против бота · ты играешь белыми";render()}};$("#shootBtn").onclick=()=>{if(selected<0||board[selected]?.type!=="archer"){alert("Сначала выбери лучника.");return}const p=board[selected];if(p.reload>0||p.ammo<=0){alert("Лучник перезаряжается.");return}const step=p.team==="white"?-8:8;let target=selected+step;while(target>=0&&target<64&&Math.floor(target/8)>=0&&Math.floor(target/8)<8&&!board[target])target+=step;if(target<0||target>=64||Math.floor(target/8)<0||Math.floor(target/8)>7){alert("На линии огня нет цели.");return}if(board[target]){board[target]=null;dead.add(target)}p.ammo--;if(p.ammo===0)p.reload=3;try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type="sawtooth";o.frequency.setValueAtTime(520,c.currentTime);o.frequency.exponentialRampToValueAtTime(110,c.currentTime+.18);g.gain.setValueAtTime(.08,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.2);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.21)}}catch{}selected=-1;sync();render()};$("#resetBtn").onclick=()=>{board=initial();dead.clear();arrows={};selected=-1;active="white";botThinking=false;sync();render()};$("#joinBtn").onclick=()=>{let code=$("#roomCode").value.trim().toUpperCase()||Math.random().toString(36).slice(2,8).toUpperCase();$("#roomCode").value=code;socket?.close();socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);socket.onopen=()=>socket.send(JSON.stringify({type:"join",code,name:$("#playerName").value||"Игрок",team:$("#team").value,board:initial()}));socket.onmessage=e=>{let m=JSON.parse(e.data);if(m.type==="joined"){room=m.code;owner=m.owner;team=m.team;$("#roomLabel").textContent="Комната "+room;$("#roomInfo").innerHTML="Ссылка-приглашение: "+location.origin+location.pathname+"?room="+room;history.replaceState(null,"","?room="+room);apply(m.state)}if(m.type==="state"||m.type==="room")apply(m.state);if(m.type==="chat")$("#messages").innerHTML+="<div><b>"+safe(m.name)+":</b> "+safe(m.text)+"</div>";if(m.type==="error")alert(m.message)};socket.onclose=()=>$("#status").textContent="Соединение закрыто"};function apply(s){if(!s)return;board=s.board||board;dead=new Set(s.dead||[]);$("#players").textContent="Игроки: "+(s.players||[]).map(p=>p.name+" ("+p.team+(p.owner?", владелец":"")+")").join(" · ");render()}function safe(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}$("#sendChat").onclick=()=>{if(socket?.readyState===1&&$("#chatInput").value.trim()){socket.send(JSON.stringify({type:"chat",text:$("#chatInput").value}));$("#chatInput").value=""}};board=initial();render();let invite=new URLSearchParams(location.search).get("room");if(invite){$("#roomCode").value=invite;document.querySelector('[data-mode="multi"]').click()}
