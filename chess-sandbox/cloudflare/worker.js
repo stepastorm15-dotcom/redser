@@ -222,9 +222,9 @@ export class ChessRoom extends DurableObject {
     await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});await this.scheduleAI(r);
     if(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code)){try{ws.close(code,reason)}catch{}}
   }
-  async scheduleAI(r){if(r?.ai?.[r.active]&&r.ai[r.active]!=="off")await this.ctx.storage.setAlarm(Date.now()+300)}
+  async scheduleAI(r){if(r?.players?.length&&r?.ai?.[r.active]&&r.ai[r.active]!=="off")await this.ctx.storage.setAlarm(Date.now()+300)}
   async alarm(){
-    const r=await this.room();if(!r||!r.ai?.[r.active]||r.ai[r.active]==="off")return;
+    const r=await this.room();if(!r||!r.players.length||!r.ai?.[r.active]||r.ai[r.active]==="off")return;
     const side=r.active,moves=aiMoves(r,side);
     if(!moves.length){const next=nextTeam(r,side);if(next===side)return;r.active=next;await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return}
     const choice=chooseAIMove(r,moves);makeAIMove(r,choice);
