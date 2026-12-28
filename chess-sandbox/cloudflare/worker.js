@@ -44,7 +44,7 @@ function kingSafe(b,team,dead) {
   }
   return true;
 }
-function validateMove(oldB,newB,dead,team,ep) {
+function validateMove(oldB,newB,dead,team,ep,rights) {
   const changed=[];for(let i=0;i<64;i++)if(JSON.stringify(oldB[i])!==JSON.stringify(newB[i]))changed.push(i);
   if(changed.length<2||changed.length>4)return null;
   let shot=-1;
@@ -56,8 +56,9 @@ function validateMove(oldB,newB,dead,team,ep) {
   const fx=from%8,fy=Math.floor(from/8),tx=to%8,ty=Math.floor(to/8),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy),forward=team==="white"?-1:1,home=team==="white"?6:1,target=oldB[to];
   const clear=()=>{let x=fx+Math.sign(dx),y=fy+Math.sign(dy);while(x!==tx||y!==ty){const j=y*8+x;if(oldB[j]||dead.includes(j))return false;x+=Math.sign(dx);y+=Math.sign(dy)}return true};
   let legal=false;
+  const castle=p.type==="king"&&ay===0&&ax===2&&from===(team==="white"?60:4)&&!!rights?.[team+(dx>0?"K":"Q")]&&changed.length===4;
   if(p.type==="knight")legal=ax*ay===2;
-  else if(p.type==="king")legal=Math.max(ax,ay)===1;
+  else if(p.type==="king")legal=Math.max(ax,ay)===1||castle;
   else if(p.type==="rook")legal=(dx===0||dy===0)&&clear();
   else if(p.type==="bishop")legal=ax===ay&&clear();
   else if(p.type==="queen")legal=(dx===0||dy===0||ax===ay)&&clear();
@@ -67,8 +68,20 @@ function validateMove(oldB,newB,dead,team,ep) {
   }
   if(!legal)return null;
   const extras=changed.filter(i=>i!==from&&i!==to),arrived=newB[to];
+  if(castle){
+    const rookFrom=(team==="white"?56:0)+(dx>0?7:0),rookTo=dx>0?to-1:to+1,step=dx>0?1:-1;
+    if(target||!extras.includes(rookFrom)||!extras.includes(rookTo)||oldB[rookFrom]?.type!=="rook"||oldB[rookFrom]?.team!==team||newB[rookFrom]!==null||oldB[rookTo]!==null||newB[rookTo]?.type!=="rook"||newB[rookTo]?.team!==team)return null;
+    for(let i=from+step;i!==rookFrom;i+=step)if(oldB[i]||dead.includes(i))return null;
+    const transit=copyBoard(oldB),middle=from+step;transit[from]=null;transit[middle]={...p};
+    if(!kingSafe(oldB,team,dead)||!kingSafe(transit,team,dead)||!kingSafe(newB,team,dead))return null;
+    return {from,to,p,castle:true,rookFrom};
+  }
   if(extras.length===1){const v=extras[0];if(!["pawn","rider","archer"].includes(p.type)||oldB[v]?.team===team||newB[v]!==null)return null}
   else if(extras.length!==0)return null;
+  if(p.type==="archer"){
+    const oldAmmo=p.ammo??3,oldReload=p.reload??0,expectedAmmo=oldReload===1?3:oldAmmo,expectedReload=Math.max(0,oldReload-1);
+    if((arrived.ammo??3)!==expectedAmmo||(arrived.reload??0)!==expectedReload)return null;
+  }
   const promotion=["pawn","rider","archer"].includes(p.type)&&(ty===0||ty===7);
   if(promotion){if(!["queen","rook","bishop","knight"].includes(arrived?.type)||arrived.team!==team)return null}
   else if(arrived?.type!==p.type||arrived?.team!==team)return null;
@@ -114,7 +127,7 @@ export class ChessRoom extends DurableObject {
     }
     if(!r||!meta.id)return;
     const player=r.players.find(p=>p.id===meta.id);if(!player)return;
-    if(m.type==="config"&&meta.id===r.ownerId){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(TEAMS.slice(0,count));if(r.players.some(p=>!allowed.has(p.team)||ai[p.team]!=="off")){this.send(ws,{type:"error",message:"Сначала освободите места игроков в командах, которые хотите передать ИИ или убрать."});return}r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextTeam(r,r.active);await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});return}if(m.type==="edit"&&meta.id===r.ownerId){
+    if(m.type==="config"&&meta.id===r.ownerId){const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):r.teamCount;const ai=validAI(m.ai)?m.ai:r.ai;const allowed=new Set(TEAMS.slice(0,count));if(r.players.some(p=>!allowed.has(p.team)||(ai[p.team]!=="off"&&p.id!==r.ownerId))){this.send(ws,{type:"error",message:"Сначала освободите места игроков в командах, которые хотите передать ИИ или убрать."});return}r.teamCount=count;r.ai=ai;if(!allowed.has(r.active))r.active=nextTeam(r,r.active);await this.ctx.storage.put("room",r);this.broadcast(r,"room",{state:this.snapshot(r)});return}if(m.type==="edit"&&meta.id===r.ownerId){
       if(!validBoard(m.board)||!validDead(m.dead||[]))return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];const inferred=rightsFor(r.board);
       if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];
@@ -122,12 +135,13 @@ export class ChessRoom extends DurableObject {
     }
     if(m.type==="move"){
       if(meta.id===r.ownerId||player.team!==r.active||!validBoard(m.board)||!validDead(m.dead||[])||JSON.stringify([...m.dead].sort((a,b)=>a-b))!==JSON.stringify([...r.dead].sort((a,b)=>a-b)))return;
-      const result=validateMove(r.board||Array(64).fill(null),m.board,r.dead,player.team,r.enPassant);if(!result)return;
+      const result=validateMove(r.board||Array(64).fill(null),m.board,r.dead,player.team,r.enPassant,r.castleRights);if(!result)return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];
       if(!result.shot){
         r.castleHistoryStarted=true;
         if(result.p.type==="king"){r.castleRights[player.team+"K"]=false;r.castleRights[player.team+"Q"]=false}
         if(result.p.type==="rook"){const row=player.team==="white"?7:0;if(result.from===row*8)r.castleRights[player.team+"Q"]=false;if(result.from===row*8+7)r.castleRights[player.team+"K"]=false}
+        for(const side of ["white","black"]){const row=side==="white"?7:0;for(const [file,suffix] of [[0,"Q"],[7,"K"]])if(r.board[row*8+file]===null&&result.from!==row*8+file&&result.to!==row*8+file)r.castleRights[side+suffix]=r.castleRights[side+suffix]&&!(m.board[row*8+file]===null&&result.to===row*8+file)}
         r.enPassant=result.p.type==="pawn"&&Math.abs(result.to-result.from)===16?{target:(result.from+result.to)/2,victim:result.to,team:player.team}:null;
         r.active=nextTeam(r,player.team);
       }
