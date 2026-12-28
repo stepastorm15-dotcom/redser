@@ -221,3 +221,45 @@ test("accepts an archer shot and spends one arrow",async()=>{
     assert.equal(result.state.active,"black");
   }finally{room.close()}
 });
+
+test("rejects castling through an attacked transit square",async()=>{
+  const board=kingsOnlyBoard();
+  board[7]={type:"rook",team:"black"};
+  board[61]={type:"rook",team:"white"};
+  const room=await makeBlackGuestRoom("X",board);
+  try{
+    const moved=board.map(p=>p?{...p}:null);
+    moved[4]=null;moved[6]={type:"king",team:"black"};
+    moved[7]=null;moved[5]={type:"rook",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
+
+test("rejects a guest move that leaves its king in check",async()=>{
+  const board=kingsOnlyBoard();
+  board[0]={type:"rook",team:"black"};
+  board[12]={type:"rook",team:"white"};
+  const room=await makeBlackGuestRoom("K",board);
+  try{
+    const moved=board.map(p=>p?{...p}:null);
+    moved[0]=null;moved[8]={type:"rook",team:"black"};
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
+
+test("rejects an archer shot through an intervening piece",async()=>{
+  const board=kingsOnlyBoard();
+  board[8]={type:"archer",team:"black",ammo:3,reload:0};
+  board[16]={type:"pawn",team:"black"};
+  board[24]={type:"pawn",team:"white"};
+  const room=await makeBlackGuestRoom("B",board);
+  try{
+    const moved=board.map(p=>p?{...p}:null);
+    moved[8]={type:"archer",team:"black",ammo:2,reload:0};
+    moved[24]=null;
+    send(room.guest,{type:"move",board:moved,dead:[]});
+    await assert.rejects(nextMessage(room.owner,m=>m.type==="state",350),/Timed out/);
+  }finally{room.close()}
+});
