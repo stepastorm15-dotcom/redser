@@ -35,6 +35,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
 .rs-photo-viewer{position:fixed;inset:0;z-index:1000;background:#050609f2;display:none;align-items:center;justify-content:center;padding:56px 14px 20px;backdrop-filter:blur(12px)}
 .rs-photo-viewer.open{display:flex}.rs-photo-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 12px 50px #0009}.rs-photo-close{position:absolute;top:14px;right:16px;width:42px;height:42px;border:1px solid #ffffff35;border-radius:50%;background:#242630;color:white;font-size:28px;line-height:1}
 .bubble img{cursor:zoom-in;max-width:min(100%,360px);max-height:360px;object-fit:contain;border-radius:10px}
+.rs-public-profile{position:fixed;inset:0;z-index:1100;display:none;place-items:center;padding:18px;background:#05070be8;backdrop-filter:blur(10px)}.rs-public-profile.open{display:grid}.rs-public-card{position:relative;width:min(420px,100%);padding:30px 24px 24px;border:1px solid #343b4d;border-radius:24px;background:linear-gradient(160deg,#202632,#14171e 62%);color:#f5f6fa;text-align:center;box-shadow:0 24px 80px #000b}.rs-public-avatar{width:104px;height:104px;margin:6px auto 16px;border-radius:32px;display:grid;place-items:center;background:linear-gradient(145deg,#ff5962,#8e1d32);background-size:cover;background-position:center;font-size:38px;font-weight:800;box-shadow:0 10px 32px #0006}.rs-public-card h2{margin:0 0 7px;font-size:24px}.rs-public-card p{margin:0;color:#aab1c0;font-size:13px;overflow-wrap:anywhere}.rs-public-details{display:grid;gap:8px;margin-top:22px;text-align:left}.rs-public-detail{padding:12px 14px;border:1px solid #343b4d;border-radius:13px;background:#ffffff08}.rs-public-detail small{display:block;color:#9da6b8;font-size:11px;margin-bottom:4px}.rs-public-detail strong{font-size:13px;overflow-wrap:anywhere}.rs-info-member{cursor:pointer}.rs-info-member:focus-visible{outline:2px solid #e34c62;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -65,6 +66,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
+ <div id="publicProfileModal" class="rs-public-profile" role="dialog" aria-modal="true" aria-labelledby="publicProfileName"><section class="rs-public-card"><button type="button" class="rs-info-close" id="publicProfileClose" aria-label="Закрыть">×</button><div class="rs-public-avatar" id="publicProfileAvatar">R</div><h2 id="publicProfileName">Профиль</h2><p id="publicProfileSubtitle">Пользователь Redser</p><div class="rs-public-details" id="publicProfileDetails"></div></section></div>
  <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
 </main>
 </div>
@@ -73,10 +75,42 @@ const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 $('#profileTop').addEventListener('click',()=>location.href='account.html');
 $('#conversationInfoButton').addEventListener('click',()=>{if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
 $('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
+async function openCurrentChatProfile(){
+ if(!activeUser||!activeConversationId)return;
+ try{const snap=await getDoc(doc(db,'conversations',activeConversationId));if(!snap.exists())return;const data=snap.data();if(data.type==='group'){window.redserShowConversationInfo?.(window.current||'');return}const other=(data.members||[]).find(id=>id!==activeUser.uid);if(other)showPublicProfile(other)}catch(error){console.error(error);notice.textContent='Не удалось открыть профиль собеседника.'}
+}
+document.getElementById('headerAvatar').addEventListener('click',openCurrentChatProfile);
+document.getElementById('headerName').addEventListener('click',openCurrentChatProfile);
+document.getElementById('headerAvatar').style.cursor='pointer';
+document.getElementById('headerName').style.cursor='pointer';
+
 const photoViewer=document.getElementById('photoViewer'),photoViewerImage=document.getElementById('photoViewerImage');
 function openPhotoViewer(src){photoViewerImage.src=src;photoViewer.classList.add('open');document.body.style.overflow='hidden'}
 function closePhotoViewer(){photoViewer.classList.remove('open');photoViewerImage.removeAttribute('src');document.body.style.overflow=''}
 document.getElementById('photoViewerClose').addEventListener('click',closePhotoViewer);
+const publicProfileModal=document.getElementById('publicProfileModal');
+function closePublicProfile(){publicProfileModal.classList.remove('open')}
+document.getElementById('publicProfileClose').addEventListener('click',closePublicProfile);
+publicProfileModal.addEventListener('click',e=>{if(e.target===publicProfileModal)closePublicProfile()});
+async function showPublicProfile(uid){
+ if(!activeUser){notice.textContent='Войди в Redser, чтобы просматривать профили.';return}
+ const nameEl=document.getElementById('publicProfileName'),sub=document.getElementById('publicProfileSubtitle'),avatar=document.getElementById('publicProfileAvatar'),details=document.getElementById('publicProfileDetails');
+ nameEl.textContent='Загрузка…';sub.textContent='Профиль Redser';avatar.textContent='R';avatar.style.backgroundImage='none';details.replaceChildren();publicProfileModal.classList.add('open');
+ try{
+  const snap=await getDoc(doc(db,'publicProfiles',uid));
+  if(!snap.exists()){nameEl.textContent='Профиль недоступен';sub.textContent='Пользователь ещё не создал публичный профиль.';return}
+  const p=snap.data(),displayName=p.displayName||'Пользователь Redser';
+  nameEl.textContent=displayName;sub.textContent=uid===activeUser.uid?'Ваш профиль Redser':'Пользователь Redser';
+  avatar.textContent=displayName.slice(0,1).toUpperCase();
+  if(p.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+p.avatarData+'")'}
+  const addDetail=(label,value)=>{if(!value)return;const item=document.createElement('div');item.className='rs-public-detail';const small=document.createElement('small');small.textContent=label;const strong=document.createElement('strong');strong.textContent=value;item.append(small,strong);details.append(item)};
+  addDetail('Имя',displayName);
+  if(p.emailVisible===true)addDetail('Электронная почта',p.email||'');
+  addDetail('Статус','В Redser');
+ }catch(error){nameEl.textContent='Не удалось загрузить профиль';sub.textContent='Проверь подключение и правила Firestore.';console.error('Redser public profile:',error)}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicProfile()});
+
 photoViewer.addEventListener('click',e=>{if(e.target===photoViewer)closePhotoViewer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePhotoViewer();document.getElementById('conversationInfoModal').hidden=true}});
 
@@ -514,7 +548,7 @@ window.redserShowConversationInfo = async name => {
    const small=document.createElement('small');const role=uid===data.ownerId?'Владелец':(adminIds.includes(uid)?'Администратор':'Участник');small.textContent=(uid===activeUser.uid?'Вы · ':'')+role+(p.emailVisible===true&&uid!==activeUser.uid?' · '+(p.email||''):'');
    if(uid===data.ownerId)row.style.borderColor='#b94b5d';
    else if(adminIds.includes(uid))row.style.borderColor='#7861ad';
-   copy.append(strong,small);row.append(icon,copy);membersBox.append(row);
+   copy.append(strong,small);row.append(icon,copy);row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label','Открыть профиль '+strong.textContent);row.addEventListener('click',()=>showPublicProfile(uid));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPublicProfile(uid)}});membersBox.append(row);
   };
   if(isGroup){
    const canManage=data.ownerId===activeUser.uid||adminIds.includes(activeUser.uid);
