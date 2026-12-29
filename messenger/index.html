@@ -118,6 +118,11 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
  ];
  function findFaq(m){for(const item of faq){if(item.keys.some(k=>m.includes(normalize(k))))return item.answer}return null}
  function isRedserTopic(m){return /redser|мессендж|чат|сообщен|контакт|групп|аккаунт|регистрац|парол|профил|аватар|настро|уведомлен|синхрон|вход|войти|сэм|sam|vpn|птиц|сердц|архив|правд|глаз|сайт/.test(m)}
+ function saveSamLine(text,mine){
+  const data=all();data['Сэм']=data['Сэм']||[];
+  data['Сэм'].push({text:text,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),mine:!!mine});
+  save(data);
+ }
  function addBubble(text,mine){
   const b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=text;
   if(!mine&&stage===1&&text==='Так ты нашёл это. Значит, ты хочешь узнать правду.'){
@@ -128,6 +133,7 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
    };row.appendChild(q)});b.appendChild(row);
   }
   document.getElementById('messages').appendChild(b);document.getElementById('messages').scrollTop=999999;
+  saveSamLine(text,mine);
  }
  function applyBlood(){
   document.body.classList.add('arg-blood');document.title='Blood';
@@ -158,7 +164,12 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
   }
   const offer=document.createElement('div');offer.id='samOffer';offer.innerHTML='Кажется, теперь можно написать Сэму.<br><button class="primary" id="askSam">Написать Сэму? Что?</button>';
   const listHead=document.querySelector('.list-head');if(listHead&&!document.getElementById('samOffer'))listHead.after(offer);
-  const ask=document.getElementById('askSam');if(ask)ask.onclick=function(){openChat('Сэм','♥');addBubble('Что?','');addBubble('Я слушаю.',false)};
+  const ask=document.getElementById('askSam');if(ask)ask.onclick=function(){
+   openChat('Сэм','♥');
+   const history=all()['Сэм']||[];
+   if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Так ты нашёл это. Значит, ты хочешь узнать правду.',false)}
+   else{addBubble('Ты снова здесь.',false)}
+  };
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
  const form=document.getElementById('composer');
@@ -168,7 +179,8 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
   const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
   addBubble(value,true);input.value='';
   const reply=botReply(value);
-  setTimeout(function(){addBubble(reply,false);const data=all();data['Сэм']=data['Сэм']||[];data['Сэм'].push({text:value,time:'сейчас',mine:true},{text:reply,time:'сейчас',mine:false});save(data)},350);
+  saveSamLine(value,true);
+  setTimeout(function(){addBubble(reply,false)},350);
  },true);
 })();
 </script></body>
