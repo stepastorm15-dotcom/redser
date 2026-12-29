@@ -60,9 +60,9 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
 <main class="content" id="contentPanel">
  <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои важные сообщения и заметки — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
  <section class="chat-view show" id="chatView">
-  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Поиск по сообщениям" id="toggleMessageSearch" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
+  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Поиск по сообщениям" id="toggleMessageSearch" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
-  <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><form class="composer" id="composer"><button class="media-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">😊</button><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="attachVideo" type="button" title="Прикрепить видео" aria-label="Прикрепить видео">🎬</button><button class="media-tool" id="takeVideo" type="button" title="Снять видео" aria-label="Снять видео">📹</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
+  <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><div id="emojiPanel" class="rs-emoji-panel" hidden><div class="rs-sticker-head"><strong>Эмодзи</strong><button type="button" id="closeEmoji" aria-label="Закрыть">×</button></div><div class="rs-emoji-grid"></div></div><form class="composer" id="composer"><div class="composer-tools"><button class="media-tool" id="openEmoji" type="button" title="Эмодзи" aria-label="Эмодзи">☺</button><button class="media-tool sticker-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">▣</button><button class="media-tool" id="attachPhoto" type="button" title="Галерея фотографий" aria-label="Прикрепить фото">📎</button></div><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="media-tool voice-tool" id="voiceMessage" type="button" title="Удерживай для записи голоса; нажми для режима видеокружка" aria-label="Голосовое или видеосообщение">🎙</button><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
@@ -448,7 +448,7 @@ body.arg-blood:after{
   if(m.includes('?'))return 'Не каждый вопрос приближает к ответу.';
   return 'Я понял. Но пока рано говорить больше.';
  }
- if(seen){
+ if(true){
   if(typeof addChatToList==='function'){
    addChatToList('Сэм');
    const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');
@@ -514,7 +514,7 @@ function renderConversationMessages(items){
    const isEyeSticker=item.text==='👁️ Глаз Redser';
    const isSticker=item.text==='🧩 Стикер'||isEyeSticker;
    const card=document.createElement('div');card.className='message-media message-media-image'+(isSticker?' rs-sticker-message':'');
-   const label=document.createElement('div');label.className='media-caption';label.textContent=isEyeSticker?'Секретный стикер':'Стикер';
+   const label=document.createElement('div');label.className='media-caption';label.textContent=isEyeSticker?'Секретный стикер':isSticker?'Стикер':'Фотография';
    card.append(label);
    if(isEyeSticker){
     card.append(createRedserLiveEye());
@@ -527,9 +527,9 @@ function renderConversationMessages(items){
    if(isSticker&&!isEyeSticker){const save=document.createElement('button');save.type='button';save.className='rs-sticker-publish';save.textContent='＋ Добавить в мои стикеры';save.addEventListener('click',()=>{try{const added=saveRedserSticker(item.mediaData);save.textContent=added?'Добавлено ✓':'Уже в коллекции';save.disabled=true;notice.textContent=added?'Стикер сохранён в твоей коллекции на этом устройстве.':'Этот стикер уже есть в твоей коллекции.'}catch(error){notice.textContent='Не удалось сохранить стикер на устройстве.';console.error(error)}});bubble.append(save);}
   }
   else if(item.type==='video'&&item.mediaData){
-   const card=document.createElement('div');card.className='message-media message-media-video';
-   const label=document.createElement('div');label.className='media-caption';label.textContent='Видео';
-   const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','Видеосообщение');
+   const isCircle=item.text==='🔵 Видеокружок';const card=document.createElement('div');card.className='message-media message-media-video'+(isCircle?' redser-video-circle':'');
+   const label=document.createElement('div');label.className='media-caption';label.textContent=isCircle?'Видеокружок':'Видео';
+   const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label',isCircle?'Видеокружок':'Видеосообщение');
    video.addEventListener('error',()=>{video.replaceWith(Object.assign(document.createElement('div'),{className:'media-error',textContent:'Не удалось воспроизвести видео'}))});
    card.append(label,video);bubble.append(card);
   }
@@ -841,20 +841,21 @@ async function startDirectChat(searchValue){
 // Кнопки создания обрабатываются выше через newChat() с учётом выбранного раздела.
 
 function renderFavoriteMessages(items) {
-  const box = document.getElementById('messages');
-  if (window.current !== 'Избранное') return;
-  box.innerHTML = '<div class="day">Избранное · синхронизация Firebase</div>';
-  for (const item of items) {
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble mine';
-    bubble.textContent = item.text;
-    const meta = document.createElement('small');
-    meta.textContent = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ru-RU') : 'синхронизируется';
-    bubble.append(meta);
-    if(item.id){const actions=document.createElement('div');actions.className='message-actions';const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',async()=>{const value=window.prompt('Измени заметку:',item.text||'');if(value===null)return;const text=value.trim();if(!text||text.length>5000){notice.textContent='Текст должен содержать от 1 до 5000 символов.';return}try{await updateDoc(doc(db,'users',activeUser.uid,'favorites',item.id),{text});notice.textContent='Заметка изменена.'}catch(error){notice.textContent='Не удалось изменить заметку.';console.error(error)}});actions.append(edit);const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить заметку из «Избранного»?'))return;try{await deleteDoc(doc(db,'users',activeUser.uid,'favorites',item.id));notice.textContent='Заметка удалена.'}catch(error){notice.textContent='Не удалось удалить заметку.';console.error(error)}});actions.append(remove);bubble.append(actions)}
-    box.append(bubble);
-  }
-  box.scrollTop = box.scrollHeight;
+ const box=document.getElementById('messages');if(window.current!=='Избранное')return;
+ box.innerHTML='<div class="day">Избранное · синхронизация Firebase</div>';
+ for(const item of items){
+  const bubble=document.createElement('div');bubble.className='bubble mine';
+  if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.className='favorite-media-image';img.src=item.mediaData;img.alt=item.text||'Сохранённое фото или стикер';img.loading='lazy';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));bubble.append(img);if(item.text){const cap=document.createElement('div');cap.className='media-caption';cap.textContent=item.text;bubble.append(cap)}}
+  else if(item.type==='audio'&&item.mediaData){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=item.mediaData;bubble.append('🎤 Голосовое сообщение',audio)}
+  else if(item.type==='video'&&item.mediaData){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=item.mediaData;video.className=item.text==='🔵 Видеокружок'?'favorite-video-circle':'favorite-video';bubble.append(video);if(item.text){const cap=document.createElement('div');cap.className='media-caption';cap.textContent=item.text;bubble.append(cap)}}
+  else if(item.text)bubble.append(document.createTextNode(item.text));
+  const meta=document.createElement('small');meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';bubble.append(meta);
+  if(item.id){const actions=document.createElement('div');actions.className='message-actions';
+   if(item.type==='text'||!item.type){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',async()=>{const value=window.prompt('Измени заметку:',item.text||'');if(value===null)return;const text=value.trim();if(!text||text.length>5000){notice.textContent='Текст должен содержать от 1 до 5000 символов.';return}try{await updateDoc(doc(db,'users',activeUser.uid,'favorites',item.id),{text});notice.textContent='Заметка изменена.'}catch(error){notice.textContent='Не удалось изменить заметку.';console.error(error)}});actions.append(edit)}
+   const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить из «Избранного»?'))return;try{await deleteDoc(doc(db,'users',activeUser.uid,'favorites',item.id));notice.textContent='Удалено из «Избранного»'}catch(error){notice.textContent='Не удалось удалить вложение.';console.error(error)}});actions.append(remove);bubble.append(actions)}
+  box.append(bubble);
+ }
+ box.scrollTop=box.scrollHeight;
 }
 onAuthStateChanged(auth, async user => {
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
@@ -919,7 +920,21 @@ onAuthStateChanged(auth, async user => {
 });
 let redserMediaSending=false;
 async function sendRedserMedia(type,data,messageText=''){
- if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Медиа доступны только в подключённых личных и групповых чатах.';return}
+ if(!activeUser){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
+ if(window.current==='Избранное'){
+  if(redserMediaSending)return;
+  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
+  const limit=type==='video'?650000:110000;if(data.length>limit){notice.textContent='Вложение слишком большое для «Избранного».';return}
+  const detected=(data.match(/^data:([^;,]+);/)||[])[1]||'',mediaType=type==='image'?'image/jpeg':detected;
+  const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?/^audio\\/(webm|ogg|mp4|mpeg)$/.test(mediaType):['video/mp4','video/webm'].includes(mediaType);
+  if(!allowed){notice.textContent='Формат вложения не поддерживается.';return}
+  redserMediaSending=true;
+  try{await addDoc(collection(db,'users',activeUser.uid,'favorites'),{ownerId:activeUser.uid,text:messageText|| (type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео'),createdAt:serverTimestamp(),type,mediaData:data,mediaType});notice.textContent='Сохранено в «Избранном».'}
+  catch(error){notice.textContent='Не удалось сохранить медиа в «Избранном». Возможно, нужно опубликовать обновлённые правила Firestore.';console.error('Redser favorite media:',error)}
+  finally{redserMediaSending=false}
+  return;
+ }
+ if(!activeConversationId){notice.textContent='Открой подключённый чат.';return}
  if(redserMediaSending){notice.textContent='Подожди: предыдущее вложение ещё отправляется.';return}
  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
  const limit=type==='video'?650000:110000;
@@ -1017,8 +1032,12 @@ async function renderRedserStickers(){
  stickers.forEach((data,index)=>{const card=makeRedserStickerCard(data,'Мой стикер '+(index+1),false);const remove=document.createElement('button');remove.type='button';remove.className='rs-sticker-publish';remove.textContent='Удалить';remove.addEventListener('click',()=>{const current=readRedserStickers();current.splice(index,1);localStorage.setItem(redserStickerKey(),JSON.stringify(current));renderRedserStickers()});card.append(remove);mine.grid.append(card)});
 }
 
-document.getElementById('openStickers').addEventListener('click',()=>{const panel=document.getElementById('stickerPanel');panel.hidden=!panel.hidden;if(!panel.hidden)renderRedserStickers()});
+document.getElementById('openStickers').addEventListener('click',()=>{const panel=document.getElementById('stickerPanel');panel.hidden=!panel.hidden;document.getElementById('emojiPanel').hidden=true;if(!panel.hidden)renderRedserStickers()});
 document.getElementById('closeStickers').addEventListener('click',()=>document.getElementById('stickerPanel').hidden=true);
+const emojiPanel=document.getElementById('emojiPanel'),emojiGrid=emojiPanel.querySelector('.rs-emoji-grid');
+'😀 😃 😄 😁 😆 😅 😂 🙂 🙃 😉 😊 😍 🥰 😎 🤔 😴 😭 😡 👍 👎 👏 🙌 ❤️ 🧡 💛 💚 💙 💜 🔥 🎉 ✨ 🫶 🐦 🧩'.split(' ').forEach(emoji=>{const b=document.createElement('button');b.type='button';b.className='rs-emoji-choice';b.textContent=emoji;b.addEventListener('click',()=>{const input=document.getElementById('messageInput'),start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length)});emojiGrid.append(b)});
+document.getElementById('openEmoji').addEventListener('click',()=>{emojiPanel.hidden=!emojiPanel.hidden;document.getElementById('stickerPanel').hidden=true});
+document.getElementById('closeEmoji').addEventListener('click',()=>emojiPanel.hidden=true);
 document.getElementById('createSticker').addEventListener('click',()=>document.getElementById('stickerPicker').click());
 document.getElementById('stickerPicker').addEventListener('change',async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return;
@@ -1060,48 +1079,27 @@ document.getElementById('videoPicker').addEventListener('change',async e=>{await
 document.getElementById('videoCameraPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
 
 document.getElementById('cameraPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
-let redserRecorder=null,redserStream=null,redserChunks=[],redserVoiceTimer=null,redserVoiceStarting=false;
+let redserRecorder=null,redserStream=null,redserChunks=[],redserVoiceTimer=null,redserVoiceStarting=false,redserVoiceMode='audio',redserHoldTimer=null,redserHoldStarted=false,redserPointerDown=false;
 const voiceButton=document.getElementById('voiceMessage');
-function stopRedserVoiceRecording(auto=false){
- if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}
- if(redserRecorder?.state==='recording'){
-  redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';
-  if(auto)notice.textContent='Запись остановлена: максимум 8 секунд.';
- }
-}
-voiceButton.addEventListener('click',async()=>{
- if(redserRecorder?.state==='recording'){stopRedserVoiceRecording(false);return}
- if(redserVoiceStarting)return;
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice.textContent='Запись голоса не поддерживается этим браузером.';return}
- if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Голосовые доступны в подключённых личных и групповых чатах.';return}
+function resetRedserRecorder(){if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;redserChunks=[];voiceButton.classList.remove('recording');voiceButton.disabled=false;voiceButton.textContent=redserVoiceMode==='audio'?'🎙':'🔵';voiceButton.title=redserVoiceMode==='audio'?'Удерживай для голосовой записи; нажми для видеокружка':'Удерживай для записи видеокружка; нажми для голосового режима'}
+async function startRedserCapture(){
+ if(redserVoiceStarting||redserRecorder?.state==='recording')return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice.textContent='Запись не поддерживается этим браузером.';return}
+ if(!activeUser||(!activeConversationId&&window.current!=='Избранное')){notice.textContent='Сначала открой подключённый чат.';return}
  redserVoiceStarting=true;voiceButton.disabled=true;
  try{
-  redserStream=await navigator.mediaDevices.getUserMedia({audio:true});redserChunks=[];
-  const options=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000}:{audioBitsPerSecond:16000};
-  redserRecorder=new MediaRecorder(redserStream,options);
-  redserRecorder.ondataavailable=e=>{if(e.data.size)redserChunks.push(e.data)};
-  redserRecorder.onstop=async()=>{
-   try{
-    const blob=new Blob(redserChunks,{type:redserRecorder?.mimeType||'audio/webm'});
-    if(!blob.size){notice.textContent='Запись пустая. Попробуй ещё раз.';return}
-    if(blob.size>85000){notice.textContent='Запись получилась слишком большой. Запиши короткое голосовое сообщение.';return}
-    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
-    if(data.length>110000){notice.textContent='Голосовое сообщение слишком большое.';return}
-    await sendRedserMedia('audio',data);
-   }catch(error){notice.textContent='Не удалось обработать запись.';console.error(error)}
-   finally{
-    if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}
-    redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;redserChunks=[];
-    voiceButton.classList.remove('recording');voiceButton.textContent='🎙';voiceButton.disabled=false;
-   }
-  };
-  redserRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';
-  redserVoiceTimer=setTimeout(()=>stopRedserVoiceRecording(true),8000);
- }catch(error){
-  redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;
-  voiceButton.classList.remove('recording');voiceButton.textContent='🎙';notice.textContent='Разреши доступ к микрофону, чтобы записать голос.';console.error(error)
- }finally{redserVoiceStarting=false;voiceButton.disabled=false}
-});
+  redserStream=await navigator.mediaDevices.getUserMedia(redserVoiceMode==='audio'?{audio:true}:{video:{facingMode:'user',width:{ideal:480},height:{ideal:480}},audio:true});
+  redserChunks=[];const opts=redserVoiceMode==='audio'?(MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000}:{audioBitsPerSecond:16000}):(MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')?{mimeType:'video/webm;codecs=vp8,opus'}:{});
+  redserRecorder=new MediaRecorder(redserStream,opts);redserRecorder.ondataavailable=e=>{if(e.data.size)redserChunks.push(e.data)};
+  redserRecorder.onstop=async()=>{try{const blob=new Blob(redserChunks,{type:redserRecorder?.mimeType||(redserVoiceMode==='audio'?'audio/webm':'video/webm')});if(!blob.size||blob.size>500000){notice.textContent='Запись слишком большая или пустая. Попробуй ещё раз.';return}const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});await sendRedserMedia(redserVoiceMode==='audio'?'audio':'video',data,redserVoiceMode==='audio'?'':'🔵 Видеокружок')}catch(error){notice.textContent='Не удалось подготовить запись.';console.error(error)}finally{resetRedserRecorder()}};
+  redserRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';redserVoiceTimer=setTimeout(()=>stopRedserCapture(true),8000);notice.textContent=redserVoiceMode==='audio'?'Запись голосового… отпусти кнопку для отправки.':'Запись видеокружка… отпусти кнопку для отправки.';
+ }catch(error){resetRedserRecorder();notice.textContent=redserVoiceMode==='audio'?'Разреши доступ к микрофону.':'Разреши доступ к камере и микрофону.';console.error(error)}finally{redserVoiceStarting=false;voiceButton.disabled=false}
+}
+function stopRedserCapture(auto=false){if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}if(redserRecorder?.state==='recording'){redserRecorder.stop();if(auto)notice.textContent='Запись остановлена: максимум 8 секунд.'}}
+voiceButton.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();redserPointerDown=true;redserHoldStarted=false;redserHoldTimer=setTimeout(()=>{redserHoldStarted=true;startRedserCapture()},220)});
+voiceButton.addEventListener('pointerup',()=>{if(!redserPointerDown)return;redserPointerDown=false;if(redserHoldTimer){clearTimeout(redserHoldTimer);redserHoldTimer=null}if(redserHoldStarted)stopRedserCapture(false);else{redserVoiceMode=redserVoiceMode==='audio'?'video':'audio';voiceButton.textContent=redserVoiceMode==='audio'?'🎙':'🔵';voiceButton.classList.toggle('video-mode',redserVoiceMode==='video');voiceButton.title=redserVoiceMode==='audio'?'Удерживай для голосовой записи; нажми для видеокружка':'Удерживай для записи видеокружка; нажми для голосового режима'}});
+voiceButton.addEventListener('pointercancel',()=>{redserPointerDown=false;if(redserHoldTimer){clearTimeout(redserHoldTimer);redserHoldTimer=null}stopRedserCapture(false)});
+voiceButton.addEventListener('contextmenu',e=>e.preventDefault());
 document.getElementById('composer').addEventListener('submit', async event => {
   if(activeUser && window.current!=='Избранное' && !activeConversationId){
    event.preventDefault(); event.stopImmediatePropagation();
@@ -1283,3 +1281,26 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 \n.rs-sticker-panel{padding:12px 16px;border-top:1px solid var(--line);background:#171a22}.rs-sticker-panel[hidden]{display:none}.rs-sticker-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rs-sticker-head strong{margin-right:auto}.rs-sticker-head button{border:1px solid var(--line);background:#252a37;color:#fff;border-radius:9px;padding:7px 10px}.rs-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:180px;overflow:auto}.rs-sticker-choice{height:72px;border:1px solid #343a49;background:#202430;border-radius:12px;padding:5px}.rs-sticker-choice img{width:100%;height:100%;object-fit:contain}.rs-sticker-empty,.rs-sticker-hint{color:var(--muted);font-size:12px}.rs-sticker-hint{margin:9px 0 0}.rs-sticker-message{background:transparent!important;padding:2px!important;box-shadow:none!important;max-width:180px}.rs-sticker-message .media-caption{font-size:10px;opacity:.7}.rs-sticker-message img{width:150px;height:150px;object-fit:contain;background:transparent}\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-author{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-message+button{margin-top:5px}\n.rs-sticker-section{margin-top:10px}.rs-sticker-section-title{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 7px}.rs-sticker-grid{max-height:180px;overflow:auto}.rs-sticker-section+.rs-sticker-section{border-top:1px solid #343a49;padding-top:8px}.rs-sticker-choice{width:100%}.rs-sticker-choice img{object-fit:contain}\n.redser-live-eye{width:min(100%,300px);margin:4px auto;filter:drop-shadow(0 5px 12px #0008)}.redser-live-eye svg{display:block;width:100%;height:auto}.redser-eye-pupil{transform-box:fill-box;transform-origin:center;transition:transform .09s linear}.redser-eye-choice{height:auto;min-height:84px;padding:4px;background:#080909}.redser-eye-choice .redser-live-eye{width:100%;margin:0}
 </style>
 </body>
+<style id="redser-2026-composer-media">
+.composer{display:flex;align-items:center;gap:8px;padding:12px 14px;min-width:0}
+.composer-tools{display:flex;align-items:center;gap:5px;flex:none}
+.composer .media-tool{width:38px;height:40px;min-width:38px;border:1px solid var(--line);border-radius:12px;background:#202430;color:#fff;display:grid;place-items:center;font-size:19px;padding:0}
+.composer .sticker-tool{border-radius:11px;background:linear-gradient(145deg,#343b50,#222735);font-weight:800}
+.composer #messageInput{flex:1;min-width:0;min-height:48px;height:48px;border:1px solid #343a49;border-radius:15px;background:#10131a;color:#fff;padding:11px 14px;font-size:15px;outline:none}
+.composer #messageInput:focus{border-color:#a64b58;box-shadow:0 0 0 2px #ed3d4820}
+.composer .voice-tool{flex:none;border-radius:50%;width:42px;height:42px;min-width:42px;font-size:19px;touch-action:none;user-select:none}
+.composer .voice-tool.recording{background:#a51e31;border-color:#ff6574;animation:redserRecordPulse 1s infinite}
+.composer .voice-tool.video-mode{background:#273a55;border-color:#658bb9}
+.composer .send{flex:none;width:42px;height:42px;border-radius:14px}
+@keyframes redserRecordPulse{50%{box-shadow:0 0 0 7px #ed3d4833}}
+.rs-emoji-panel{padding:12px 14px;border-top:1px solid var(--line);background:#171a22}
+.rs-emoji-panel[hidden]{display:none}
+.rs-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-height:180px;overflow:auto}
+.rs-emoji-choice{border:0;background:#252a37;border-radius:9px;min-height:38px;font-size:22px}
+.favorite-media-image{display:block;width:min(260px,100%);max-height:260px;object-fit:contain;border-radius:13px;cursor:zoom-in}
+.favorite-video{display:block;width:min(280px,100%);max-height:260px;border-radius:12px}
+.favorite-video-circle{display:block;width:190px;height:190px;object-fit:cover;border-radius:50%}
+.redser-video-circle video{width:190px;height:190px;object-fit:cover;border-radius:50%;aspect-ratio:1}
+.header-actions button{min-width:36px}
+@media(max-width:620px){.composer{gap:5px;padding:9px 8px}.composer-tools{gap:3px}.composer .media-tool{width:34px;min-width:34px;height:38px}.composer .voice-tool{width:38px;min-width:38px;height:38px}.composer .send{width:38px;height:38px}.composer #messageInput{font-size:14px;padding:9px 10px}.rs-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+</style>
