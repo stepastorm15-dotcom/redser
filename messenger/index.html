@@ -627,7 +627,7 @@ window.redserRenderGroups = async function(){
  try{
   const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
   list.innerHTML='';let count=0;const meta=readChatMeta();
-  await renderPendingGroupInvites(list);
+  const pendingInviteCount=await renderPendingGroupInvites(list);
   for(const item of snap.docs){
    const data=item.data();if(data.type!=='group')continue;count++;
    const name=data.title||'Группа';meta[name]=item.id;
@@ -642,7 +642,7 @@ window.redserRenderGroups = async function(){
    list.append(row);
   }
   saveChatMeta(meta);
-  if(!count){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Группы пока не созданы. Нажми «＋», чтобы создать первую.';list.append(empty)}
+  if(!count&&!pendingInviteCount){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Группы пока не созданы. Нажми «＋», чтобы создать первую.';list.append(empty)}
  }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить группы. Проверь правила Firestore.';list.append(empty);console.error('Redser groups:',error)}
 };
 window.redserRenderContacts = async function(){
