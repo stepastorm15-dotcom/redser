@@ -1092,7 +1092,14 @@ window.redserOpenConversation = name => {
   console.error(error);
  });
  const stopMessageListener=onSnapshot(query(collection(db,'conversations',openingConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
-  if(isCurrent())renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
+  if(!isCurrent())return;
+  const messageItems=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const latest=messageItems[messageItems.length-1];
+  if(latest){
+   const previewText=String(latest.text||'').trim()||(latest.type==='image'?'📷 Фото':latest.type==='audio'?'🎤 Голосовое сообщение':latest.type==='video'?'🎬 Видео':'');
+   updateChatListPreview(name,{type:'group',lastMessage:previewText,updatedAt:latest.createdAt});
+  }
+  renderConversationMessages(messageItems);
  },error=>{
   if(isCurrent())notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';
   console.error(error);
