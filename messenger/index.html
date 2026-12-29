@@ -1096,8 +1096,9 @@ window.redserOpenConversation = name => {
   const messageItems=snap.docs.map(d=>({id:d.id,...d.data()}));
   const latest=messageItems[messageItems.length-1];
   if(latest){
-   const previewText=String(latest.text||'').trim()||(latest.type==='image'?'📷 Фото':latest.type==='audio'?'🎤 Голосовое сообщение':latest.type==='video'?'🎬 Видео':'');
-   updateChatListPreview(name,{type:'group',lastMessage:previewText,updatedAt:latest.createdAt});
+   const previewText=String(latest.text||'').trim()||(latest.type==='image'?'📷 Фото':latest.type==='audio'?'🎤 Голосовое сообщение':latest.type==='video'?(latest.text==='🔵 Видеокружок'?'🔵 Видеокружок':'🎬 Видео'):latest.type==='sticker'?'🎨 Стикер':'Вложение');
+   const chatRow=[...document.querySelectorAll('.chat-item')].find(row=>row.dataset.name===name);
+   updateChatListPreview(name,{type:chatRow?.dataset.group==='true'?'group':'direct',lastMessage:previewText,updatedAt:latest.createdAt});
   }
   renderConversationMessages(messageItems);
  },error=>{
