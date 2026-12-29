@@ -14,10 +14,23 @@ type UserRow = {
   created_at: string;
 };
 
+const corsHeaders = {
+  "access-control-allow-origin": "https://stepastorm15-dotcom.github.io",
+  "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+  "access-control-allow-headers": "authorization,content-type",
+  "access-control-max-age": "86400",
+  "vary": "Origin",
+};
+
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      ...corsHeaders,
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
   });
 
 const fail = (status: number, error: string) => json({ error }, status);
@@ -104,11 +117,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: {
-        "access-control-allow-origin": "*",
-        "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
-        "access-control-allow-headers": "authorization,content-type",
-      }});
+      return new Response(null, { status: 204, headers: corsHeaders});
     }
     if (url.pathname === "/health" && request.method === "GET") return json({ status: "ok" });
     if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return fail(503, "Сервер не настроен.");
@@ -278,7 +287,7 @@ export default {
       if (typeof body?.searchableByName !== "boolean") return fail(400, "Укажите searchableByName.");
       await env.DB.prepare("UPDATE users SET searchable_by_name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .bind(body.searchableByName ? 1 : 0, userId).run();
-      return new Response(null, { status: 204 });
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
 
     return fail(404, "Маршрут не найден.");
