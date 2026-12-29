@@ -941,7 +941,24 @@ onAuthStateChanged(auth, async user => {
   profileName.textContent=user?(user.displayName||'Мой профиль'):'Войти';
   profileAvatar.textContent=user?(user.displayName||user.email||'R').trim()[0].toUpperCase():'R';
   profileAvatar.style.backgroundImage='none';
-  if(user){try{const profileSnap=await getDoc(doc(db,'publicProfiles',user.uid));const avatarData=profileSnap.exists()?profileSnap.data().avatarData:'';if(avatarData){profileAvatar.textContent='';profileAvatar.style.backgroundImage='url("'+avatarData+'")'}}catch(e){console.warn('Не удалось загрузить аватар профиля',e)}}
+  profileAvatar.style.backgroundSize='cover';
+  profileAvatar.style.backgroundPosition='center';
+  if(user){
+    try{
+      const profileSnap=await getDoc(doc(db,'publicProfiles',user.uid));
+      const profileData=profileSnap.exists()?profileSnap.data():{};
+      const displayName=(profileData.displayName||user.displayName||user.email||'Мой профиль').trim();
+      profileName.textContent=displayName;
+      profileAvatar.textContent=displayName[0].toUpperCase();
+      const avatarData=profileData.avatarData||'';
+      if(avatarData){
+        profileAvatar.textContent='';
+        profileAvatar.style.backgroundImage='url("'+avatarData+'")';
+      }
+    }catch(e){
+      console.warn('Не удалось загрузить данные профиля Redser',e);
+    }
+  }
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
   if (!user) {
     if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}
