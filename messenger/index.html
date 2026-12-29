@@ -54,16 +54,20 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
 <main class="content" id="contentPanel">
  <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои важные сообщения и заметки — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
  <section class="chat-view show" id="chatView">
-  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск">⌕</button><button title="Информация">⋯</button></div></header>
+  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
   <form class="composer" id="composer"><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
+<div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
 </main>
 </div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 $('#profileTop').addEventListener('click',()=>location.href='account.html');
+$('#conversationInfoButton').addEventListener('click',()=>{if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
+$('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
+$('#conversationInfoModal').addEventListener('click',e=>{if(e.target.id==='conversationInfoModal')e.currentTarget.hidden=true});
 let current='Избранное',filter='all'; window.current=current;
 const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
@@ -436,6 +440,31 @@ function renderConversationMessages(items){
  }
  box.scrollTop=box.scrollHeight;
 }
+window.redserShowConversationInfo = async name => {
+ const modal=document.getElementById('conversationInfoModal'),title=document.getElementById('conversationInfoTitle'),subtitle=document.getElementById('conversationInfoSubtitle'),membersBox=document.getElementById('conversationInfoMembers'),avatar=document.getElementById('conversationInfoAvatar');
+ modal.hidden=false;title.textContent=name;subtitle.textContent='Загружаем информацию…';membersBox.innerHTML='';avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none';
+ if(!activeUser){subtitle.textContent='Войди в аккаунт, чтобы просмотреть информацию.';return}
+ const conversationId=readChatMeta()[name];
+ if(!conversationId){subtitle.textContent=name==='Избранное'?'Личные заметки':'Для этой беседы пока нет сохранённой информации.';return}
+ try{
+  const snap=await getDoc(doc(db,'conversations',conversationId));
+  if(!snap.exists()){subtitle.textContent='Беседа не найдена.';return}
+  const data=snap.data(),ids=data.members||[],isGroup=data.type==='group';
+  title.textContent=data.title||name;
+  subtitle.textContent=isGroup?'Группа · '+ids.length+' участников':'Личная беседа';
+  const displayMember=async uid=>{
+   const pSnap=await getDoc(doc(db,'publicProfiles',uid)),p=pSnap.exists()?pSnap.data():{};
+   const row=document.createElement('div');row.className='rs-info-member';
+   const icon=document.createElement('span');icon.className='rs-info-member-avatar';icon.textContent=(p.displayName||p.email||'У').slice(0,1).toUpperCase();
+   const copy=document.createElement('span');copy.className='rs-info-member-copy';
+   const strong=document.createElement('strong');strong.textContent=uid===activeUser.uid?(p.displayName||'Вы'):(p.displayName||'Участник Redser');
+   const small=document.createElement('small');small.textContent=uid===activeUser.uid?'Вы · участник':(p.emailVisible===true?(p.email||'Участник'):'Электронная почта скрыта');
+   copy.append(strong,small);row.append(icon,copy);membersBox.append(row);
+  };
+  if(isGroup){for(const uid of ids)await displayMember(uid);if(!ids.length)subtitle.textContent='В группе пока нет участников.'}
+  else {const otherId=ids.find(id=>id!==activeUser.uid);if(otherId)await displayMember(otherId)}
+ }catch(error){subtitle.textContent='Не удалось загрузить информацию. Проверь доступ Firestore.';console.error('Redser conversation info:',error)}
+};
 window.redserOpenConversation = name => {
  if(stopConversation){stopConversation();stopConversation=null}
  activeConversationId=readChatMeta()[name]||null;
@@ -757,6 +786,14 @@ body.arg-blood .global-profile .ico:after{content:"🫀";font-size:20px!importan
 </style>
 
 
+<style id="redser-conversation-info">
+.rs-info-overlay{position:fixed;inset:0;z-index:1000;background:#05070bd9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(8px)}
+.rs-info-overlay[hidden]{display:none!important}.rs-info-card{position:relative;width:min(460px,100%);max-height:min(80vh,720px);overflow:auto;background:#171a22;border:1px solid #343b4d;border-radius:22px;padding:26px;color:#f4f5f8;box-shadow:0 24px 80px #0009;text-align:center}
+.rs-info-close{position:absolute;right:14px;top:12px;width:36px;height:36px;border:1px solid #343b4d;border-radius:11px;background:#242936;color:white;font-size:23px}
+.rs-info-avatar{width:76px;height:76px;margin:6px auto 12px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#ff5962,#8e1d32);font-size:30px;font-weight:800;background-size:cover;background-position:center}
+.rs-info-card h2{margin:8px 0 4px;font-size:22px}.rs-info-card p{margin:0 0 18px;color:#aab1c0;font-size:13px}
+.rs-info-members{text-align:left;display:grid;gap:8px}.rs-info-member{display:flex;align-items:center;gap:11px;padding:10px 12px;background:#222733;border:1px solid #303747;border-radius:13px}.rs-info-member-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#39435b;font-weight:700;flex:none}.rs-info-member-copy{min-width:0}.rs-info-member-copy strong{display:block;font-size:13px}.rs-info-member-copy small{display:block;color:#9da6b8;font-size:11px;overflow-wrap:anywhere}
+</style>
 <style id="redser-theme-system">
 body:not(.arg-blood){background:var(--rs-bg,#0e1015)!important;color:var(--rs-text,#f4f5f8)!important}
 body:not(.arg-blood) .global-topbar,
