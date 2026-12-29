@@ -406,7 +406,7 @@ function pinBuiltinChats(){if(activeSection!=='chats')return;const list=document
 window.redserAddChat=addChatToList;
 let redserUnreadCounts={};
 function redserUnreadKey(){return 'redser_unread_'+(activeUser?.uid||'guest')}
-function loadRedserUnread(){try{redserUnreadCounts=JSON.parse(localStorage.getItem(redserUnreadKey())||'{}')}catch{redserUnreadCounts={}}}
+function loadRedserUnread(){try{const saved=JSON.parse(localStorage.getItem(redserUnreadKey())||'{}');redserUnreadCounts=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}}catch{redserUnreadCounts={}}document.querySelectorAll('.chat-item').forEach(row=>renderRedserUnread(row.dataset.name))}
 function renderRedserUnread(name){const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(!row)return;const badge=row.querySelector('.unread');if(!badge)return;const count=Number(redserUnreadCounts[name])||0;badge.hidden=count<1;badge.textContent=count>99?'99+':String(count)}
 function clearRedserUnread(name){if(!name)return;delete redserUnreadCounts[name];try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name)}
 function redserMessagePreview(message){
