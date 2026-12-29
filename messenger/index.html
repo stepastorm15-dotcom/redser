@@ -276,6 +276,9 @@ async function acceptRedserCall(callId,data){
  const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration)&&redserCallRef===ref;
  redserCallRef=ref;redserCallMode=data.type||'audio';
  try{
+  const latestCall=await getDoc(ref);if(!isCurrent())return;
+  if(!latestCall.exists()||latestCall.data().status!=='ringing'){redserCloseCallUi();return}
+  data=latestCall.data();redserCallMode=data.type||'audio';
   const stream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});
   if(!isCurrent()){stream.getTracks().forEach(track=>track.stop());return}
   redserCallStream=stream;
