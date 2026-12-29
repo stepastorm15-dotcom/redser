@@ -404,7 +404,7 @@ const db = getFirestore(app);
 const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
 let stopFavorites = null, activeUser = null, sending = false;
-let stopChatRequests=null, stopOutgoingRequests=null, notificationsEnabled=false;
+let stopChatRequests=null, stopOutgoingRequests=null;
 const handledChatRequests=new Set(), handledOutgoingRequests=new Set();
 let stopConversation = null, activeConversationId = null, conversationSending = false;
 const chatMetaKey = () => 'redser_chat_meta_v1_' + (activeUser?.uid || 'guest');
@@ -429,10 +429,6 @@ window.redserOpenConversation = name => {
  if(!activeUser||!activeConversationId)return;
  stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
   if(window.current===name)renderConversationMessages(snap.docs.map(d=>d.data()));
-  if(notificationsEnabled&&'Notification'in window&&Notification.permission==='granted'){
-   const incoming=snap.docChanges().filter(c=>c.type==='added'&&c.doc.data().senderId!==activeUser?.uid);
-   if(incoming.length&&document.hidden){const latest=incoming[incoming.length-1].doc.data();new Notification('Новое сообщение в Redser',{body:String(latest.text||'Новое сообщение').slice(0,120),tag:'redser-'+activeConversationId})}
-  }
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
 };
 async function restoreConversations(user){
@@ -497,12 +493,11 @@ onAuthStateChanged(auth, user => {
   profileButton.querySelector('span:last-child').textContent = user ? (user.displayName || 'Аккаунт') : 'Войти';
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
   if (!user) {
-    if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}notificationsEnabled=false;
+    if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}
     notice.textContent = 'Гостевой режим: заметки хранятся только в этом браузере. Войди в профиль, чтобы включить синхронизацию «Избранного».';
     return;
   }
   notice.textContent = 'Аккаунт подключён. «Избранное» синхронизируется через Firebase между твоими устройствами.';
-  getDoc(doc(db,'publicProfiles',user.uid)).then(profile=>{notificationsEnabled=profile.exists()&&profile.data().notificationsEnabled===true}).catch(()=>{});
   if(stopChatRequests)stopChatRequests();
   stopChatRequests=onSnapshot(query(collection(db,'chatRequests'),where('toId','==',user.uid)),async snap=>{
    for(const change of snap.docChanges()){
