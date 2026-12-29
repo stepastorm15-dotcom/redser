@@ -28,22 +28,19 @@ body.blood{background:radial-gradient(circle at 50% 0,#65000a,#180004 68%);color
 
 <script>
 (function(){
- var key='redser_arg_stage_v1',stage=Number(localStorage.getItem(key)||0),btn=document.getElementById('vpnButton');
+ var stage=0,btn=document.getElementById('vpnButton');
  function blood(){
   document.body.classList.add('blood');document.title='Blood';
   document.querySelectorAll('.brand').forEach(function(x){x.textContent='Blood'});
-  document.querySelectorAll('.logo').forEach(function(x){x.outerHTML='<span class="logo">♥</span>'});
-  document.querySelectorAll('.bird').forEach(function(x){x.textContent='♥'});
+  document.querySelectorAll('.logo').forEach(function(x){x.outerHTML='<span class="logo">🫀</span>'});
+  document.querySelectorAll('.bird').forEach(function(x){x.textContent='🫀'});
   document.querySelectorAll('a.btn').forEach(function(x){x.dataset.argDownload='1';x.textContent='ОТКРЫТЬ ФАЙЛ'});
   var title=document.querySelector('.hero h1');if(title)title.textContent='BLOOD';
-  var p=document.querySelector('.hero p');if(p)p.textContent='Ты всё-таки нажал ещё раз.';
-  var link=document.getElementById('argEyeLink');
-  if(!link){link=document.createElement('a');link.id='argEyeLink';link.href='./eye.html';link.textContent='I SEE YOU — ОТКРЫТЬ СТРАНИЦУ';document.querySelector('.hero').appendChild(link)}
-  link.style.display='block';
+
  }
  if(stage>=3)blood();
  if(btn)btn.addEventListener('click',function(){
-  stage++;localStorage.setItem(key,String(stage));
+  stage++;
   if(stage===1)btn.textContent='Русским языком же сказано: НЕ РАБОТАЕТ.';
   else if(stage===2)btn.textContent='Я прошу последний раз.';
   else{blood();btn.textContent='♥'}
@@ -51,9 +48,9 @@ body.blood{background:radial-gradient(circle at 50% 0,#65000a,#180004 68%);color
  document.addEventListener('click',function(e){
   var a=e.target.closest('a.btn');if(!a||!document.body.classList.contains('blood'))return;
   e.preventDefault();
-  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650"><rect width="100%" height="100%" fill="#260008"/><text x="50%" y="48%" fill="#ffe5e8" font-family="Arial" font-size="86" font-weight="bold" text-anchor="middle">I SEE YOU</text></svg>';
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="650" viewBox="0 0 1000 650"><rect width="100%" height="100%" fill="#000"/><text x="500" y="270" fill="#dce5e2" font-family="monospace" font-size="82" font-weight="600" letter-spacing="5" text-anchor="middle">I SEE YOU</text><text x="500" y="345" fill="#9aa9a2" font-family="monospace" font-size="24" text-anchor="middle">[ connection established ]</text><a xlink:href="https://stepastorm15-dotcom.github.io/redser/eye.html"><text x="500" y="440" fill="#a8c8bc" font-family="monospace" font-size="24" text-decoration="underline" text-anchor="middle">OPEN THE PAGE</text></a></svg>';
   var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),dl=document.createElement('a');dl.href=url;dl.download='I-see-you.svg';dl.click();setTimeout(function(){URL.revokeObjectURL(url)},2000);
-  var link=document.getElementById('argEyeLink');if(link)link.style.display='block';
+
  });
 })();
 </script></body></html>
