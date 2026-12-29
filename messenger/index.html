@@ -973,7 +973,7 @@ window.redserOpenConversation = name => {
   if(window.current===name)renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
 };
-async async function restoreConversations(user){
+async function restoreConversations(user){
  loadRedserUnread();
  if(activeUser?.uid!==user.uid)return;
  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
@@ -1302,7 +1302,7 @@ onAuthStateChanged(auth, async user => {
   });
 });
 let redserMediaSending=false;
-async async function sendRedserMedia(type,data,messageText=''){
+async function sendRedserMedia(type,data,messageText=''){
  if(!activeUser){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
  const sendingUid=activeUser.uid,sendingConversationId=activeConversationId;
  if(window.current==='Избранное'){
@@ -1348,7 +1348,7 @@ async async function sendRedserMedia(type,data,messageText=''){
  }
  finally{redserMediaSending=false}
 }
-async async async function compressRedserImage(file){
+async function compressRedserImage(file){
  if(file.size>12000000)throw new Error('Исходное фото больше 12 МБ');
  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать фото'));reader.readAsDataURL(file)});
  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Формат фото не удалось открыть'));image.src=source});
@@ -1456,7 +1456,7 @@ document.getElementById('stickerPicker').addEventListener('change',async e=>{
  try{const data=await compressRedserImage(file);saveRedserSticker(data);renderRedserStickers();notice.textContent='Стикер создан. Теперь его можно отправить друзьям.'}
  catch(error){notice.textContent='Не удалось создать стикер. Попробуй другое фото.';console.error('Redser sticker:',error)}
 });
-async async function handleRedserPhoto(file){
+async function handleRedserPhoto(file){
  if(!file||!file.type.startsWith('image/'))return;
  try{const data=await compressRedserImage(file);await sendRedserMedia('image',data)}
  catch(error){notice.textContent='Не удалось подготовить фото. Выбери изображение поменьше.';console.error(error)}
