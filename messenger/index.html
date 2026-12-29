@@ -116,7 +116,7 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
   {keys:['есть ли номер телефона','добавить номер телефона','номер телефона в профиле'],answer:'Поддержка номера телефона предусмотрена как поле профиля. Подтверждение по SMS сейчас не используется.'},
   {keys:['что такое arg','что значит arg','расшифровка arg','что означает arg'],answer:'ARG — это история-загадка, которая раскрывается через подсказки на разных страницах и события. Но некоторые ответы лучше найти самому.'}
  ];
- function findFaq(m){for(const item of faq){if(item.keys.some(k=>m.includes(normalize(k))))return item.answer}return null}
+ function findFaq(m){for(const item of faq){if(item.keys.some(function(k){const phrase=normalize(k);if(m.includes(phrase))return true;const words=phrase.split(' ').filter(w=>w.length>2);return words.length>=3&&words.every(w=>m.split(' ').includes(w))}))return item.answer}return null}
  function isRedserTopic(m){return /redser|мессендж|чат|сообщен|контакт|групп|аккаунт|регистрац|парол|профил|аватар|настро|уведомлен|синхрон|вход|войти|сэм|sam|vpn|птиц|сердц|архив|правд|глаз|сайт/.test(m)}
  function saveSamLine(text,mine){
   const data=all();data['Сэм']=data['Сэм']||[];
