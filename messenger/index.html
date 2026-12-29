@@ -1000,7 +1000,7 @@ async function sendRedserMedia(type,data,messageText=''){
   if(redserMediaSending)return;
   if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
   const limit=type==='video'?650000:110000;if(data.length>limit){notice.textContent='Вложение слишком большое для «Избранного».';return}
-  const detected=(data.match(/^data:([^;,]+);/)||[])[1]||'',mediaType=type==='image'?'image/jpeg':detected;
+  const detected=(data.match(/^data:([^,]+),/)||[])[1]||'',mediaType=type==='image'?'image/jpeg':detected.split(';')[0];
   const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?mediaType.startsWith('audio/')&&['webm','ogg','mp4','mpeg'].includes(mediaType.slice(6)):['video/mp4','video/webm'].includes(mediaType);
   if(!allowed){notice.textContent='Формат вложения не поддерживается.';return}
   redserMediaSending=true;
@@ -1014,8 +1014,8 @@ async function sendRedserMedia(type,data,messageText=''){
  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
  const limit=type==='video'?650000:110000;
  if(data.length>limit){notice.textContent=type==='video'?'Видео слишком большое для бесплатной отправки через Firestore.':'Вложение слишком большое. Попробуй более короткую запись или меньшее фото.';return}
- const detectedType=(data.match(/^data:([^;,]+);/)||[])[1]||'';
- const mediaType=type==='image'?'image/jpeg':detectedType;
+ const detectedType=(data.match(/^data:([^,]+),/)||[])[1]||'';
+ const mediaType=type==='image'?'image/jpeg':detectedType.split(';')[0];
  const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?/^audio\/(webm|ogg|mp4|mpeg)$/.test(mediaType):['video/mp4','video/webm'].includes(mediaType);
  if(!allowed){notice.textContent=type==='video'?'Этот формат видео пока не поддерживается. Попробуй MP4 или WebM.':type==='audio'?'Формат этой аудиозаписи пока не поддерживается.':'Неподдерживаемый формат фото.';return}
  redserMediaSending=true;
@@ -1126,7 +1126,7 @@ async function handleRedserPhoto(file){
  catch(error){notice.textContent='Не удалось подготовить фото. Выбери изображение поменьше.';console.error(error)}
 }
 document.getElementById('attachPhoto').addEventListener('click',()=>document.getElementById('photoPicker').click());
-document.getElementById('takePhoto').addEventListener('click',()=>document.getElementById('cameraPicker').click());
+document.getElementById('takePhoto')?.addEventListener('click',()=>document.getElementById('cameraPicker').click());
 document.getElementById('photoPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
 async function sendRedserVideo(file){
  if(!file||!file.type.startsWith('video/'))return;
@@ -1148,8 +1148,8 @@ async function sendRedserVideo(file){
  }catch(error){notice.textContent='Не удалось подготовить видео. Попробуй другой короткий ролик.';console.error('Redser video:',error)}
  finally{if(url)URL.revokeObjectURL(url);if(video){video.removeAttribute('src');video.load()}}
 }
-document.getElementById('attachVideo').addEventListener('click',()=>document.getElementById('videoPicker').click());
-document.getElementById('takeVideo').addEventListener('click',()=>document.getElementById('videoCameraPicker').click());
+document.getElementById('attachVideo')?.addEventListener('click',()=>document.getElementById('videoPicker').click());
+document.getElementById('takeVideo')?.addEventListener('click',()=>document.getElementById('videoCameraPicker').click());
 document.getElementById('videoPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
 document.getElementById('videoCameraPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
 
