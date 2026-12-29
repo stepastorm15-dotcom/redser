@@ -170,6 +170,8 @@ $('#chatMenuSearch').addEventListener('click',()=>{chatMoreMenu.hidden=true;cons
 $('#chatMenuInfo').addEventListener('click',()=>{chatMoreMenu.hidden=true;if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
 $('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
 async function openCurrentChatProfile(){
+ const chatName=window.current||'';
+ if(chatName==='Избранное'||chatName==='Сэм'){window.redserShowConversationInfo?.(chatName);return}
  if(!activeUser||!activeConversationId)return;
  try{const snap=await getDoc(doc(db,'conversations',activeConversationId));if(!snap.exists())return;const data=snap.data();if(data.type==='group'){window.redserShowConversationInfo?.(window.current||'');return}const other=(data.members||[]).find(id=>id!==activeUser.uid);if(other)showPublicProfile(other)}catch(error){console.error(error);notice.textContent='Не удалось открыть профиль собеседника.'}
 }
