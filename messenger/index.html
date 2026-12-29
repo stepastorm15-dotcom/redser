@@ -963,7 +963,9 @@ window.redserOpenConversation = name => {
 };
 async function restoreConversations(user){
  loadRedserUnread();
+ if(activeUser?.uid!==user.uid)return;
  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
+ if(activeUser?.uid!==user.uid)return;
  const meta=readChatMeta();
  for(const item of snap.docs){
   const data=item.data(),members=data.members||[];
@@ -979,6 +981,7 @@ async function restoreConversations(user){
   const other=members.find(id=>id!==user.uid);
   if(!other)continue;
   const profile=await getDoc(doc(db,'publicProfiles',other));
+  if(activeUser?.uid!==user.uid)return;
   const p=profile.exists()?profile.data():{};
   const name=p.displayName||p.email||'Пользователь',localPrefs=redserGetContactPrefs(other),visibleName=localPrefs.name||name;
   meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const strong=chatRow.querySelector('.chat-top strong');if(strong)strong.textContent=visibleName;const icon=chatRow.querySelector('.avatar'),photo=localPrefs.avatar||p.avatarData;if(icon){icon.textContent=photo?'':visibleName.slice(0,1).toUpperCase();icon.style.backgroundImage=photo?'url("'+photo+'")':'none';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
