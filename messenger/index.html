@@ -1302,7 +1302,7 @@ onAuthStateChanged(auth, async user => {
   });
 });
 let redserMediaSending=false;
-async function sendRedserMedia(type,data,messageText=''){
+async async function sendRedserMedia(type,data,messageText=''){
  if(!activeUser){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
  const sendingUid=activeUser.uid,sendingConversationId=activeConversationId;
  if(window.current==='Избранное'){
@@ -1348,7 +1348,7 @@ async function sendRedserMedia(type,data,messageText=''){
  }
  finally{redserMediaSending=false}
 }
-async async function compressRedserImage(file){
+async async async function compressRedserImage(file){
  if(file.size>12000000)throw new Error('Исходное фото больше 12 МБ');
  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать фото'));reader.readAsDataURL(file)});
  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Формат фото не удалось открыть'));image.src=source});
