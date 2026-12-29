@@ -272,6 +272,9 @@ async function startRedserCall(type){
 async function redserRejectRingingCall(ref){
  return runTransaction(db,async tx=>{const current=await tx.get(ref);if(!current.exists()||current.data().status!=='ringing')return false;tx.update(ref,{status:'rejected',updatedAt:serverTimestamp()});return true});
 }
+async function redserAbortIncomingCallSetup(ref,userId){
+ return runTransaction(db,async tx=>{const current=await tx.get(ref);if(!current.exists())return false;const call=current.data();if(call.calleeId!==userId||!['ringing','active'].includes(call.status))return false;tx.update(ref,{status:'ended',updatedAt:serverTimestamp()});return true});
+}
 async function acceptRedserCall(callId,data){
  if(redserCallStarting||redserCallPc||redserCallRef){try{await redserRejectRingingCall(doc(db,'calls',callId))}catch(e){console.warn('Busy call rejection:',e)}return}
  redserCallStarting=true;const callAttempt=++redserCallAttempt;
@@ -302,7 +305,7 @@ async function acceptRedserCall(callId,data){
   redserCallDocStop=onSnapshot(ref,d=>{if(!isCurrent()||redserCallPc!==callPc)return;if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
  }catch(error){
   if(!isCurrent())return;
-  try{await redserRejectRingingCall(ref)}catch{}
+  try{await redserAbortIncomingCallSetup(ref,callUser.uid)}catch{}
   if(!isCurrent())return;
   redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)
  }finally{if(callAttempt===redserCallAttempt)redserCallStarting=false}
