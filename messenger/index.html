@@ -275,9 +275,27 @@ async function acceptRedserCall(callId,data){
 }
 function watchRedserIncomingCalls(user){
  if(redserCallWatchStop){redserCallWatchStop();redserCallWatchStop=null}
+ const callWatchGeneration=redserAuthGeneration;
+ const isCurrentCallWatch=()=>callWatchGeneration===redserAuthGeneration&&activeUser?.uid===user.uid;
  redserCallWatchStop=onSnapshot(query(collection(db,'calls'),where('calleeId','==',user.uid)),snap=>{
-  snap.docChanges().forEach(change=>{if(change.type!=='added'||redserHandledIncoming.has(change.doc.id))return;const data=change.doc.data();if(data.status!=='ringing')return;redserHandledIncoming.add(change.doc.id);const kind=data.type==='video'?'видеозвонок':'аудиозвонок';if(window.confirm('Входящий '+kind+' от '+(data.callerName||'пользователя')+'. Принять?'))acceptRedserCall(change.doc.id,data);else updateDoc(doc(db,'calls',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()}).catch(console.error)});
- },error=>{console.warn('Incoming call listener:',error);notice.textContent='Не удалось включить приём звонков. Проверь правила Firestore.'});
+  if(!isCurrentCallWatch())return;
+  snap.docChanges().forEach(change=>{
+   if(!isCurrentCallWatch())return;
+   if(change.type!=='added'||redserHandledIncoming.has(change.doc.id))return;
+   const data=change.doc.data();if(data.status!=='ringing')return;
+   redserHandledIncoming.add(change.doc.id);
+   const kind=data.type==='video'?'видеозвонок':'аудиозвонок';
+   if(window.confirm('Входящий '+kind+' от '+(data.callerName||'пользователя')+'. Принять?')){
+    if(isCurrentCallWatch())acceptRedserCall(change.doc.id,data);
+   }else if(isCurrentCallWatch()){
+    updateDoc(doc(db,'calls',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()}).catch(console.error);
+   }
+  });
+ },error=>{
+  if(!isCurrentCallWatch())return;
+  console.warn('Incoming call listener:',error);
+  notice.textContent='Не удалось включить приём звонков. Проверь правила Firestore.';
+ });
 }
 document.getElementById('voiceCallButton').addEventListener('click',()=>startRedserCall('audio'));
 document.getElementById('videoCallButton').addEventListener('click',()=>startRedserCall('video'));
