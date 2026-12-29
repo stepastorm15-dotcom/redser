@@ -633,6 +633,14 @@ try { await setPersistence(auth, browserLocalPersistence); } catch (error) { con
 const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
 let stopFavorites = null, stopProfileWatch = null, activeUser = null, sending = false;
+// Bridge shared state and Firebase helpers to the classic UI script above.
+// The page has both classic and module scripts; module-local bindings are not
+// visible to classic handlers unless explicitly exposed on window.
+Object.defineProperty(window,'activeUser',{configurable:true,get:()=>activeUser});
+Object.defineProperty(window,'activeConversationId',{configurable:true,get:()=>activeConversationId});
+window.notice = notice;
+Object.assign(window,{db,getDoc,doc,updateDoc,serverTimestamp,showPublicProfile: (...args)=>showPublicProfile(...args)});
+
 let redserAuthGeneration = 0;
 let stopChatRequests=null, stopOutgoingRequests=null;
 const handledChatRequests=new Set(), handledOutgoingRequests=new Set();
