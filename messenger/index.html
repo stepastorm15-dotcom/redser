@@ -451,14 +451,15 @@ window.redserShowConversationInfo = async name => {
   if(!snap.exists()){subtitle.textContent='Беседа не найдена.';return}
   const data=snap.data(),ids=data.members||[],isGroup=data.type==='group';
   title.textContent=data.title||name;
-  subtitle.textContent=isGroup?'Группа · '+ids.length+' участников':'Личная беседа';
+  const adminIds=Array.isArray(data.admins)?data.admins:[];
+   subtitle.textContent=isGroup?'Группа · '+ids.length+' участников':'Личная беседа';
   const displayMember=async uid=>{
    const pSnap=await getDoc(doc(db,'publicProfiles',uid)),p=pSnap.exists()?pSnap.data():{};
    const row=document.createElement('div');row.className='rs-info-member';
    const icon=document.createElement('span');icon.className='rs-info-member-avatar';icon.textContent=(p.displayName||p.email||'У').slice(0,1).toUpperCase();
    const copy=document.createElement('span');copy.className='rs-info-member-copy';
    const strong=document.createElement('strong');strong.textContent=uid===activeUser.uid?(p.displayName||'Вы'):(p.displayName||'Участник Redser');
-   const small=document.createElement('small');small.textContent=uid===activeUser.uid?'Вы · участник':(p.emailVisible===true?(p.email||'Участник'):'Электронная почта скрыта');
+   const small=document.createElement('small');const role=uid===data.ownerId?'Владелец':(adminIds.includes(uid)?'Администратор':'Участник');small.textContent=(uid===activeUser.uid?'Вы · ':'')+role+(p.emailVisible===true&&uid!==activeUser.uid?' · '+(p.email||''):'');
    copy.append(strong,small);row.append(icon,copy);membersBox.append(row);
   };
   if(isGroup){for(const uid of ids)await displayMember(uid);if(!ids.length)subtitle.textContent='В группе пока нет участников.'}
@@ -511,7 +512,7 @@ async function createGroup(){
   if(!found.length){notice.textContent='Не найдено ни одного участника Redser. Участники должны хотя бы раз войти в приложение.';return}
   const memberIds=[activeUser.uid,...found.map(d=>d.id)];
   const groupTitle=title.trim().slice(0,60);
-  const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
+  const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:activeUser.uid,admins:[activeUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
   const meta=readChatMeta();meta[groupTitle]=ref.id;saveChatMeta(meta);
   window.redserAddChat?.(groupTitle);
   const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===groupTitle);
