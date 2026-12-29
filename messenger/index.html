@@ -121,8 +121,14 @@ const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
 function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
-function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name[0].toUpperCase();item.querySelector('strong').textContent=name;item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name[0].toUpperCase())});$('#chatList').append(item)}
+function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name[0].toUpperCase();item.querySelector('strong').textContent=name;item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name[0].toUpperCase())});$('#chatList').append(item);renderRedserUnread(name)}
 window.redserAddChat=addChatToList;
+let redserUnreadCounts={};
+function redserUnreadKey(){return 'redser_unread_'+(activeUser?.uid||'guest')}
+function loadRedserUnread(){try{redserUnreadCounts=JSON.parse(localStorage.getItem(redserUnreadKey())||'{}')}catch{redserUnreadCounts={}}}
+function renderRedserUnread(name){const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(!row)return;const badge=row.querySelector('.unread');if(!badge)return;const count=Number(redserUnreadCounts[name])||0;badge.hidden=count<1;badge.textContent=count>99?'99+':String(count)}
+function clearRedserUnread(name){if(!name)return;delete redserUnreadCounts[name];try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name)}
+function watchRedserUnread(name,conversationId,userId){window.redserUnreadStops=window.redserUnreadStops||{};const key=userId+':'+conversationId;if(window.redserUnreadStops[key])return;let initial=true;window.redserUnreadStops[key]=onSnapshot(collection(db,'conversations',conversationId,'messages'),snap=>{if(initial){initial=false;return}const incoming=snap.docChanges().filter(change=>change.type==='added'&&change.doc.data().senderId!==userId);if(!incoming.length||window.current===name)return;redserUnreadCounts[name]=(Number(redserUnreadCounts[name])||0)+incoming.length;try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name);const last=incoming[incoming.length-1].doc.data();if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Новое сообщение · '+name,{body:String(last.text||'Вам отправили вложение').slice(0,120),tag:'redser-'+conversationId})}catch{}}},error=>console.error('Redser unread listener:',error))}
 function updateChatListPreview(name,data){
  const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
  if(!row)return;
@@ -146,7 +152,7 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -656,6 +662,7 @@ window.redserOpenConversation = name => {
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
 };
 async function restoreConversations(user){
+ loadRedserUnread();
  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
  const meta=readChatMeta();
  for(const item of snap.docs){
@@ -666,7 +673,7 @@ async function restoreConversations(user){
    if(!window.redserAddChat?.(name)){/* added below */}
    const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
    if(row)row.dataset.group='true';
-   updateChatListPreview(name,data);
+   updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
    continue;
   }
   const other=members.find(id=>id!==user.uid);
@@ -674,7 +681,7 @@ async function restoreConversations(user){
   const profile=await getDoc(doc(db,'publicProfiles',other));
   const p=profile.exists()?profile.data():{};
   const name=p.displayName||p.email||'Пользователь';
-  meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);updateChatListPreview(name,data);
+  meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
  }
 }
 async function createGroup(){
