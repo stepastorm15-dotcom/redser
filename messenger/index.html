@@ -81,6 +81,24 @@ body.redser-chat-active>.global-topbar{display:none!important}
 .rs-local-contact-tools strong{font-size:12px;color:#b9c1d0}
 .rs-local-contact-tools button{border:1px solid #414958;border-radius:10px;background:#222936;color:#f4f5f8;padding:10px 12px;text-align:left;font-size:12px}
 </style>
+<style id="redser-account-nav-mobile-fixes">
+.global-profile{gap:9px;max-width:min(58vw,280px)}
+#profileTopName{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profileTopAvatar{background-size:cover!important;background-position:center!important;overflow:hidden}
+.rs-new-chat-menu{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:#000b!important}
+.rs-new-chat-menu[hidden]{display:none!important}
+.rs-new-chat-sheet{width:min(360px,calc(100vw - 32px))!important;max-width:360px!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;padding:16px!important;border-radius:18px!important;box-sizing:border-box!important}
+.rs-new-chat-sheet header{margin-bottom:8px!important}
+.rs-new-chat-option{display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;align-items:center!important;gap:10px!important;padding:12px 8px!important;min-width:0!important}
+.rs-new-chat-option>span:last-child{min-width:0!important}
+.rs-new-chat-option strong,.rs-new-chat-option small{overflow-wrap:anywhere}
+@media(max-width:620px){
+ .global-topbar{padding-left:12px!important;padding-right:12px!important}
+ #profileTopName{max-width:calc(58vw - 62px)}
+ .rs-new-chat-sheet{width:min(340px,calc(100vw - 24px))!important;padding:13px!important}
+ .rs-new-chat-option{padding:10px 6px!important}
+}
+</style>
 </head>
 <body>
 <div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="profile-top-avatar" id="profileTopAvatar">R</span><span id="profileTopName">Профиль</span></button></div>
@@ -359,7 +377,19 @@ $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.da
 function renderDirectory(section){$('#chatList').innerHTML='';const renderer=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof renderer==='function'){renderer();return}const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Загружаем раздел…';$('#chatList').append(empty);let attempts=0;const retry=()=>{const ready=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof ready==='function'){ready();return}if(++attempts<30)setTimeout(retry,150);else empty.textContent='Раздел не загрузился. Обнови страницу и попробуй снова.'};setTimeout(retry,150)}
 let activeSection='chats';
 function setSection(s){document.body.classList.remove('redser-chat-active');document.getElementById('chatMoreMenu')?.setAttribute('hidden','');activeSection=s;$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);pinBuiltinChats();if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
-$$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>setSection(btn.dataset.section)));
+// Capture section navigation taps before any other page handlers.
+document.addEventListener('click',e=>{
+ const btn=e.target.closest?.('[data-section]');
+ if(!btn)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ setSection(btn.dataset.section);
+},true);
+document.addEventListener('pointerup',e=>{
+ if(e.pointerType!=='touch')return;
+ const btn=e.target.closest?.('[data-section]');
+ if(!btn)return;
+ e.preventDefault();setSection(btn.dataset.section);
+},true);
 function openAddContactScreen(){const screen=document.getElementById('addContactScreen');const input=document.getElementById('addContactQuery');const error=document.getElementById('addContactError');if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы добавить контакт.';return}error.textContent='';input.value='';screen.hidden=false;setTimeout(()=>input.focus(),40)}
 function closeAddContactScreen(){document.getElementById('addContactScreen').hidden=true}
 document.getElementById('addContactClose').addEventListener('click',closeAddContactScreen);
@@ -1032,7 +1062,7 @@ window.redserRenderContacts = async function(){
    const strong=document.createElement('strong');strong.textContent=name;top.append(strong);
    const sub=document.createElement('span');sub.className='preview';sub.textContent='Открыть переписку';
    copy.append(top,sub);row.append(avatar,copy);
-   row.addEventListener('click',()=>{window.redserAddChat?.(name);const chat=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chat)chat.click()});
+   row.addEventListener('click',()=>{const meta=readChatMeta();meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);document.querySelectorAll('.chat-item.selected').forEach(x=>x.classList.remove('selected'));row.classList.add('selected');openChat(name,avatar.textContent);});
    list.append(row);
   }
   if(!seen.size){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(empty)}
@@ -1170,6 +1200,7 @@ onAuthStateChanged(auth, async user => {
       profileAvatar.textContent=displayName[0].toUpperCase();
       profileAvatar.style.backgroundImage='none';
       const avatarData=profileData.avatarData||'';
+
       if(avatarData){
         profileAvatar.textContent='';
         profileAvatar.style.backgroundImage='url("'+avatarData+'")';
