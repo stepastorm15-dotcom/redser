@@ -319,8 +319,10 @@ document.getElementById('addContactForm').addEventListener('submit',async e=>{e.
 /* The new-chat dialog must live outside #contentPanel: on portrait phones that panel is hidden. */
 document.body.appendChild(document.getElementById('newChatMenu'));
 function openNewChatMenu(){
- if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы создавать чаты.';return}
- const menu=document.getElementById('newChatMenu');menu.hidden=false;
+ const menu=document.getElementById('newChatMenu');
+ if(!menu)return;
+ menu.hidden=false;
+ menu.setAttribute('aria-hidden','false');
 }
 function closeNewChatMenu(){document.getElementById('newChatMenu').hidden=true}
 document.getElementById('newChatMenuClose').addEventListener('click',closeNewChatMenu);
@@ -328,7 +330,10 @@ document.getElementById('newChatMenu').addEventListener('click',e=>{if(e.target.
 document.getElementById('menuNewContact').addEventListener('click',()=>{closeNewChatMenu();openAddContactScreen()});
 document.getElementById('menuNewGroup').addEventListener('click',()=>{closeNewChatMenu();if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить создание групп. Обнови страницу.'});
 function newChat(){if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
-$('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
+// Capture the plus-button tap before any mobile/navigation handlers can swallow it.
+function handleNewChatTap(e){const button=e.target.closest('#newChat,#startChat');if(!button)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
+document.addEventListener('click',handleNewChatTap,true);
+document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&e.target.closest('#newChat')){e.preventDefault();openNewChatMenu()}},true);
 // Keep the built-in Sam bot alongside Favorites; preserve user-created chats.
 // Always restore the two built-in conversations without discarding user chats.
 setSection('chats');
@@ -1643,5 +1648,15 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
  #newChat{position:relative;z-index:6;touch-action:manipulation;min-width:42px;min-height:42px}
  .list-head{position:relative;z-index:2}
  .rs-add-contact-screen{z-index:30001;padding-bottom:env(safe-area-inset-bottom)}
+}
+</style>
+<style id="redser-new-chat-portrait-hardening">
+#newChat{position:relative;z-index:40;pointer-events:auto;touch-action:manipulation}
+.rs-new-chat-menu{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw;height:100vh;height:100dvh;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;padding:16px;background:rgba(0,0,0,.72);pointer-events:auto}
+.rs-new-chat-menu[hidden]{display:none!important}
+.rs-new-chat-sheet{position:relative;z-index:1;width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
+@media (orientation:portrait) and (max-width:900px){
+ .rs-new-chat-menu{align-items:flex-end;padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
+ .rs-new-chat-sheet{width:100%;max-width:480px;max-height:calc(100dvh - 100px);padding:18px 16px}
 }
 </style>
