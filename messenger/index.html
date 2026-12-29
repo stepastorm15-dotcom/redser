@@ -254,7 +254,7 @@ async function startRedserCall(type){
    if(callRefForIce)addDoc(collection(db,'calls',callRefForIce.id,'callerCandidates'),candidate).catch(console.error);
    else earlyCallerCandidates.push(candidate);
   };
-  const offer=await callPc.createOffer();if(!isCurrent()||redserCallPc!==callPc)return;await callPc.setLocalDescription(offer);if(!isCurrent()||redserCallPc!==callPc)return;
+  const offer=await callPc.createOffer();if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}await callPc.setLocalDescription(offer);if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}
   const createdCallRef=await addDoc(collection(db,'calls'),{callerId:callUser.uid,calleeId:peerId,callerName:callUser.displayName||callUser.email||'Пользователь',type,status:'ringing',conversationId:callConversationId,offer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},createdAt:serverTimestamp()});
   if(!isCurrent()||redserCallPc!==callPc){await updateDoc(createdCallRef,{status:'ended',updatedAt:serverTimestamp()});if(redserCallPc===callPc)redserCloseCallUi();return}
   redserCallRef=createdCallRef;callRefForIce=createdCallRef;
