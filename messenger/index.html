@@ -888,7 +888,7 @@ onAuthStateChanged(auth, async user => {
     console.error('Redser Favorites sync:', error);
   });
 });
-async async function sendRedserMedia(type,data){
+async function sendRedserMedia(type,data){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Фото и голосовые доступны в подключённых личных и групповых чатах.';return}
  try{
   const mediaType=type==='image'?'image/jpeg':type==='audio'?'audio/webm':(data.match(/^data:([^;]+);/)||[])[1]||'video/mp4';
