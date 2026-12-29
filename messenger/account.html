@@ -16,8 +16,19 @@ a{color:#ff8790;text-decoration:none}.wrap{max-width:1040px;margin:48px auto;pad
 .primary,.google,.linkbtn{width:100%;border-radius:11px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer}.primary{border:0;background:linear-gradient(135deg,#ff6570,#c91f39);color:white;margin-top:8px}.google{background:#252a35;color:#f2f3f6;border:1px solid #3a4050;margin-top:10px}.linkbtn{background:transparent;color:#ff8790;border:0;margin-top:5px;font-size:13px}
 .divider{display:flex;align-items:center;gap:12px;color:#777f90;font-size:11px;margin:17px 0}.divider:before,.divider:after{content:'';height:1px;background:#333846;flex:1}
 .message{min-height:22px;margin-top:12px;color:#ff9ca4;font-size:12px}.message.ok{color:#7fe0ad}
-.account{display:none}.account.show{display:block}.auth.hide{display:none}.userpic{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#ff5962,#7f1228);display:grid;place-items:center;font-size:29px;font-weight:800;margin-bottom:16px}.muted{color:var(--muted);font-size:13px}.back{color:#c3c7d1;font-size:13px}
+.account{display:none}.account.show{display:block}.auth.hide{display:none}.userpic{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#ff5962,#7f1228);display:grid;place-items:center;font-size:29px;font-weight:800;margin-bottom:16px}.muted{color:var(--muted);font-size:13px}
+.settings-panel{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}.settings-panel h3{margin:0 0 5px;font-size:18px}.settings-panel .sub{margin-bottom:15px}.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.theme-choice{border:1px solid #3a4050;border-radius:12px;background:#11151d;color:#f4f5f8;padding:11px;text-align:left;font:inherit;cursor:pointer}.theme-choice[aria-pressed=true]{outline:2px solid var(--rs-accent,#ed3d48);border-color:var(--rs-accent,#ed3d48)}.swatches{display:flex;gap:5px;margin-bottom:7px}.swatches i{width:17px;height:17px;border-radius:50%;display:block;border:1px solid #ffffff44}.theme-custom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.theme-custom label{display:grid;gap:7px;color:var(--muted);font-size:12px}.theme-custom input{width:100%;height:42px;border:1px solid #454b59;border-radius:9px;background:#11151d;padding:4px}.theme-note{font-size:11px;color:var(--muted);margin:12px 0 0}.back{color:#c3c7d1;font-size:13px}
 @media(max-width:800px){.wrap{grid-template-columns:1fr;max-width:500px;margin:28px auto;gap:20px}.intro{text-align:center}.intro p{margin:0 auto}.points{display:none}.intro h1{font-size:34px}.card{padding:22px}}
+
+body:not([data-rs-theme=""]) {background-color:var(--rs-bg,#0e1015)!important;color:var(--rs-text,#f4f5f8)}
+body:not([data-rs-theme=""]) .card{background:var(--rs-panel,#171a22)!important;color:var(--rs-text,#f4f5f8);border-color:var(--rs-accent,#ed3d48)!important}
+body:not([data-rs-theme=""]) header{background:var(--rs-panel,#171a22)!important;border-color:var(--rs-accent,#ed3d48)!important}
+body:not([data-rs-theme=""]) .primary{background:var(--rs-accent,#ed3d48)!important}
+body:not([data-rs-theme=""]) a,.accent{color:var(--rs-accent,#ed3d48)}
+body:not([data-rs-theme=""]) .field input{background:var(--rs-bg,#0e1015)!important;color:var(--rs-text,#f4f5f8);border-color:var(--rs-accent,#ed3d48)!important}
+body[data-rs-theme="blue-white"],body[data-rs-theme="red-white"],body[data-rs-theme="green-white"],body[data-rs-theme="custom"]{color:var(--rs-text,#17202b)}
+body[data-rs-theme="blue-white"] .card,body[data-rs-theme="red-white"] .card,body[data-rs-theme="green-white"] .card{color:#17202b}
+body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[data-rs-theme="green-white"] .sub{color:#596575}
 </style></head>
 <body>
 <header><div class="bird">r</div><div class="brand">redser <span class="muted">/ аккаунт</span></div><div style="margin-left:auto"><a href="./index.html">← Вернуться в мессенджер</a></div></header>
@@ -37,6 +48,20 @@ a{color:#ff8790;text-decoration:none}.wrap{max-width:1040px;margin:48px auto;pad
 <div class="message" id="message" role="status"></div>
 </div>
 <div class="account" id="accountPanel"><div class="userpic" id="userpic">R</div><h2 id="accountName">Мой профиль</h2><p class="sub" id="accountEmail"></p><div class="field"><label for="newName">Имя профиля</label><input id="newName" maxlength="40" placeholder="Твоё имя"></div><button class="primary" id="saveProfile" type="button">Сохранить профиль</button><button class="google" id="signOut" type="button">Выйти из аккаунта</button><div class="message" id="accountMessage" role="status"></div></div>
+<div class="settings-panel" id="themeSettings">
+<h3>Настройки аккаунта</h3><p class="sub">Выбери оформление Redser. Настройка сохранится в этом браузере.</p>
+<div class="theme-grid">
+<button class="theme-choice" type="button" data-theme="red-black" aria-pressed="true"><span class="swatches"><i style="background:#ed3d48"></i><i style="background:#0e1015"></i></span>Красно-чёрная</button>
+<button class="theme-choice" type="button" data-theme="green-black" aria-pressed="false"><span class="swatches"><i style="background:#26b879"></i><i style="background:#0e1015"></i></span>Зелёно-чёрная</button>
+<button class="theme-choice" type="button" data-theme="blue-white" aria-pressed="false"><span class="swatches"><i style="background:#39a9ef"></i><i style="background:#ffffff"></i></span>Голубо-белая</button>
+<button class="theme-choice" type="button" data-theme="red-white" aria-pressed="false"><span class="swatches"><i style="background:#ed3d48"></i><i style="background:#ffffff"></i></span>Красно-белая</button>
+<button class="theme-choice" type="button" data-theme="green-white" aria-pressed="false"><span class="swatches"><i style="background:#26b879"></i><i style="background:#ffffff"></i></span>Зелёно-белая</button>
+</div>
+<p class="theme-note">Любимые цвета автора</p>
+<div class="theme-custom"><label>Основной цвет<input id="customAccent" type="color" value="#ed3d48"></label><label>Цвет фона<input id="customBackground" type="color" value="#0e1015"></label></div>
+<button class="primary" id="applyCustomTheme" type="button">Применить свои цвета</button>
+<div class="message" id="themeMessage" role="status"></div>
+</div>
 <p class="muted" style="margin:18px 0 0;font-size:11px">Не вводи здесь пароль от других сайтов. Данные авторизации обрабатываются Firebase.</p>
 </section>
 </main>
@@ -58,4 +83,29 @@ $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){
 onAuthStateChanged(auth,async user=>{if(user){try{await setDoc(doc(db,'publicProfiles',user.uid),{email:(user.email||'').toLowerCase(),displayName:user.displayName||'',updatedAt:serverTimestamp()},{merge:true})}catch(e){console.error('Redser public profile sync:',e)}$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
 $('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName').value.trim();if(!name){$('accountMessage').textContent='Введи имя профиля.';return}try{await updateProfile(user,{displayName:name});await setDoc(doc(db,'publicProfiles',user.uid),{email:(user.email||'').toLowerCase(),displayName:name,updatedAt:serverTimestamp()},{merge:true});$('accountName').textContent=name;$('userpic').textContent=name[0].toUpperCase();$('accountMessage').textContent='Профиль обновлён.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent=readableError(e)}};
 $('signOut').onclick=()=>signOut(auth);
+
+const themeKey='redser_theme_v1';
+const themePresets={
+ 'red-black':{accent:'#ed3d48',bg:'#0e1015'},
+ 'green-black':{accent:'#26b879',bg:'#0e1015'},
+ 'blue-white':{accent:'#39a9ef',bg:'#ffffff'},
+ 'red-white':{accent:'#ed3d48',bg:'#ffffff'},
+ 'green-white':{accent:'#26b879',bg:'#ffffff'}
+};
+function applyTheme(theme,save=true){
+ const value={mode:theme.mode||'custom',accent:theme.accent||'#ed3d48',bg:theme.bg||'#0e1015'};
+ document.documentElement.style.setProperty('--rs-accent',value.accent);
+ document.documentElement.style.setProperty('--rs-bg',value.bg);
+ document.body.dataset.rsTheme=value.mode;
+ const light=['#ffffff','#fff','#fdfdfd'].includes(value.bg.toLowerCase());
+ document.documentElement.style.setProperty('--rs-text',light?'#17202b':'#f4f5f8');
+ document.documentElement.style.setProperty('--rs-muted',light?'#596575':'#9299aa');
+ document.documentElement.style.setProperty('--rs-panel',light?'#f2f5f9':'#171a22');
+ document.querySelectorAll('.theme-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===value.mode)));
+ $('customAccent').value=value.accent;$('customBackground').value=value.bg;
+ if(save)localStorage.setItem(themeKey,JSON.stringify(value));
+}
+document.querySelectorAll('.theme-choice').forEach(b=>b.addEventListener('click',()=>applyTheme({mode:b.dataset.theme,...themePresets[b.dataset.theme]})));
+$('applyCustomTheme').addEventListener('click',()=>{applyTheme({mode:'custom',accent:$('customAccent').value,bg:$('customBackground').value});$('themeMessage').textContent='Твоя цветовая тема применена.';$('themeMessage').className='message ok'});
+try{const saved=JSON.parse(localStorage.getItem(themeKey)||'null');if(saved)applyTheme(saved,false);else applyTheme({mode:'red-black',...themePresets['red-black']},false)}catch(e){applyTheme({mode:'red-black',...themePresets['red-black']},false)}
 </script></body></html>
