@@ -516,8 +516,12 @@ function renderConversationMessages(items){
    const card=document.createElement('div');card.className='message-media message-media-image'+(isSticker?' rs-sticker-message':'');
    const label=document.createElement('div');label.className='media-caption';label.textContent=isEyeSticker?'Секретный стикер':'Стикер';
    card.append(label);
-   if(isEyeSticker&&redserEyeUnlocked()){card.append(createRedserLiveEye())}
-   else if(isEyeSticker){const locked=document.createElement('div');locked.className='rs-sticker-empty';locked.textContent='Посети страницу с глазом, чтобы разблокировать этот стикер.';card.append(locked)}
+   if(isEyeSticker){
+    card.append(createRedserLiveEye());
+    const access=document.createElement('div');access.className='media-caption';
+    access.textContent=redserEyeUnlocked()?'Разблокирован — доступен в разделе «Стикеры».':'Чтобы получить этот стикер себе, посети страницу с глазом.';
+    card.append(access);
+   }
    else{const img=document.createElement('img');img.src=item.mediaData;img.alt=isSticker?'Стикер':'Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));img.addEventListener('error',()=>{img.remove();const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось загрузить фото';card.append(fallback)});card.append(img)}
    bubble.append(card);
    if(isSticker&&!isEyeSticker){const save=document.createElement('button');save.type='button';save.className='rs-sticker-publish';save.textContent='＋ Добавить в мои стикеры';save.addEventListener('click',()=>{try{const added=saveRedserSticker(item.mediaData);save.textContent=added?'Добавлено ✓':'Уже в коллекции';save.disabled=true;notice.textContent=added?'Стикер сохранён в твоей коллекции на этом устройстве.':'Этот стикер уже есть в твоей коллекции.'}catch(error){notice.textContent='Не удалось сохранить стикер на устройстве.';console.error(error)}});bubble.append(save);}
