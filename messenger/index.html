@@ -301,9 +301,9 @@ const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
 let stopFavorites = null, activeUser = null, sending = false;
 let stopConversation = null, activeConversationId = null, conversationSending = false;
-const chatMetaKey = 'redser_chat_meta_v1';
-function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey)||'{}')}catch(e){return {}}}
-function saveChatMeta(v){try{localStorage.setItem(chatMetaKey,JSON.stringify(v))}catch(e){}}
+const chatMetaKey = () => 'redser_chat_meta_v1_' + (activeUser?.uid || 'guest');
+function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey())||'{}')}catch(e){return {}}}
+function saveChatMeta(v){try{localStorage.setItem(chatMetaKey(),JSON.stringify(v))}catch(e){}}
 function renderConversationMessages(items){
  const box=document.getElementById('messages');
  box.innerHTML='<div class="day">Сообщения · Firebase</div>';
@@ -396,6 +396,11 @@ onAuthStateChanged(auth, user => {
   });
 });
 document.getElementById('composer').addEventListener('submit', async event => {
+  if(activeUser && window.current!=='Избранное' && !activeConversationId){
+   event.preventDefault(); event.stopImmediatePropagation();
+   notice.textContent='Эта беседа ещё не подключена к Firebase. Создай её через кнопку ＋ и найди пользователя по email.';
+   return;
+  }
   if(activeUser && window.current!=='Избранное' && activeConversationId){
    const input=document.getElementById('messageInput'),value=input.value.trim();
    if(!value||conversationSending)return;
