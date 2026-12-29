@@ -117,6 +117,25 @@ body.arg-blood .rs-add-contact-input-wrap{background:#350a16;border-color:#a94a5
    <div class="rs-add-contact-hint">Пользователь должен хотя бы один раз войти в Redser, чтобы его можно было найти.</div>
   </section>
  </div>
+ <div id="createGroupScreen" class="rs-add-contact-screen" hidden role="dialog" aria-modal="true" aria-labelledby="createGroupTitle">
+  <header class="rs-add-contact-header">
+   <button type="button" class="rs-add-contact-close" id="createGroupClose" aria-label="Назад">‹</button>
+   <h2 id="createGroupTitle">Новая группа</h2>
+  </header>
+  <section class="rs-add-contact-card">
+   <div class="rs-add-contact-caption">НОВАЯ ГРУППА</div>
+   <p>Придумай название и добавь участников Redser.</p>
+   <form id="createGroupForm">
+    <label for="createGroupTitleInput">Название группы</label>
+    <div class="rs-add-contact-input-wrap"><span aria-hidden="true">♧</span><input id="createGroupTitleInput" type="text" maxlength="60" placeholder="Например, Друзья" required></div>
+    <label for="createGroupMembersInput" style="display:block;margin-top:16px">Электронная почта участников</label>
+    <textarea id="createGroupMembersInput" rows="3" placeholder="name@example.com, friend@example.com" required></textarea>
+    <div id="createGroupError" class="rs-add-contact-error" aria-live="polite"></div>
+    <button class="primary" id="createGroupSubmit" type="submit">Создать группу</button>
+   </form>
+   <div class="rs-add-contact-hint">Участники должны хотя бы один раз войти в Redser. Можно указать несколько адресов через запятую или с новой строки.</div>
+  </section>
+ </div>
  <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
 </main>
 </div>
@@ -868,35 +887,51 @@ async function restoreConversations(user){
   meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const icon=chatRow.querySelector('.avatar');if(icon&&p.avatarData){icon.textContent='';icon.style.backgroundImage='url("'+p.avatarData+'")';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
  }
 }
-async function createGroup(){
+function createGroup(){
  if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы создать группу.';return}
- const title=prompt('Название группы:');if(!title||!title.trim())return;
- const inviteText=prompt('Введи электронные адреса участников Redser через запятую. Добавь хотя бы одного участника:');
- if(!inviteText||!inviteText.trim())return;
+ const screen=document.getElementById('createGroupScreen');
+ document.getElementById('createGroupError').textContent='';
+ document.getElementById('createGroupTitleInput').value='';
+ document.getElementById('createGroupMembersInput').value='';
+ screen.hidden=false;
+ setTimeout(()=>document.getElementById('createGroupTitleInput').focus(),40);
+}
+function closeCreateGroupScreen(){document.getElementById('createGroupScreen').hidden=true}
+document.getElementById('createGroupClose').addEventListener('click',closeCreateGroupScreen);
+document.getElementById('createGroupScreen').addEventListener('click',e=>{if(e.target.id==='createGroupScreen')closeCreateGroupScreen()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCreateGroupScreen()});
+document.getElementById('createGroupForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const titleInput=document.getElementById('createGroupTitleInput');
+ const membersInput=document.getElementById('createGroupMembersInput');
+ const errorBox=document.getElementById('createGroupError');
+ const button=document.getElementById('createGroupSubmit');
+ const title=titleInput.value.trim(),inviteText=membersInput.value.trim();
+ const emails=[...new Set(inviteText.split(/[;,\\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))].filter(x=>x!==String(activeUser?.email||'').toLowerCase());
+ if(!title){errorBox.textContent='Добавь название группы.';titleInput.focus();return}
+ if(!emails.length){errorBox.textContent='Укажи хотя бы одного участника по электронной почте.';membersInput.focus();return}
+ if(emails.length>29){errorBox.textContent='Пока можно добавить не более 29 участников за раз.';return}
+ button.disabled=true;button.textContent='Создаём…';errorBox.textContent='';
  try{
-  const emails=[...new Set(inviteText.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))].filter(x=>x!==String(activeUser.email||'').toLowerCase());
-  if(!emails.length){notice.textContent='Укажи хотя бы одного другого участника.';return}
-  if(emails.length>29){notice.textContent='Пока можно добавить не более 29 участников за раз.';return}
-  const profiles=collection(db,'publicProfiles');
-  const matches=await getDocs(query(profiles,where('email','in',emails)));
+  const matches=await getDocs(query(collection(db,'publicProfiles'),where('email','in',emails)));
   const found=matches.docs.filter(d=>d.id!==activeUser.uid);
   const foundEmails=new Set(found.map(d=>String(d.data().email||'').toLowerCase()));
   const missing=emails.filter(e=>!foundEmails.has(e));
-  if(!found.length){notice.textContent='Не найдено ни одного участника Redser. Участники должны хотя бы раз войти в приложение.';return}
+  if(!found.length)throw new Error('Не найдено участников Redser. Они должны хотя бы один раз войти в приложение.');
   const memberIds=[activeUser.uid,...found.map(d=>d.id)];
-  const baseTitle=title.trim().slice(0,60);
-  let groupTitle=baseTitle, suffix=2;
+  const baseTitle=title.slice(0,60);let groupTitle=baseTitle,suffix=2;
   const existingTitles=new Set([...document.querySelectorAll('.chat-item')].map(row=>String(row.dataset.name||'').toLocaleLowerCase()));
-  while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+')';suffix+=1;groupTitle=baseTitle.slice(0,60-tail.length)+tail}
+  while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+')';suffix++;groupTitle=baseTitle.slice(0,60-tail.length)+tail}
   const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:activeUser.uid,admins:[activeUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
   const meta=readChatMeta();meta[groupTitle]=ref.id;saveChatMeta(meta);
   window.redserAddChat?.(groupTitle);
   const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===groupTitle);
   if(row)row.dataset.group='true';
-  openChat(groupTitle,groupTitle[0].toUpperCase());
+  closeCreateGroupScreen();openChat(groupTitle,groupTitle[0].toUpperCase());
   notice.textContent='Группа создана. Добавлено участников: '+found.length+(missing.length?' · Не найдены: '+missing.join(', '):'');
- }catch(error){console.error('Redser group creation:',error);notice.textContent='Не удалось создать группу. Проверь правила Firestore и список адресов.'}
-}
+ }catch(error){console.error('Redser group creation:',error);errorBox.textContent=error.message||'Не удалось создать группу. Проверь правила Firestore и адреса.'}
+ finally{button.disabled=false;button.textContent='Создать группу'}
+});
 window.createGroup=createGroup;
 window.redserRenderGroups = async function(){
  const list=document.getElementById('chatList');list.innerHTML='';
