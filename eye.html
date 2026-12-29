@@ -1,6 +1,17 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#160006"><title>I SEE YOU</title>
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at center,#560012,#100005 70%);color:#f5dce0;font:16px/1.5 system-ui;text-align:center;display:grid;place-items:center;overflow:hidden}.wrap{padding:24px;max-width:680px}.eye{width:min(68vw,300px);aspect-ratio:1;border-radius:50%;margin:0 auto 28px;background:radial-gradient(ellipse at center,#07070a 0 12%,#b5a4a7 13% 17%,#eee 18% 33%,#9b001b 34% 50%,#24000a 51%);box-shadow:0 0 70px #ef183c55;position:relative;transition:transform .12s}.eye:after{content:'';position:absolute;inset:38%;border-radius:50%;background:#050508;box-shadow:0 0 18px #000}h1{letter-spacing:5px;font-size:clamp(28px,7vw,52px);margin:0 0 12px}p{color:#d5aeb4}.hint{font-size:12px;color:#a87982;margin-top:30px}</style></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>I SEE YOU</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap');
+*{box-sizing:border-box}
+html,body{background:#000!important}
+body{margin:0;min-height:100vh;background:#000;color:#f5dce0;font:16px/1.5 system-ui;text-align:center;display:grid;place-items:center;overflow:hidden}
+.wrap{padding:24px;max-width:680px;position:relative}
+.eye{width:min(68vw,300px);aspect-ratio:1;border-radius:50%;margin:0 auto 28px;background:radial-gradient(ellipse at center,#07070a 0 12%,#b5a4a7 13% 17%,#eee 18% 33%,#9b001b 34% 50%,#24000a 51%);box-shadow:0 0 70px #ef183c55;position:relative;transition:transform .12s}
+.eye:after{content:'';position:absolute;inset:38%;border-radius:50%;background:#050508;box-shadow:0 0 18px #000}
+h1{font-family:'Nosifer','Creepster',Impact,fantasy;letter-spacing:3px;font-size:clamp(34px,9vw,68px);line-height:1.15;margin:0 0 18px;color:#e5e5e5;text-shadow:0 0 5px #fff3,0 0 22px #8d001b,3px 4px 0 #45000d;animation:flicker 4s infinite}
+p{color:#d5aeb4}.hint{font-size:12px;color:#777;margin-top:30px}
+@keyframes flicker{0%,94%,96%,100%{opacity:1}95%{opacity:.68}}
+</style></head>
 <body><main class="wrap"><div class="eye" id="eye"></div><h1>I SEE YOU</h1><p id="line">Раз ты сюда зашёл, тогда не ищи в мессенджере Redser Сэма.</p><p class="hint">Страница реагирует только на движения мыши и касания внутри неё.</p></main>
 <script>
 var eye=document.getElementById('eye');
