@@ -88,7 +88,7 @@ $('#back').addEventListener('click',showList);
 $('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#messageInput'),value=input.value.trim();if(!value)return;const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const all=readStore();all[current]=all[current]||[];all[current].push({text:value,time,mine:true});saveStore(all);const b=document.createElement('div');b.className='bubble mine';b.textContent=value;const meta=document.createElement('small');meta.textContent=time;b.append(meta);$('#messages').append(b);input.value='';$('#messages').scrollTop=$('#messages').scrollHeight});
 $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
-function renderDirectory(section){$('#chatList').innerHTML='';const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent=section==='contacts'?'Пока нет контактов. Здесь будут отображаться люди, которых ты добавишь.':'Пока нет групп. Здесь будут отображаться созданные тобой группы.';$('#chatList').append(empty)}
+function renderDirectory(section){$('#chatList').innerHTML='';if(section==='contacts'&&window.redserRenderContacts){window.redserRenderContacts();return}const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent=section==='contacts'?'Войди в аккаунт и начни переписку, чтобы здесь появились контакты.':'Группы пока не созданы.';$('#chatList').append(empty)}
 $('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{const s=btn.dataset.section;if(s==='settings'){location.href='account.html';return}$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s];$('#profileTop').style.visibility='visible';if(s==='contacts'||s==='groups')renderDirectory(s);else location.reload();showList()}));
 function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const clean=name.trim();const chats=readChats();if(!chats.includes(clean)){chats.push(clean);saveChats(chats)}addChatToList(clean);$('.chat-item').forEach(x=>x.classList.toggle('selected',x.dataset.name===clean));openChat(clean,clean[0].toUpperCase())}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
@@ -443,6 +443,35 @@ async function restoreConversations(user){
   meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);
  }
 }
+window.redserRenderContacts = async function(){
+ const list=document.getElementById('chatList');
+ list.innerHTML='';
+ if(!activeUser){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Войди в аккаунт, чтобы увидеть свои контакты и переписки.';list.append(empty);return}
+ const loading=document.createElement('div');loading.className='directory-empty';loading.textContent='Загружаем контакты…';list.append(loading);
+ try{
+  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
+  list.innerHTML='';
+  const seen=new Set();
+  for(const item of snap.docs){
+   const other=(item.data().members||[]).find(id=>id!==activeUser.uid);
+   if(!other||seen.has(other))continue;seen.add(other);
+   const profile=await getDoc(doc(db,'publicProfiles',other));
+   const p=profile.exists()?profile.data():{};
+   const name=p.displayName||'Пользователь Redser';
+   const row=document.createElement('button');row.type='button';row.className='chat-item';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
+   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0].toUpperCase();
+   if(p.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+p.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
+   const copy=document.createElement('span');copy.className='chat-copy';
+   const top=document.createElement('span');top.className='chat-top';
+   const strong=document.createElement('strong');strong.textContent=name;top.append(strong);
+   const sub=document.createElement('span');sub.className='preview';sub.textContent='Открыть переписку';
+   copy.append(top,sub);row.append(avatar,copy);
+   row.addEventListener('click',()=>{window.redserAddChat?.(name);const chat=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chat)chat.click()});
+   list.append(row);
+  }
+  if(!seen.size){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(empty)}
+ }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить контакты. Проверь правила Firestore.';list.append(empty);console.error('Redser contacts:',error)}
+};
 async function startDirectChat(){
  if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
  const email=prompt('Введи электронную почту пользователя Redser:');
