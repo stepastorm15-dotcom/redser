@@ -449,7 +449,7 @@ function updateChatListPreview(name,data){
  const knownTime=Number(row.dataset.updatedAt)||0;
  // Ignore stale snapshots so an older conversation metadata event cannot
  // replace a preview already refreshed from a newer message snapshot.
- if(incomingTime&&knownTime&&incomingTime<knownTime)return;
+ if(knownTime&&(!incomingTime||incomingTime<knownTime))return;
  const preview=row.querySelector('.preview'),time=row.querySelector('.time');
  if(preview)preview.textContent=data.lastMessage|| (data.type==='group'?'Групповая беседа':'Начни общение');
  row.dataset.updatedAt=String(incomingTime);
