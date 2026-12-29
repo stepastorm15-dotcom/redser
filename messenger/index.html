@@ -599,7 +599,7 @@ body.arg-blood:after{
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: 'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',
@@ -612,9 +612,12 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+// Keep the signed-in Redser account after reloads and when moving between account.html and the messenger.
+try { await setPersistence(auth, browserLocalPersistence); } catch (error) { console.error('Redser auth persistence:', error); }
 const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
-let stopFavorites = null, activeUser = null, sending = false;
+let stopFavorites = null, stopProfileWatch = null, activeUser = null, sending = false;
+let redserAuthGeneration = 0;
 let stopChatRequests=null, stopOutgoingRequests=null;
 const handledChatRequests=new Set(), handledOutgoingRequests=new Set();
 let stopConversation = null, activeConversationId = null, conversationSending = false;
@@ -980,6 +983,8 @@ function renderFavoriteMessages(items) {
  box.scrollTop=box.scrollHeight;
 }
 onAuthStateChanged(auth, async user => {
+  const authGeneration = ++redserAuthGeneration;
+  if(stopProfileWatch){stopProfileWatch();stopProfileWatch=null}
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
@@ -992,23 +997,26 @@ onAuthStateChanged(auth, async user => {
   profileAvatar.style.backgroundSize='cover';
   profileAvatar.style.backgroundPosition='center';
   if(user){
-    try{
-      const profileSnap=await getDoc(doc(db,'publicProfiles',user.uid));
-      const profileData=profileSnap.exists()?profileSnap.data():{};
-      const displayName=(profileData.displayName||user.displayName||user.email||'Мой профиль').trim();
+    stopProfileWatch=onSnapshot(doc(db,'publicProfiles',user.uid), snap=>{
+      if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
+      const profileData=snap.exists()?snap.data():{};
+      const displayName=(profileData.displayName||user.displayName||user.email||'Мой профиль').trim()||'Мой профиль';
       profileName.textContent=displayName;
       profileAvatar.textContent=displayName[0].toUpperCase();
+      profileAvatar.style.backgroundImage='none';
       const avatarData=profileData.avatarData||'';
       if(avatarData){
         profileAvatar.textContent='';
         profileAvatar.style.backgroundImage='url("'+avatarData+'")';
       }
-    }catch(e){
-      console.warn('Не удалось загрузить данные профиля Redser',e);
-    }
+    },error=>{
+      console.error('Redser profile sync:',error);
+      if(authGeneration===redserAuthGeneration)notice.textContent='Не удалось загрузить профиль ('+(error.code||'ошибка')+'). Проверь доступ к publicProfiles.';
+    });
   }
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
   if (!user) {
+    profileName.textContent='Войти';profileAvatar.textContent='R';profileAvatar.style.backgroundImage='none';
     if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}
     notice.textContent = 'Гостевой режим: заметки хранятся только в этом браузере. Войди в профиль, чтобы включить синхронизацию «Избранного».';
     return;
@@ -1141,10 +1149,27 @@ async function getRedserPresetSticker(def){
  redserPresetStickerCache.set(key,promise);return promise;
 }
 function makeRedserStickerSection(title){const section=document.createElement('section');section.className='rs-sticker-section';const heading=document.createElement('div');heading.className='rs-sticker-section-title';heading.textContent=title;section.append(heading);const grid=document.createElement('div');grid.className='rs-sticker-grid';section.append(grid);return {section,grid}}
+async function normalizeRedserSticker(data){
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Изображение стикера не открывается'));img.src=data});
+ const scale=Math.min(1,480/Math.max(image.width,image.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+ const context=canvas.getContext('2d');if(!context)throw new Error('Сжатие изображения недоступно');
+ context.drawImage(image,0,0,canvas.width,canvas.height);
+ let quality=.68,result=canvas.toDataURL('image/jpeg',quality);
+ while(result.length>108000&&quality>.25){quality=Math.max(.25,quality-.08);result=canvas.toDataURL('image/jpeg',quality)}
+ if(result.length>110000)throw new Error('Стикер слишком большой даже после сжатия');
+ return result;
+}
 function makeRedserStickerCard(data,label,canSave){
  const wrap=document.createElement('div');wrap.className='rs-sticker-item';
  const send=document.createElement('button');send.type='button';send.className='rs-sticker-choice';send.title='Отправить стикер';const img=document.createElement('img');img.src=data;img.alt=label;send.append(img);
- send.addEventListener('click',async()=>{await sendRedserMedia('image',data,'🧩 Стикер');document.getElementById('stickerPanel').hidden=true});
+ send.addEventListener('click',async()=>{
+  try{
+   const normalized=await normalizeRedserSticker(data);
+   await sendRedserMedia('image',normalized,'🧩 Стикер');
+   document.getElementById('stickerPanel').hidden=true;
+  }catch(error){notice.textContent='Не удалось подготовить стикер: '+(error?.message||'попробуй другой стикер');console.error('Redser sticker send:',error)}
+ });
  wrap.append(send);
  if(canSave){const add=document.createElement('button');add.type='button';add.className='rs-sticker-publish';add.textContent='＋ В мои';add.addEventListener('click',()=>{try{const added=saveRedserSticker(data);add.textContent=added?'Добавлено ✓':'Уже есть';add.disabled=true}catch(e){notice.textContent='Не удалось сохранить стикер на устройстве.'}});wrap.append(add)}
  return wrap;
