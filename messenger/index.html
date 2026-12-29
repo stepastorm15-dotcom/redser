@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#111318">
 <title>redser — Messenger</title>
 <style>
+.global-topbar{height:62px;position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100% - 1468px)/2));background:#10131af2;border-bottom:1px solid #2b3040;backdrop-filter:blur(14px)}.global-brand{font-weight:900;font-size:21px;letter-spacing:.2px}.global-profile{border:1px solid #74303c;background:linear-gradient(135deg,#3b2029,#20151c);color:#fff;border-radius:12px;padding:9px 15px;font-weight:700;display:flex;align-items:center;gap:9px}.global-profile .ico{color:#ff8790}.global-profile:hover{background:#512633}body.arg-blood .global-topbar{background:#190008f2;border-color:#712238}body.arg-blood .global-profile{background:linear-gradient(145deg,#c72b49,#690019);border-color:#d34a60}
 :root{color-scheme:dark;--bg:#0e1015;--panel:#171a22;--panel2:#202430;--line:#2b3040;--muted:#9299aa;--text:#f4f5f8;--red:#ed3d48;--red2:#ff626b;--green:#57c995}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
 button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(280px,390px) 1fr;max-width:1500px;margin:auto;border-left:1px solid #222630;border-right:1px solid #222630}
@@ -15,6 +16,7 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
 </style>
 </head>
 <body>
+<div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="ico">◉</span><span>Профиль</span></button></div>
 <div class="app">
 <aside class="sidebar">
  <div class="brand"><div class="logo">r</div><div><strong>redser</strong><small>MESSENGER</small></div></div>
@@ -22,10 +24,8 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
   <button class="active" data-section="chats"><span class="ico">▤</span><span>Чаты</span></button>
   <button data-section="contacts"><span class="ico">♙</span><span>Контакты</span></button>
   <button data-section="groups"><span class="ico">♧</span><span>Группы</span></button>
-  <button data-section="profile"><span class="ico">◉</span><span>Профиль</span></button>
   <button data-section="settings"><span class="ico">⚙</span><span>Настройки</span></button>
  </nav>
- <div class="side-bottom"><div class="profile-mini"><div class="avatar">Я</div><div class="user-meta"><strong>Мой профиль</strong><small>Демо-режим</small></div></div></div>
 </aside>
 <section class="list" id="listPanel">
  <div class="list-head"><h1 id="listTitle">Чаты</h1><button class="round" id="newChat" title="Новый чат">＋</button></div>
@@ -46,7 +46,8 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
 </main>
 </div>
 <script>
-const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const $=s=>document.querySelector(s), $=s=>document.querySelectorAll(s);
+$('#profileTop').addEventListener('click',()=>location.href='account.html');
 let current='Избранное',filter='all';
 const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
@@ -70,7 +71,7 @@ $('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#
 $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent=section==='contacts'?'Пока нет контактов. Здесь будут отображаться люди, которых ты добавишь.':'Пока нет групп. Здесь будут отображаться созданные тобой группы.';$('#chatList').append(empty)}
-$$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',profile:'Профиль',settings:'Настройки'})[s];if(s==='contacts'||s==='groups'){renderDirectory(s)}else if(s==='profile'||s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">'+(s==='profile'?'Профиль: управление аккаунтом появится после подключения авторизации.':'Настройки приватности и уведомлений появятся после подключения аккаунта.')+'</div>'}else location.reload();showList()}));
+$$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',settings:'Настройки'})[s];$('#profileTop').style.visibility=s==='settings'?'hidden':'visible';if(s==='contacts'||s==='groups'){renderDirectory(s)}else if(s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">Настройки приватности и уведомлений появятся после подключения аккаунта.</div>'}else location.reload();showList()}));
 function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const clean=name.trim();const chats=readChats();if(!chats.includes(clean)){chats.push(clean);saveChats(chats)}addChatToList(clean);$('.chat-item').forEach(x=>x.classList.toggle('selected',x.dataset.name===clean));openChat(clean,clean[0].toUpperCase())}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
 saveChats(['Избранное']);
