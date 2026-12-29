@@ -269,8 +269,11 @@ async function startRedserCall(type){
   redserCallDocStop=onSnapshot(callRef,async d=>{if(!isCurrent()||redserCallPc!==callPc||!d.exists())return;const data=d.data();if(data.answer&&!callPc.remoteDescription){try{await callPc.setRemoteDescription(new RTCSessionDescription(data.answer));if(!isCurrent()||redserCallPc!==callPc)return;for(const c of pending)await callPc.addIceCandidate(c);pending=[];if(!isCurrent()||redserCallPc!==callPc)return;document.getElementById('redserCallStatus').textContent='Соединяем…'}catch(e){if(isCurrent()&&redserCallPc===callPc)console.error('Call answer:',e)}}if(!isCurrent()||redserCallPc!==callPc)return;if(['ended','rejected'].includes(data.status)){notice.textContent=data.status==='rejected'?'Собеседник отклонил звонок.':'Звонок завершён.';redserCloseCallUi()}});
  }catch(error){if(!isCurrent())return;redserCloseCallUi();notice.textContent=error.name==='NotAllowedError'?'Разреши доступ к микрофону и камере для звонка.':'Не удалось начать звонок. Проверь подключение и разрешения.';console.error('Redser call start:',error)}finally{if(callAttempt===redserCallAttempt)redserCallStarting=false}
 }
+async function redserRejectRingingCall(ref){
+ return runTransaction(db,async tx=>{const current=await tx.get(ref);if(!current.exists()||current.data().status!=='ringing')return false;tx.update(ref,{status:'rejected',updatedAt:serverTimestamp()});return true});
+}
 async function acceptRedserCall(callId,data){
- if(redserCallStarting||redserCallPc||redserCallRef){try{await updateDoc(doc(db,'calls',callId),{status:'rejected',updatedAt:serverTimestamp()})}catch(e){console.warn('Busy call rejection:',e)}return}
+ if(redserCallStarting||redserCallPc||redserCallRef){try{await redserRejectRingingCall(doc(db,'calls',callId))}catch(e){console.warn('Busy call rejection:',e)}return}
  redserCallStarting=true;const callAttempt=++redserCallAttempt;
  const callUser=activeUser,callGeneration=redserAuthGeneration,ref=doc(db,'calls',callId);
  const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration)&&redserCallRef===ref;
@@ -319,7 +322,7 @@ function watchRedserIncomingCalls(user){
    if(window.confirm('Входящий '+kind+' от '+(data.callerName||'пользователя')+'. Принять?')){
     if(isCurrentCallWatch())acceptRedserCall(change.doc.id,data);
    }else if(isCurrentCallWatch()){
-    updateDoc(doc(db,'calls',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()}).catch(console.error);
+    redserRejectRingingCall(doc(db,'calls',change.doc.id)).catch(console.error);
    }
   });
  },error=>{
