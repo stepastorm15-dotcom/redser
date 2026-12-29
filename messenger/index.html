@@ -842,6 +842,11 @@ function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey()
 function saveChatMeta(v){try{localStorage.setItem(chatMetaKey(),JSON.stringify(v))}catch(e){}}
 let liveConversationMessages=[];
 function renderConversationMessages(items){
+ const renderOwnerId=activeUser?.uid,renderConversationId=activeConversationId,renderGeneration=redserAuthGeneration;
+ if(!renderOwnerId||!renderConversationId)return;
+ const renderContext={uid:renderOwnerId,conversationId:renderConversationId,generation:renderGeneration};
+ const isRenderCurrent=()=>activeUser?.uid===renderOwnerId&&activeConversationId===renderConversationId&&redserAuthGeneration===renderGeneration;
+ if(!isRenderCurrent())return;
  liveConversationMessages=items;
  const term=messageSearchTerm.toLocaleLowerCase();
  const visibleItems=term?items.filter(item=>String(item.text||'').toLocaleLowerCase().includes(term)):items;
@@ -887,13 +892,13 @@ function renderConversationMessages(items){
   meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';
   bubble.append(meta);
   if(item.id){
-   if(item.type==='text'&&item.text){const reply=document.createElement('button');reply.type='button';reply.className='message-delete';reply.textContent='Ответить';reply.addEventListener('click',()=>{const input=document.getElementById('messageInput');const author=item.senderId===activeUser?.uid?'Вы':(window.current||'Участник');const quote=item.text.replace(/\\s+/g,' ').slice(0,120);const prefix='↪ '+author+': '+quote+'\\n';input.value=prefix+input.value;input.focus();input.setSelectionRange(input.value.length,input.value.length)});const replyActions=document.createElement('div');replyActions.className='message-actions';replyActions.append(reply);bubble.append(replyActions)}if(item.senderId===activeUser?.uid){const actions=document.createElement('div');actions.className='message-actions';if(item.type==='text'&&item.text){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',()=>editConversationMessage(item.id,item.text));actions.append(edit)}const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',()=>deleteConversationMessage(item.id));actions.append(remove);bubble.append(actions)}
+   if(item.type==='text'&&item.text){const reply=document.createElement('button');reply.type='button';reply.className='message-delete';reply.textContent='Ответить';reply.addEventListener('click',()=>{const input=document.getElementById('messageInput');const author=item.senderId===activeUser?.uid?'Вы':(window.current||'Участник');const quote=item.text.replace(/\\s+/g,' ').slice(0,120);const prefix='↪ '+author+': '+quote+'\\n';input.value=prefix+input.value;input.focus();input.setSelectionRange(input.value.length,input.value.length)});const replyActions=document.createElement('div');replyActions.className='message-actions';replyActions.append(reply);bubble.append(replyActions)}if(item.senderId===activeUser?.uid){const actions=document.createElement('div');actions.className='message-actions';if(item.type==='text'&&item.text){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',()=>editConversationMessage(item.id,item.text,renderContext));actions.append(edit)}const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',()=>deleteConversationMessage(item.id,renderContext));actions.append(remove);bubble.append(actions)}
    const reactions=document.createElement('div');reactions.className='reaction-row';
    for(const emoji of ['❤️','👍','😂','😮','🔥']){
     const users=Array.isArray(item.reactions?.[emoji])?item.reactions[emoji]:[];
     const btn=document.createElement('button');btn.type='button';btn.className='reaction-btn'+(users.includes(activeUser?.uid)?' mine':'');
     btn.textContent=emoji+(users.length?' '+users.length:'');btn.title='Добавить реакцию';
-    btn.addEventListener('click',()=>toggleMessageReaction(item.id,emoji));reactions.append(btn);
+    btn.addEventListener('click',()=>toggleMessageReaction(item.id,emoji,renderContext));reactions.append(btn);
    }
    bubble.append(reactions);
   }
@@ -901,8 +906,8 @@ function renderConversationMessages(items){
  }
  box.scrollTop=box.scrollHeight;
 }
-async function editConversationMessage(messageId,oldText){
- const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+async function editConversationMessage(messageId,oldText,renderContext=null){
+ const messageOwnerId=renderContext?.uid||activeUser?.uid,messageConversationId=renderContext?.conversationId||activeConversationId,messageGeneration=renderContext?.generation??redserAuthGeneration;
  if(!messageOwnerId||!messageConversationId)return;
  const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
  const value=window.prompt('Измени текст сообщения:',oldText);
@@ -912,16 +917,16 @@ async function editConversationMessage(messageId,oldText){
  try{await updateDoc(doc(db,'conversations',messageConversationId,'messages',messageId),{text});if(isCurrent())notice.textContent='Сообщение изменено.'}
  catch(error){if(isCurrent())notice.textContent='Не удалось изменить сообщение.';console.error('Redser edit message:',error)}
 }
-async function deleteConversationMessage(messageId){
- const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+async function deleteConversationMessage(messageId,renderContext=null){
+ const messageOwnerId=renderContext?.uid||activeUser?.uid,messageConversationId=renderContext?.conversationId||activeConversationId,messageGeneration=renderContext?.generation??redserAuthGeneration;
  if(!messageOwnerId||!messageConversationId)return;
  if(!window.confirm('Удалить это сообщение?')||activeUser?.uid!==messageOwnerId||activeConversationId!==messageConversationId||redserAuthGeneration!==messageGeneration)return;
  const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
  try{await deleteDoc(doc(db,'conversations',messageConversationId,'messages',messageId));if(isCurrent())notice.textContent='Сообщение удалено.'}
  catch(error){if(isCurrent())notice.textContent='Не удалось удалить сообщение.';console.error('Redser delete message:',error)}
 }
-async function toggleMessageReaction(messageId,emoji){
- const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+async function toggleMessageReaction(messageId,emoji,renderContext=null){
+ const messageOwnerId=renderContext?.uid||activeUser?.uid,messageConversationId=renderContext?.conversationId||activeConversationId,messageGeneration=renderContext?.generation??redserAuthGeneration;
  if(!messageOwnerId||!messageConversationId)return;
  const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
  try{
@@ -1416,6 +1421,7 @@ async function sendRedserMedia(type,data,messageText='',sendContext=null){
  const destination=sendContext||{uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
  if(!destination.uid){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
  const sendingUid=destination.uid,sendingConversationId=destination.conversationId;
+ if(activeUser?.uid!==sendingUid){notice.textContent='Аккаунт изменился. Открой нужный чат и выбери вложение ещё раз.';return}
  const sendingGeneration=redserAuthGeneration;
  const isSendingAccountCurrent=()=>sendingGeneration===redserAuthGeneration&&activeUser?.uid===sendingUid;
  if(destination.isFavorite){
