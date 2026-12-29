@@ -227,7 +227,7 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -759,7 +759,7 @@ window.redserOpenConversation = name => {
  if(name==='Избранное'){subtitle.textContent=activeUser?'Избранное · синхронизация':'Избранное · только на этом устройстве';return}
  if(!activeUser||!activeConversationId){subtitle.textContent='Локальный чат · не синхронизируется';return}
  subtitle.textContent='Подключаем беседу…';
- getDoc(doc(db,'conversations',activeConversationId)).then(snap=>{if(window.current!==name||!snap.exists())return;const data=snap.data(),el=document.getElementById('headerAvatar');subtitle.textContent=(data.type==='group'?'Группа':'Личная беседа')+' · синхронизация';if(data.type==='group'&&data.photoData){el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}else if(data.type==='group'){el.style.backgroundImage='none';el.textContent='♧'}}).catch(error=>{subtitle.textContent='Нет соединения с беседой';console.error(error)});
+ getDoc(doc(db,'conversations',activeConversationId)).then(async snap=>{if(window.current!==name||!snap.exists())return;const data=snap.data(),el=document.getElementById('headerAvatar');subtitle.textContent=(data.type==='group'?'Группа':'Личная беседа')+' · синхронизация';if(data.type==='group'&&data.photoData){el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}else if(data.type==='group'){el.style.backgroundImage='none';el.textContent='♧'}else{const peerId=(data.members||[]).find(id=>id!==activeUser.uid);if(peerId){const profile=await getDoc(doc(db,'publicProfiles',peerId));if(window.current!==name)return;const p=profile.exists()?profile.data():{};el.style.backgroundImage=p.avatarData?'url("'+p.avatarData+'")':'none';el.style.backgroundSize='cover';el.style.backgroundPosition='center';el.textContent=p.avatarData?'':(p.displayName||name).slice(0,1).toUpperCase()}}}).catch(error=>{subtitle.textContent='Нет соединения с беседой';console.error(error)});
  stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
   if(window.current===name)renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
@@ -784,7 +784,7 @@ async function restoreConversations(user){
   const profile=await getDoc(doc(db,'publicProfiles',other));
   const p=profile.exists()?profile.data():{};
   const name=p.displayName||p.email||'Пользователь';
-  meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
+  meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const icon=chatRow.querySelector('.avatar');if(icon&&p.avatarData){icon.textContent='';icon.style.backgroundImage='url("'+p.avatarData+'")';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
  }
 }
 async function createGroup(){
