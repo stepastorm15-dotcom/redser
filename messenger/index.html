@@ -167,7 +167,7 @@ function renderDirectory(section){$('#chatList').innerHTML='';if(section==='cont
 let activeSection='chats';
 function setSection(s){activeSection=s;$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';readChats().forEach(n=>addChatToList(n));if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
 $('[data-section]').forEach(btn=>btn.addEventListener('click',()=>setSection(btn.dataset.section)));
-function newChat(){if(activeSection==='contacts'){const query=prompt('Введи имя или электронную почту друга для поиска в Redser:');if(!query||!query.trim())return;startDirectChat(query.trim());return}if(activeSection==='groups'){createGroup();return}startDirectChat()}
+function newChat(){if(activeSection==='contacts'){const query=prompt('Введи имя или электронную почту друга для поиска в Redser:');if(!query||!query.trim())return;startDirectChat(query.trim());return}if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}startDirectChat()}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
 saveChats(['Избранное']);
 Object.keys(readStore()).forEach(name=>{if(name!=='Избранное'){const all=readStore();delete all[name];saveStore(all)}});
@@ -742,6 +742,7 @@ async function createGroup(){
   notice.textContent='Группа создана. Добавлено участников: '+found.length+(missing.length?' · Не найдены: '+missing.join(', '):'');
  }catch(error){console.error('Redser group creation:',error);notice.textContent='Не удалось создать группу. Проверь правила Firestore и список адресов.'}
 }
+window.createGroup=createGroup;
 window.redserRenderGroups = async function(){
  const list=document.getElementById('chatList');list.innerHTML='';
  if(!activeUser){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Войди в аккаунт, чтобы увидеть группы.';list.append(empty);return}
