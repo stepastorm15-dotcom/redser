@@ -307,8 +307,12 @@ document.getElementById('menuNewContact').addEventListener('click',()=>{closeNew
 document.getElementById('menuNewGroup').addEventListener('click',()=>{closeNewChatMenu();if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить создание групп. Обнови страницу.'});
 function newChat(){if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
-saveChats(['Избранное']);
-Object.keys(readStore()).forEach(name=>{if(name!=='Избранное'){const all=readStore();delete all[name];saveStore(all)}});
+// Keep the built-in Sam bot alongside Favorites; preserve user-created chats.
+const initialChats=readChats();
+if(!initialChats.includes('Избранное')) initialChats.unshift('Избранное');
+if(!initialChats.includes('Сэм')) initialChats.splice(Math.max(1,initialChats.indexOf('Избранное')+1),0,'Сэм');
+saveChats(initialChats);
+
 </script>
 
 <style>
