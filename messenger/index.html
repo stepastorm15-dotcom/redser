@@ -1007,12 +1007,11 @@ async function restoreConversations(user){
  if(activeUser?.uid!==user.uid)return;
  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
  if(activeUser?.uid!==user.uid)return;
- const meta=readChatMeta();
  for(const item of snap.docs){
   const data=item.data(),members=data.members||[];
   if(data.type==='group'){
    const name=data.title||'Группа';
-   meta[name]=item.id;saveChatMeta(meta);
+   const meta=readChatMeta();meta[name]=item.id;saveChatMeta(meta);
    if(!window.redserAddChat?.(name)){/* added below */}
    const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
    if(row)row.dataset.group='true';
@@ -1025,7 +1024,7 @@ async function restoreConversations(user){
   if(activeUser?.uid!==user.uid)return;
   const p=profile.exists()?profile.data():{};
   const name=p.displayName||p.email||'Пользователь',localPrefs=redserGetContactPrefs(other),visibleName=localPrefs.name||name;
-  meta[name]=item.id;if(visibleName!==name)meta[visibleName]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const strong=chatRow.querySelector('.chat-top strong');if(strong)strong.textContent=visibleName;const icon=chatRow.querySelector('.avatar'),photo=localPrefs.avatar||p.avatarData;if(icon){icon.textContent=photo?'':visibleName.slice(0,1).toUpperCase();icon.style.backgroundImage=photo?'url("'+photo+'")':'none';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
+  const meta=readChatMeta();meta[name]=item.id;if(visibleName!==name)meta[visibleName]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const strong=chatRow.querySelector('.chat-top strong');if(strong)strong.textContent=visibleName;const icon=chatRow.querySelector('.avatar'),photo=localPrefs.avatar||p.avatarData;if(icon){icon.textContent=photo?'':visibleName.slice(0,1).toUpperCase();icon.style.backgroundImage=photo?'url("'+photo+'")':'none';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
  }
  // Если пользователь открыл чат до завершения загрузки списка бесед,
  // повторно подключаем текущий экран уже после заполнения chat metadata.
