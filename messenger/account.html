@@ -83,10 +83,11 @@ body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[
 </main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,onAuthStateChanged,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,onAuthStateChanged,updateProfile,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',authDomain:'redser-messenger.firebaseapp.com',projectId:'redser-messenger',storageBucket:'redser-messenger.firebasestorage.app',messagingSenderId:'346636740698',appId:'1:346636740698:web:d5b05c5f62e5896fde9063'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
+try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.error('Redser auth persistence:',error)}
 let mode='login';
 let profilePrefs={chatConsent:false,emailVisible:true};
 const $=id=>document.getElementById(id);
