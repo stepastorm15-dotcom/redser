@@ -1304,6 +1304,7 @@ onAuthStateChanged(auth, async user => {
 let redserMediaSending=false;
 async function sendRedserMedia(type,data,messageText=''){
  if(!activeUser){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
+ const sendingUid=activeUser.uid,sendingConversationId=activeConversationId;
  if(window.current==='Избранное'){
   if(redserMediaSending)return;
   if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
@@ -1312,12 +1313,12 @@ async function sendRedserMedia(type,data,messageText=''){
   const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?mediaType.startsWith('audio/')&&['webm','ogg','mp4','mpeg'].includes(mediaType.slice(6)):['video/mp4','video/webm'].includes(mediaType);
   if(!allowed){notice.textContent='Формат вложения не поддерживается.';return}
   redserMediaSending=true;
-  try{await addDoc(collection(db,'users',activeUser.uid,'favorites'),{ownerId:activeUser.uid,text:messageText|| (type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео'),createdAt:serverTimestamp(),type,mediaData:data,mediaType});notice.textContent='Сохранено в «Избранном».'}
+  try{await addDoc(collection(db,'users',sendingUid,'favorites'),{ownerId:sendingUid,text:messageText|| (type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео'),createdAt:serverTimestamp(),type,mediaData:data,mediaType});notice.textContent='Сохранено в «Избранном».'}
   catch(error){console.error('Redser favorite media failed:',error);notice.textContent='Не удалось сохранить в «Избранном» ('+(error?.code||'unknown')+'): '+(error?.message||'проверь правила Firestore.')}
   finally{redserMediaSending=false}
   return;
  }
- if(!activeConversationId){notice.textContent='Открой подключённый чат.';return}
+ if(!sendingConversationId){notice.textContent='Открой подключённый чат.';return}
  if(redserMediaSending){notice.textContent='Подожди: предыдущее вложение ещё отправляется.';return}
  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
  const limit=type==='video'?650000:110000;
@@ -1329,9 +1330,9 @@ async function sendRedserMedia(type,data,messageText=''){
  redserMediaSending=true;
  try{
   notice.textContent='Отправляем вложение…';
-  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:messageText,mediaData:data,mediaType,createdAt:serverTimestamp(),type});
+  await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{senderId:sendingUid,text:messageText,mediaData:data,mediaType,createdAt:serverTimestamp(),type});
   const lastMessage=messageText==='🧩 Стикер'?'🧩 Стикер':type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
-  try{await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage})}
+  try{await updateDoc(doc(db,'conversations',sendingConversationId),{updatedAt:serverTimestamp(),lastMessage})}
   catch(metaError){console.warn('Redser media chat preview update:',metaError)}
   notice.textContent='Вложение отправлено.';
  }catch(error){
