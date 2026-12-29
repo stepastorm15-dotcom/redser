@@ -97,7 +97,7 @@ function applyTheme(theme,save=true){
  document.documentElement.style.setProperty('--rs-accent',value.accent);
  document.documentElement.style.setProperty('--rs-bg',value.bg);
  document.body.dataset.rsTheme=value.mode;
- const light=['#ffffff','#fff','#fdfdfd'].includes(value.bg.toLowerCase());
+ const hex=value.bg.replace('#','');const rgb=parseInt(hex,16);const light=(((rgb>>16)&255)*.299+((rgb>>8)&255)*.587+(rgb&255)*.114)>160;
  document.documentElement.style.setProperty('--rs-text',light?'#17202b':'#f4f5f8');
  document.documentElement.style.setProperty('--rs-muted',light?'#596575':'#9299aa');
  document.documentElement.style.setProperty('--rs-panel',light?'#f2f5f9':'#171a22');
