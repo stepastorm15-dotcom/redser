@@ -963,15 +963,44 @@ window.redserShowConversationInfo = async name => {
 };
 window.redserOpenConversation = name => {
  if(stopConversation){stopConversation();stopConversation=null}
- activeConversationId=readChatMeta()[name]||null;
+ const openingUserId=activeUser?.uid||null;
+ const openingConversationId=readChatMeta()[name]||null;
+ activeConversationId=openingConversationId;
+ const isCurrent=()=>window.current===name&&activeUser?.uid===openingUserId&&activeConversationId===openingConversationId;
  const subtitle=document.getElementById('chatSubtitle');
  if(name==='Избранное'){subtitle.textContent=activeUser?'Избранное · синхронизация':'Избранное · только на этом устройстве';return}
- if(!activeUser||!activeConversationId){subtitle.textContent='Локальный чат · не синхронизируется';return}
+ if(!openingUserId||!openingConversationId){subtitle.textContent='Локальный чат · не синхронизируется';return}
  subtitle.textContent='Подключаем беседу…';
- getDoc(doc(db,'conversations',activeConversationId)).then(async snap=>{if(window.current!==name||!snap.exists())return;const data=snap.data(),el=document.getElementById('headerAvatar');subtitle.textContent=(data.type==='group'?'Группа':'Личная беседа')+' · синхронизация';if(data.type==='group'&&data.photoData){el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}else if(data.type==='group'){el.style.backgroundImage='none';el.textContent='♧'}else{const peerId=(data.members||[]).find(id=>id!==activeUser.uid);if(peerId){const profile=await getDoc(doc(db,'publicProfiles',peerId));if(window.current!==name)return;const p=profile.exists()?profile.data():{},localPrefs=redserGetContactPrefs(peerId),peerName=localPrefs.name||p.displayName||name;document.getElementById('headerName').textContent=peerName;el.style.backgroundImage=localPrefs.avatar?'url("'+localPrefs.avatar+'")':(p.avatarData?'url("'+p.avatarData+'")':'none');el.style.backgroundSize='cover';el.style.backgroundPosition='center';el.textContent=(localPrefs.avatar||p.avatarData)?'':peerName.slice(0,1).toUpperCase()}}}).catch(error=>{subtitle.textContent='Нет соединения с беседой';console.error(error)});
- stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
-  if(window.current===name)renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
- },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
+ getDoc(doc(db,'conversations',openingConversationId)).then(async snap=>{
+  if(!isCurrent()||!snap.exists())return;
+  const data=snap.data(),el=document.getElementById('headerAvatar');
+  subtitle.textContent=(data.type==='group'?'Группа':'Личная беседа')+' · синхронизация';
+  if(data.type==='group'&&data.photoData){
+   el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+  }else if(data.type==='group'){
+   el.style.backgroundImage='none';el.textContent='♧';
+  }else{
+   const peerId=(data.members||[]).find(id=>id!==openingUserId);
+   if(peerId){
+    const profile=await getDoc(doc(db,'publicProfiles',peerId));
+    if(!isCurrent())return;
+    const p=profile.exists()?profile.data():{},localPrefs=redserGetContactPrefs(peerId),peerName=localPrefs.name||p.displayName||name;
+    document.getElementById('headerName').textContent=peerName;
+    el.style.backgroundImage=localPrefs.avatar?'url("'+localPrefs.avatar+'")':(p.avatarData?'url("'+p.avatarData+'")':'none');
+    el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+    el.textContent=(localPrefs.avatar||p.avatarData)?'':peerName.slice(0,1).toUpperCase();
+   }
+  }
+ }).catch(error=>{
+  if(isCurrent())subtitle.textContent='Нет соединения с беседой';
+  console.error(error);
+ });
+ stopConversation=onSnapshot(query(collection(db,'conversations',openingConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
+  if(isCurrent())renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
+ },error=>{
+  if(isCurrent())notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';
+  console.error(error);
+ });
 };
 async function restoreConversations(user){
  loadRedserUnread();
