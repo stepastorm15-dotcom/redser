@@ -93,6 +93,13 @@ body.arg-blood .rs-add-contact-input-wrap{background:#350a16;border-color:#a94a5
 <div id="redserCallModal" class="rs-call-modal" hidden role="dialog" aria-modal="true" aria-label="Звонок"><div class="rs-call-card"><div class="rs-call-status" id="redserCallStatus">Подключение…</div><div class="rs-call-peer" id="redserCallPeer">Собеседник</div><video id="redserRemoteCallMedia" autoplay playsinline></video><video id="redserLocalCallMedia" autoplay muted playsinline></video><button type="button" id="redserHangup" class="rs-call-hangup">Завершить звонок</button></div></div>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
  <div id="publicProfileModal" class="rs-public-profile" role="dialog" aria-modal="true" aria-labelledby="publicProfileName"><section class="rs-public-card"><button type="button" class="rs-info-close" id="publicProfileClose" aria-label="Закрыть">×</button><div class="rs-public-avatar" id="publicProfileAvatar">R</div><h2 id="publicProfileName">Профиль</h2><p id="publicProfileSubtitle">Пользователь Redser</p><div class="rs-public-details" id="publicProfileDetails"></div></section></div>
+<div id="newChatMenu" class="rs-new-chat-menu" hidden role="dialog" aria-modal="true" aria-labelledby="newChatMenuTitle">
+ <section class="rs-new-chat-sheet">
+  <header><h2 id="newChatMenuTitle">Новое сообщение</h2><button type="button" id="newChatMenuClose" aria-label="Закрыть">×</button></header>
+  <button type="button" class="rs-new-chat-option" id="menuNewContact"><span class="rs-new-chat-icon">♙</span><span><strong>Новый контакт</strong><small>Найти человека в Redser</small></span></button>
+  <button type="button" class="rs-new-chat-option" id="menuNewGroup"><span class="rs-new-chat-icon">♧</span><span><strong>Новая группа</strong><small>Общайся с несколькими людьми</small></span></button>
+ </section>
+</div>
  <div id="addContactScreen" class="rs-add-contact-screen" hidden role="dialog" aria-modal="true" aria-labelledby="addContactTitle">
   <header class="rs-add-contact-header">
    <button type="button" class="rs-add-contact-close" id="addContactClose" aria-label="Назад">‹</button>
@@ -289,7 +296,16 @@ document.getElementById('addContactClose').addEventListener('click',closeAddCont
 document.getElementById('addContactScreen').addEventListener('click',e=>{if(e.target.id==='addContactScreen')closeAddContactScreen()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAddContactScreen()});
 document.getElementById('addContactForm').addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('addContactQuery'),button=document.getElementById('addContactSubmit'),error=document.getElementById('addContactError');const value=input.value.trim();if(!value){error.textContent='Введи имя или электронную почту.';return}button.disabled=true;button.textContent='Ищем…';error.textContent='';try{await startDirectChat(value);if(!document.getElementById('addContactScreen').hidden)error.textContent=notice.textContent||'Не удалось найти пользователя.';else closeAddContactScreen()}catch(err){console.error(err);error.textContent='Не удалось выполнить поиск. Попробуй ещё раз.'}finally{button.disabled=false;button.textContent='Найти пользователя'}});
-function newChat(){if(activeSection==='contacts'){openAddContactScreen();return}if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}startDirectChat()}
+function openNewChatMenu(){
+ if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы создавать чаты.';return}
+ const menu=document.getElementById('newChatMenu');menu.hidden=false;
+}
+function closeNewChatMenu(){document.getElementById('newChatMenu').hidden=true}
+document.getElementById('newChatMenuClose').addEventListener('click',closeNewChatMenu);
+document.getElementById('newChatMenu').addEventListener('click',e=>{if(e.target.id==='newChatMenu')closeNewChatMenu()});
+document.getElementById('menuNewContact').addEventListener('click',()=>{closeNewChatMenu();openAddContactScreen()});
+document.getElementById('menuNewGroup').addEventListener('click',()=>{closeNewChatMenu();if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить создание групп. Обнови страницу.'});
+function newChat(){if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
 saveChats(['Избранное']);
 Object.keys(readStore()).forEach(name=>{if(name!=='Избранное'){const all=readStore();delete all[name];saveStore(all)}});
@@ -1454,6 +1470,20 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 .message-media{display:grid;gap:7px;min-width:0;max-width:100%}.media-caption{font-size:11px;font-weight:700;letter-spacing:.2px;color:#c5cad6}.message-media-image img{display:block;width:auto;max-width:min(100%,420px);max-height:420px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:#11151d}.message-media-video video{display:block;width:min(100%,420px);max-height:420px;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#050609}.message-media-audio{width:min(100%,320px)}.message-media-audio audio{display:block;width:100%;max-width:100%;margin:0}.media-error{padding:14px;border:1px dashed #737b8d;border-radius:10px;color:#c3c9d5;font-size:12px;background:#11151d}
 @media(max-width:620px){.bubble{max-width:88%}.message-media-image img{max-width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-video video{width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-audio{width:min(100%,calc(100vw - 92px))}}
 \n.rs-sticker-panel{padding:12px 16px;border-top:1px solid var(--line);background:#171a22}.rs-sticker-panel[hidden]{display:none}.rs-sticker-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rs-sticker-head strong{margin-right:auto}.rs-sticker-head button{border:1px solid var(--line);background:#252a37;color:#fff;border-radius:9px;padding:7px 10px}.rs-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:180px;overflow:auto}.rs-sticker-choice{height:72px;border:1px solid #343a49;background:#202430;border-radius:12px;padding:5px}.rs-sticker-choice img{width:100%;height:100%;object-fit:contain}.rs-sticker-empty,.rs-sticker-hint{color:var(--muted);font-size:12px}.rs-sticker-hint{margin:9px 0 0}.rs-sticker-message{background:transparent!important;padding:2px!important;box-shadow:none!important;max-width:180px}.rs-sticker-message .media-caption{font-size:10px;opacity:.7}.rs-sticker-message img{width:150px;height:150px;object-fit:contain;background:transparent}\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-author{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-message+button{margin-top:5px}\n.rs-sticker-section{margin-top:10px}.rs-sticker-section-title{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 7px}.rs-sticker-grid{max-height:180px;overflow:auto}.rs-sticker-section+.rs-sticker-section{border-top:1px solid #343a49;padding-top:8px}.rs-sticker-choice{width:100%}.rs-sticker-choice img{object-fit:contain}\n.redser-live-eye{width:min(100%,300px);margin:4px auto;filter:drop-shadow(0 5px 12px #0008)}.redser-live-eye svg{display:block;width:100%;height:auto}.redser-eye-pupil{transform-box:fill-box;transform-origin:center;transition:transform .09s linear}.redser-eye-choice{height:auto;min-height:84px;padding:4px;background:#080909}.redser-eye-choice .redser-live-eye{width:100%;margin:0}
+</style>
+<style>
+.rs-new-chat-menu[hidden]{display:none!important}
+.rs-new-chat-menu{position:fixed;inset:0;z-index:10020;background:#0009;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.rs-new-chat-sheet{width:min(100%,480px);background:#20242d;color:#f4f6fb;border:1px solid #343b48;border-radius:20px;padding:18px;box-shadow:0 18px 70px #0008}
+.rs-new-chat-sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rs-new-chat-sheet h2{font-size:18px;margin:0;font-weight:650}
+.rs-new-chat-sheet header button{border:0;background:transparent;color:#aeb6c5;font-size:28px;line-height:1;padding:2px 8px}
+.rs-new-chat-option{display:flex;align-items:center;gap:14px;width:100%;padding:14px 8px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.rs-new-chat-option:active,.rs-new-chat-option:hover{background:#ffffff12}
+.rs-new-chat-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#2b8bd8;color:white;font-size:21px;flex:none}
+.rs-new-chat-option strong,.rs-new-chat-option small{display:block}
+.rs-new-chat-option strong{font-size:15px}
+.rs-new-chat-option small{margin-top:4px;color:#aeb6c5;font-size:12px}
 </style>
 </body>
 <style id="redser-2026-composer-media">
