@@ -409,7 +409,28 @@ function redserUnreadKey(){return 'redser_unread_'+(activeUser?.uid||'guest')}
 function loadRedserUnread(){try{redserUnreadCounts=JSON.parse(localStorage.getItem(redserUnreadKey())||'{}')}catch{redserUnreadCounts={}}}
 function renderRedserUnread(name){const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(!row)return;const badge=row.querySelector('.unread');if(!badge)return;const count=Number(redserUnreadCounts[name])||0;badge.hidden=count<1;badge.textContent=count>99?'99+':String(count)}
 function clearRedserUnread(name){if(!name)return;delete redserUnreadCounts[name];try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name)}
-function watchRedserUnread(name,conversationId,userId){window.redserUnreadStops=window.redserUnreadStops||{};const key=userId+':'+conversationId;if(window.redserUnreadStops[key])return;let initial=true;window.redserUnreadStops[key]=onSnapshot(collection(db,'conversations',conversationId,'messages'),snap=>{if(activeUser?.uid!==userId)return;if(initial){initial=false;return}const incoming=snap.docChanges().filter(change=>change.type==='added'&&change.doc.data().senderId!==userId);if(!incoming.length||window.current===name)return;redserUnreadCounts[name]=(Number(redserUnreadCounts[name])||0)+incoming.length;try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name);const last=incoming[incoming.length-1].doc.data();if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Новое сообщение · '+name,{body:String(last.text||'Вам отправили вложение').slice(0,120),tag:'redser-'+conversationId})}catch{}}},error=>console.error('Redser unread listener:',error))}
+function watchRedserUnread(name,conversationId,userId){
+ window.redserUnreadStops=window.redserUnreadStops||{};
+ const key=userId+':'+conversationId;
+ if(window.redserUnreadStops[key])return;
+ const listenerGeneration=redserAuthGeneration;
+ const isListenerCurrent=()=>activeUser?.uid===userId&&redserAuthGeneration===listenerGeneration;
+ let initial=true;
+ const stop=onSnapshot(collection(db,'conversations',conversationId,'messages'),snap=>{
+  if(!isListenerCurrent())return;
+  if(initial){initial=false;return}
+  const incoming=snap.docChanges().filter(change=>change.type==='added'&&change.doc.data().senderId!==userId);
+  if(!incoming.length||window.current===name)return;
+  redserUnreadCounts[name]=(Number(redserUnreadCounts[name])||0)+incoming.length;
+  try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}
+  renderRedserUnread(name);
+  const last=incoming[incoming.length-1].doc.data();
+  if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
+   try{new Notification('Новое сообщение · '+name,{body:String(last.text||'Вам отправили вложение').slice(0,120),tag:'redser-'+conversationId})}catch{}
+  }
+ },error=>{if(isListenerCurrent())console.error('Redser unread listener:',error)});
+ window.redserUnreadStops[key]=stop;
+}
 window.redserStopUnreadWatchers=function(){const stops=window.redserUnreadStops||{};for(const key of Object.keys(stops)){try{if(typeof stops[key]==='function')stops[key]()}catch(error){console.warn('Не удалось остановить unread listener:',error)}}window.redserUnreadStops={}};
 function updateChatListPreview(name,data){
  const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
@@ -1121,6 +1142,9 @@ document.getElementById('createGroupScreen').addEventListener('click',e=>{if(e.t
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCreateGroupScreen()});
 document.getElementById('createGroupForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ const groupOwnerId=activeUser?.uid,groupGeneration=redserAuthGeneration;
+ const isGroupOwnerCurrent=()=>!!groupOwnerId&&activeUser?.uid===groupOwnerId&&redserAuthGeneration===groupGeneration;
+ if(!isGroupOwnerCurrent()){notice.textContent='Войди в аккаунт, чтобы создать группу.';return}
  const titleInput=document.getElementById('createGroupTitleInput');
  const membersInput=document.getElementById('createGroupMembersInput');
  const errorBox=document.getElementById('createGroupError');
@@ -1133,25 +1157,28 @@ document.getElementById('createGroupForm').addEventListener('submit',async e=>{
  button.disabled=true;button.textContent='Создаём…';errorBox.textContent='';
  try{
   const profilesSnapshot=await getDocs(collection(db,'publicProfiles'));
-  const profileDocs=profilesSnapshot.docs.filter(d=>d.id!==activeUser.uid);
+  if(!isGroupOwnerCurrent())return;
+  const profileDocs=profilesSnapshot.docs.filter(d=>d.id!==groupOwnerId);
   const resolved=entries.map(entry=>{const key=entry.toLowerCase();const byEmail=profileDocs.find(d=>String(d.data().email||'').trim().toLowerCase()===key);if(byEmail)return {entry,doc:byEmail};const byName=profileDocs.filter(d=>String(d.data().displayName||'').trim().toLowerCase()===key);return byName.length===1?{entry,doc:byName[0]}:null;});
   const found=[...new Map(resolved.filter(Boolean).map(x=>[x.doc.id,x.doc])).values()];
   const resolvedEntries=new Set(resolved.filter(Boolean).map(x=>x.entry));
   const missing=entries.filter(entry=>!resolvedEntries.has(entry));
   if(!found.length)throw new Error('Не удалось найти участников. Проверь точное имя или email. Если пользователь скрыл почту, укажи его точное имя в Redser.');
-  const memberIds=[activeUser.uid,...found.map(d=>d.id)];
+  if(!isGroupOwnerCurrent())return;
+  const memberIds=[groupOwnerId,...found.map(d=>d.id)];
   const baseTitle=title.slice(0,60);let groupTitle=baseTitle,suffix=2;
   const existingTitles=new Set([...document.querySelectorAll('.chat-item')].map(row=>String(row.dataset.name||'').toLocaleLowerCase()));
   while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+')';suffix++;groupTitle=baseTitle.slice(0,60-tail.length)+tail}
-  const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:activeUser.uid,admins:[activeUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
+  const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:groupOwnerId,admins:[groupOwnerId],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
+  if(!isGroupOwnerCurrent())return;
   const meta=readChatMeta();meta[groupTitle]=ref.id;saveChatMeta(meta);
   window.redserAddChat?.(groupTitle);
   const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===groupTitle);
   if(row)row.dataset.group='true';
   closeCreateGroupScreen();openChat(groupTitle,groupTitle[0].toUpperCase());
   notice.textContent='Группа создана. Добавлено участников: '+found.length+(missing.length?' · Не найдены: '+missing.join(', '):'');
- }catch(error){console.error('Redser group creation:',error);errorBox.textContent=error.message||'Не удалось создать группу. Проверь правила Firestore и адреса.'}
- finally{button.disabled=false;button.textContent='Создать группу'}
+ }catch(error){console.error('Redser group creation:',error);if(isGroupOwnerCurrent())errorBox.textContent=error.message||'Не удалось создать группу. Проверь правила Firestore и адреса.'}
+ finally{if(isGroupOwnerCurrent()){button.disabled=false;button.textContent='Создать группу'}}
 });
 window.createGroup=createGroup;
 window.redserRenderGroups = async function(){
