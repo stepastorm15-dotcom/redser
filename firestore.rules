@@ -121,15 +121,25 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 5000
           && request.resource.data.createdAt is timestamp
+          && request.resource.data.type in ['text', 'image', 'audio']
           && request.resource.data.keys().hasOnly([
-            'senderId', 'text', 'createdAt', 'type'
-          ]);
+            'senderId', 'text', 'createdAt', 'type', 'mediaData', 'mediaType'
+          ])
+          && ((request.resource.data.type == 'text' && request.resource.data.text.size() > 0)
+            || (request.resource.data.type in ['image', 'audio']
+              && request.resource.data.mediaData is string
+              && request.resource.data.mediaData.size() <= 110000
+              && request.resource.data.mediaType in ['image/jpeg', 'audio/webm']));
         allow update: if isConversationMember(conversationId)
-          && resource.data.senderId == request.auth.uid
-          && request.resource.data.senderId == resource.data.senderId
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 5000
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text']);
+          && ((resource.data.senderId == request.auth.uid
+              && request.resource.data.senderId == resource.data.senderId
+              && request.resource.data.text is string
+              && request.resource.data.text.size() <= 5000
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text']))
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+              && request.resource.data.reactions is map
+              && request.resource.data.reactions.size() <= 5
+              && request.resource.data.reactions.keys().hasOnly(['❤️', '👍', '😂', '😮', '🔥']));
         allow delete: if isConversationMember(conversationId)
           && resource.data.senderId == request.auth.uid;
       }
