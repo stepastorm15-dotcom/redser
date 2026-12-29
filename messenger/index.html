@@ -217,9 +217,9 @@ function redserCloseCallUi(){
 }
 function redserCallContextCurrent(user,generation){return generation===redserAuthGeneration&&activeUser?.uid===user?.uid}
 async function redserEndCall(){
- const ref=redserCallRef;
- try{if(ref&&activeUser)await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()})}catch(e){console.warn('Call end signal:',e)}
- redserCloseCallUi();
+ const ref=redserCallRef,user=activeUser,generation=redserAuthGeneration;
+ try{if(ref&&user)await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()})}catch(e){console.warn('Call end signal:',e)}
+ if(generation===redserAuthGeneration&&activeUser?.uid===user?.uid&&redserCallRef===ref)redserCloseCallUi();
 }
 function redserCreatePeer(type,localStream){
  const peerUser=activeUser,peerGeneration=redserAuthGeneration;
