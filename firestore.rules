@@ -51,7 +51,13 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly([
             'senderId', 'text', 'createdAt', 'type'
           ]);
-        allow update, delete: if isConversationMember(conversationId)
+        allow update: if isConversationMember(conversationId)
+          && resource.data.senderId == request.auth.uid
+          && request.resource.data.senderId == resource.data.senderId
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 5000
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text']);
+        allow delete: if isConversationMember(conversationId)
           && resource.data.senderId == request.auth.uid;
       }
     }
