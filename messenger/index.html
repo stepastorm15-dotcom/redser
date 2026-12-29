@@ -1100,6 +1100,7 @@ window.redserOpenConversation = name => {
  const stopConversationInfoListener=onSnapshot(doc(db,'conversations',openingConversationId),snap=>{
   if(!isCurrent()||!snap.exists())return;
   const data=snap.data();if(data.type!=='group')return;
+  updateChatListPreview(name,data);
   const headerName=document.getElementById('headerName'),headerAvatar=document.getElementById('headerAvatar');
   headerName.textContent=data.title||name;
   if(data.photoData){headerAvatar.textContent='';headerAvatar.style.backgroundImage='url("'+data.photoData+'")'}
