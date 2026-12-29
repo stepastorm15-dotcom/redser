@@ -1523,12 +1523,13 @@ document.getElementById('composer').addEventListener('submit', async event => {
     notice.textContent='Аккаунт ещё загружается или не выполнен вход. Подожди немного и попробуй снова.';
     return;
   }
+  const sendingUid=activeUser.uid;
   if(window.current==='Избранное'){
     if(sending)return;
     sending=true;
     try{
-      await addDoc(collection(db,'users',activeUser.uid,'favorites'),{
-        ownerId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'
+      await addDoc(collection(db,'users',sendingUid,'favorites'),{
+        ownerId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
       });
       input.value='';
       notice.textContent='Сохранено в «Избранном».';
@@ -1538,20 +1539,21 @@ document.getElementById('composer').addEventListener('submit', async event => {
     }finally{sending=false}
     return;
   }
-  if(!activeConversationId){
+  const sendingConversationId=activeConversationId;
+  if(!sendingConversationId){
     notice.textContent='Эта беседа ещё не подключена. Открой существующий чат или создай новый.';
     return;
   }
   if(conversationSending)return;
   conversationSending=true;
   try{
-    await addDoc(collection(db,'conversations',activeConversationId,'messages'),{
-      senderId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'
+    await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{
+      senderId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
     });
-    await updateDoc(doc(db,'conversations',activeConversationId),{
+    await updateDoc(doc(db,'conversations',sendingConversationId),{
       updatedAt:serverTimestamp(),lastMessage:value
     });
-    input.value='';
+    if(input.value.trim()===value)input.value='';
   }catch(error){
     notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
     console.error('Redser conversation send:',error);
