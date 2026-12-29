@@ -1327,11 +1327,17 @@ onAuthStateChanged(auth, async user => {
     }catch(error){console.error('Accepted chat request:',error)}
    }
   },error=>console.error('Outgoing chat requests:',error));
-  restoreConversations(user).catch(error=>{notice.textContent='Не удалось загрузить список бесед. Проверь правила Firestore.';console.error(error)});
+  restoreConversations(user).catch(error=>{
+    if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
+    notice.textContent='Не удалось загрузить список бесед. Проверь правила Firestore.';
+    console.error(error)
+  });
   const ref = collection(db, 'users', user.uid, 'favorites');
   stopFavorites = onSnapshot(query(ref, orderBy('createdAt', 'asc')), snap => {
+    if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
     renderFavoriteMessages(snap.docs.map(d => ({id:d.id,...d.data()})));
   }, error => {
+    if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
     notice.textContent = 'Firebase не разрешил синхронизацию. Проверь публикацию firestore.rules в консоли Firebase.';
     console.error('Redser Favorites sync:', error);
   });
