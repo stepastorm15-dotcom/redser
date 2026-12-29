@@ -96,11 +96,31 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
  let stage=Number(localStorage.getItem(stageKey)||0),count=Number(localStorage.getItem(countKey)||0);
  const storeKey='redser_demo_messages_v1';
  function all(){try{return JSON.parse(localStorage.getItem(storeKey)||'{}')}catch(e){return {}}}
- function save(x){localStorage.setItem(storeKey,JSON.stringify(x))}
+ function save(x){try{localStorage.setItem(storeKey,JSON.stringify(x))}catch(e){}}
+ function normalize(s){return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim()}
+ const faq=[
+  {keys:['как зарегистрироваться','как зарегистрировать аккаунт','создать аккаунт','регистрация','зарегистрировать профиль','как создать учетную запись'],answer:'Регистрация в текущей демо-версии пока не подключена. Когда появится полноценный аккаунт, открой раздел регистрации и заполни обязательные поля.'},
+  {keys:['как войти','войти в аккаунт','вход в аккаунт','авторизация','как авторизоваться','не могу войти'],answer:'Вход в аккаунт пока недоступен в демо-версии. Сейчас мессенджер работает без настоящей авторизации.'},
+  {keys:['забыл пароль','восстановить пароль','сбросить пароль','не помню пароль','восстановление доступа','потерял пароль'],answer:'Восстановление пароля пока не подключено, потому что вход в аккаунт ещё не включён. Не отправляй пароль другим людям.'},
+  {keys:['как создать чат','создать новый чат','новый диалог','начать переписку','добавить чат'],answer:'Чтобы создать демо-чат, нажми кнопку «＋» над списком чатов, введи имя и подтверди. Это пока локальный пример — другой пользователь его не увидит.'},
+  {keys:['как добавить контакт','добавить человека','добавить друга','добавить пользователя','как найти контакт'],answer:'Открой раздел «Контакты». В этой демо-версии там показаны примеры контактов; поиск реальных пользователей ещё не подключён.'},
+  {keys:['как создать группу','создать групповои чат','групповой чат','добавить в группу','как сделать группу'],answer:'Раздел «Группы» пока демонстрационный. Создание настоящих групп и приглашения участников ещё разрабатываются.'},
+  {keys:['как изменить имя','поменять имя','изменить профиль','настроить профиль','редактировать профиль','как поменять аватар','сменить аватар'],answer:'Открой «Профиль». Настоящее редактирование имени и аватара пока не подключено в этой версии.'},
+  {keys:['уведомления','настроить уведомления','отключить уведомления','настройки приватности','безопасность аккаунта','настройки приложения'],answer:'Открой раздел «Настройки». Сейчас он показывает заглушку: уведомления и настройки приватности ещё не подключены.'},
+  {keys:['сообщения сохраняются','где хранятся сообщения','сохраняется ли переписка','синхронизация','почему сообщения не отправляются'],answer:'Сейчас сообщения сохраняются только в локальном хранилище этого браузера. Они не синхронизируются и не доставляются другим людям.'},
+  {keys:['как удалить чат','удалить переписку','очистить чат','удалить сообщения'],answer:'Удаление переписки пока не реализовано. Не сохраняй в демо-чате секретные или личные данные.'}
+ ];
+ function findFaq(m){for(const item of faq){if(item.keys.some(k=>m.includes(normalize(k))))return item.answer}return null}
+ function isRedserTopic(m){return /redser|мессендж|чат|сообщен|контакт|групп|аккаунт|регистрац|парол|профил|аватар|настро|уведомлен|синхрон|вход|войти|сэм|sam|vpn|птиц|сердц|архив|правд|глаз|сайт/.test(m)}
  function addBubble(text,mine){
   const b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=text;
-  if(!mine&&stage===1){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-   [['Да','yes'],['Нет','no']].forEach(function(v){const q=document.createElement('button');q.className='secondary';q.textContent=v[0];q.onclick=function(){if(v[1]==='yes'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();addBubble('Тогда смотри внимательнее. Я оставил тебе кое-что.',false)}else{stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Когда захочешь, просто напиши: да.',false)}};row.appendChild(q)});b.appendChild(row)}
+  if(!mine&&stage===1){
+   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+   [['Да','yes'],['Нет','no']].forEach(function(v){const q=document.createElement('button');q.className='secondary';q.textContent=v[0];q.onclick=function(){
+    if(v[1]==='yes'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();addBubble('Тогда смотри внимательнее. Я оставил тебе кое-что.',false)}
+    else{stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Тогда, когда захочешь, просто напиши: да.',false)}
+   };row.appendChild(q)});b.appendChild(row);
+  }
   document.getElementById('messages').appendChild(b);document.getElementById('messages').scrollTop=999999;
  }
  function applyBlood(){
@@ -111,22 +131,28 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
   heart.style.display='block';localStorage.setItem(bloodKey,'1');
  }
  function botReply(message){
-  const m=message.toLowerCase();count++;localStorage.setItem(countKey,String(count));
-  if(stage===3&&m.trim()==='да'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();return 'Ты всё-таки решился. Нажми на сердце, когда будешь готов.'}
-  if(count>=8)return 'Бьющееся сердце. Пульсирующее мясо. Текущая кровь по венам.';
+  const m=normalize(message);count++;localStorage.setItem(countKey,String(count));
+  const answer=findFaq(m);if(answer)return answer;
+  if(stage===3&&m==='да'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();return 'Ты всё-таки решился. Нажми на сердце, когда будешь готов.'}
+  if(!isRedserTopic(m))return 'Извини, но это не по теме.';
+  if(count>=8)return 'Бьющееся сердце. Пульсирующий свет. И имя, которое лучше не произносить.';
   if(stage===0){stage=1;localStorage.setItem(stageKey,'1');return 'Так ты нашёл это. Значит, ты хочешь узнать правду.'}
   if(m.includes('кто')||m.includes('ты'))return 'Я — Сэм. Но это имя тебе ничего не объяснит.';
-  if(m.includes('redser')||m.includes('птич'))return 'Красная птица появилась здесь не случайно. Посмотри на архив.';
+  if(m.includes('redser')||m.includes('птиц'))return 'Красная птица появилась здесь не случайно. Посмотри на архив.';
   if(m.includes('vpn'))return 'Ты нажал на кнопку, хотя тебя предупреждали.';
-  if(m.includes('правда')||m.includes('почему'))return 'Ответ спрятан в старой газетной вырезке.';
+  if(m.includes('правд')||m.includes('почему'))return 'Ответ спрятан в старой газетной вырезке.';
   if(m.includes('?'))return 'Не каждый вопрос приближает к ответу.';
   return 'Я понял. Но пока рано говорить больше.';
  }
  if(seen){
-  if(typeof addChatToList==='function'){addChatToList('Сэм');const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');if(item){item.querySelector('.preview').textContent='Ты нашёл его.';item.querySelector('.time').textContent='…';item.addEventListener('click',function(){openChat('Сэм','♥')})}}
+  if(typeof addChatToList==='function'){
+   addChatToList('Сэм');
+   const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');
+   if(item){item.querySelector('.preview').textContent='Ты нашёл его.';item.querySelector('.time').textContent='…'}
+  }
   const offer=document.createElement('div');offer.id='samOffer';offer.innerHTML='Кажется, теперь можно написать Сэму.<br><button class="primary" id="askSam">Написать Сэму? Что?</button>';
-  const listHead=document.querySelector('.list-head');if(listHead)listHead.after(offer);
-  document.getElementById('askSam').onclick=function(){openChat('Сэм','♥');addBubble('Что?','');addBubble('Я слушаю.',false)};
+  const listHead=document.querySelector('.list-head');if(listHead&&!document.getElementById('samOffer'))listHead.after(offer);
+  const ask=document.getElementById('askSam');if(ask)ask.onclick=function(){openChat('Сэм','♥');addBubble('Что?','');addBubble('Я слушаю.',false)};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
  const form=document.getElementById('composer');
@@ -135,8 +161,8 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
   e.preventDefault();e.stopImmediatePropagation();
   const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
   addBubble(value,true);input.value='';
-  const reply=botReply(value);setTimeout(function(){addBubble(reply,false);const data=all();data['Сэм']=data['Сэм']||[];data['Сэм'].push({text:value,time:'сейчас',mine:true},{text:reply,time:'сейчас',mine:false});save(data)},450);
+  const reply=botReply(value);
+  setTimeout(function(){addBubble(reply,false);const data=all();data['Сэм']=data['Сэм']||[];data['Сэм'].push({text:value,time:'сейчас',mine:true},{text:reply,time:'сейчас',mine:false});save(data)},350);
  },true);
 })();
 </script></body>
-</html>
