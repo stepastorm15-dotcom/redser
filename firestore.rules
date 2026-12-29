@@ -157,7 +157,6 @@ service cloud.firestore {
               && request.resource.data.admins.size() <= request.resource.data.members.size()
               && request.resource.data.ownerId in request.resource.data.admins
               && request.resource.data.admins.hasOnly(request.resource.data.members))
-)
           ))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoData'])
           || (resource.data.type == 'group'
