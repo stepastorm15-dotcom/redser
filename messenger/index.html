@@ -237,10 +237,20 @@ async function startRedserCall(type){
   redserCallMode=type;redserCallStream=await navigator.mediaDevices.getUserMedia(type==='video'?{audio:true,video:true}:{audio:true});
   redserCallPc=redserCreatePeer(type,redserCallStream);
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=type==='video'?'block':'none';local.play().catch(()=>{});
+  let earlyCallerCandidates=[];
+  redserCallPc.onicecandidate=e=>{
+   if(!e.candidate)return;
+   const candidate=e.candidate.toJSON();
+   if(redserCallRef)addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),candidate).catch(console.error);
+   else earlyCallerCandidates.push(candidate);
+  };
   const offer=await redserCallPc.createOffer();await redserCallPc.setLocalDescription(offer);
   redserCallRef=await addDoc(collection(db,'calls'),{callerId:activeUser.uid,calleeId:peerId,callerName:activeUser.displayName||activeUser.email||'Пользователь',type,status:'ringing',conversationId:activeConversationId,offer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},createdAt:serverTimestamp()});
   redserCallUi(peerName,'Вызов…',type);
-  redserCallPc.onicecandidate=e=>{if(e.candidate&&redserCallRef)addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),e.candidate.toJSON()).catch(console.error)};
+  for(const candidate of earlyCallerCandidates){
+   await addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),candidate);
+  }
+  earlyCallerCandidates=[];
   let pending=[];
   redserCallCandidateStop=onSnapshot(collection(db,'calls',redserCallRef.id,'calleeCandidates'),snap=>snap.docChanges().forEach(ch=>{if(ch.type==='added'){const c=new RTCIceCandidate(ch.doc.data());if(redserCallPc?.remoteDescription)redserCallPc.addIceCandidate(c).catch(console.warn);else pending.push(c)}}));
   redserCallDocStop=onSnapshot(redserCallRef,async d=>{if(!d.exists())return;const data=d.data();if(data.answer&&redserCallPc&&!redserCallPc.remoteDescription){try{await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.answer));for(const c of pending)await redserCallPc.addIceCandidate(c);pending=[];document.getElementById('redserCallStatus').textContent='Соединяем…'}catch(e){console.error('Call answer:',e)}}if(['ended','rejected'].includes(data.status)){notice.textContent=data.status==='rejected'?'Собеседник отклонил звонок.':'Звонок завершён.';redserCloseCallUi()}});
@@ -253,10 +263,12 @@ async function acceptRedserCall(callId,data){
   redserCallPc=redserCreatePeer(redserCallMode,redserCallStream);
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
   await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.offer));
+  redserCallPc.onicecandidate=e=>{
+   if(e.candidate)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error);
+  };
   const answer=await redserCallPc.createAnswer();await redserCallPc.setLocalDescription(answer);
   await updateDoc(ref,{answer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
   redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
-  redserCallPc.onicecandidate=e=>{if(e.candidate)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error)};
   redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>snap.docChanges().forEach(ch=>{if(ch.type==='added')redserCallPc?.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)}));
   redserCallDocStop=onSnapshot(ref,d=>{if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
  }catch(error){try{await updateDoc(doc(db,'calls',callId),{status:'rejected',updatedAt:serverTimestamp()})}catch{}redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)}
