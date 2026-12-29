@@ -382,7 +382,6 @@ body.arg-blood:after{
   const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
   addBubble(value,true);input.value='';
   const reply=botReply(value);
-  saveSamLine(value,true);
   setTimeout(function(){addBubble(reply,false)},350);
  },true);
 })();
@@ -501,8 +500,7 @@ async function startDirectChat(searchValue){
   notice.textContent='Беседа создана. Теперь можно отправлять сообщения.';
  }catch(error){notice.textContent='Не удалось создать беседу. Проверь правила Firestore.';console.error('Redser chat:',error)}
 }
-document.getElementById('newChat').addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();startDirectChat()},true);
-document.getElementById('startChat').addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();startDirectChat()},true);
+// Кнопки создания обрабатываются выше через newChat() с учётом выбранного раздела.
 
 function renderFavoriteMessages(items) {
   const box = document.getElementById('messages');
