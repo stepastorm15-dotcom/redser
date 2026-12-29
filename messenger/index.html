@@ -385,12 +385,6 @@ document.addEventListener('click',e=>{
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  setSection(btn.dataset.section);
 },true);
-document.addEventListener('pointerup',e=>{
- if(e.pointerType!=='touch')return;
- const btn=e.target.closest?.('[data-section]');
- if(!btn)return;
- e.preventDefault();setSection(btn.dataset.section);
-},true);
 function openAddContactScreen(){const screen=document.getElementById('addContactScreen');const input=document.getElementById('addContactQuery');const error=document.getElementById('addContactError');if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы добавить контакт.';return}error.textContent='';input.value='';screen.hidden=false;setTimeout(()=>input.focus(),40)}
 function closeAddContactScreen(){document.getElementById('addContactScreen').hidden=true}
 document.getElementById('addContactClose').addEventListener('click',closeAddContactScreen);
