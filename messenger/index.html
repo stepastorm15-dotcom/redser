@@ -707,14 +707,36 @@ body.arg-blood:after{
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
   const samAvatar=document.querySelector('.chat-item[data-name="Сэм"] .avatar');if(samAvatar){samAvatar.textContent='С';samAvatar.style.backgroundImage='none'}
- document.addEventListener('submit',function(e){
-  if(e.target?.id!=='composer'||window.current!=='Сэм')return;
+ const samForm=document.getElementById('composer');
+ function handleSamSend(e){
+  const activeName=(document.getElementById('headerName')?.textContent||'').trim();
+  if(activeName!=='Сэм')return;
+  const input=document.getElementById('messageInput'),value=input?.value?.trim();
+  if(!value)return;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-  const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
+  if(e.__redserSamHandled)return;e.__redserSamHandled=true;
   addBubble(value,true);input.value='';
   const reply=botReply(value);
-  setTimeout(function(){addBubble(reply,false)},350);
- },true);
+  setTimeout(function(){if((document.getElementById('headerName')?.textContent||'').trim()==='Сэм')addBubble(reply,false)},350);
+ }
+ if(samForm){
+  samForm.addEventListener('submit',handleSamSend,true);
+  samForm.querySelector('.send')?.addEventListener('click',function(e){
+   if((document.getElementById('headerName')?.textContent||'').trim()!=='Сэм')return;
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   const input=document.getElementById('messageInput');
+   if(!input?.value?.trim())return;
+   const fake={preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}};
+   handleSamSend(fake);
+  },true);
+  document.getElementById('messageInput')?.addEventListener('keydown',function(e){
+   if(e.key==='Enter'&&(document.getElementById('headerName')?.textContent||'').trim()==='Сэм'){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    const fake={preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}};
+    handleSamSend(fake);
+   }
+  },true);
+ }
 })();
 </script>
 <script type="module">
