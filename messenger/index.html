@@ -259,6 +259,7 @@ async function startRedserCall(type){
    await addDoc(collection(db,'calls',createdCallRef.id,'callerCandidates'),candidate);
   }
   earlyCallerCandidates=[];
+  if(!isCurrent()||redserCallPc!==callPc)return;
   let pending=[];const callRef=createdCallRef;
   redserCallCandidateStop=onSnapshot(collection(db,'calls',callRef.id,'calleeCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added'){const c=new RTCIceCandidate(ch.doc.data());if(callPc.remoteDescription)callPc.addIceCandidate(c).catch(console.warn);else pending.push(c)}})});
   redserCallDocStop=onSnapshot(callRef,async d=>{if(!isCurrent()||redserCallPc!==callPc||!d.exists())return;const data=d.data();if(data.answer&&!callPc.remoteDescription){try{await callPc.setRemoteDescription(new RTCSessionDescription(data.answer));if(!isCurrent()||redserCallPc!==callPc)return;for(const c of pending)await callPc.addIceCandidate(c);pending=[];if(!isCurrent()||redserCallPc!==callPc)return;document.getElementById('redserCallStatus').textContent='Соединяем…'}catch(e){if(isCurrent()&&redserCallPc===callPc)console.error('Call answer:',e)}}if(!isCurrent()||redserCallPc!==callPc)return;if(['ended','rejected'].includes(data.status)){notice.textContent=data.status==='rejected'?'Собеседник отклонил звонок.':'Звонок завершён.';redserCloseCallUi()}});
