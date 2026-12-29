@@ -1024,6 +1024,13 @@ async function ensureDirectConversation(userA,userB,titleA){
  try{await setDoc(ref,payload);}catch(error){const raced=await getDoc(ref);if(!raced.exists())throw error;}
  return conversationId;
 }
+async function redserEmailLookupKey(email){
+ const normalized=String(email||'').trim().toLowerCase();
+ if(!normalized||!crypto?.subtle)throw new Error('В этом браузере недоступен защищённый поиск по почте.');
+ const bytes=new TextEncoder().encode(normalized);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function startDirectChat(searchValue){
  if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
  const searchText=searchValue;
@@ -1033,11 +1040,26 @@ async function startDirectChat(searchValue){
  try{
   const profiles=await getDocs(collection(db,'publicProfiles'));
   const candidates=profiles.docs.filter(d=>d.id!==activeUser.uid).map(d=>({doc:d,data:d.data()}));
+  let privateEmailMatch=null;
+  if(normalized.includes('@')){
+   try{
+    const lookupKey=await redserEmailLookupKey(normalized);
+    const lookup=await getDoc(doc(db,'contactLookup',lookupKey));
+    if(lookup.exists()){
+     const lookupData=lookup.data();
+     if(lookupData.uid&&lookupData.uid!==activeUser.uid){
+      const profile=candidates.find(x=>x.doc.id===lookupData.uid);
+      if(profile)privateEmailMatch=profile;
+      else privateEmailMatch={doc:{id:lookupData.uid,data:()=>lookupData},data:lookupData};
+     }
+    }
+   }catch(lookupError){console.warn('Redser private email lookup:',lookupError)}
+  }
   const exactEmail=candidates.find(x=>String(x.data.email||'').trim().toLowerCase()===normalized);
   const exactName=candidates.find(x=>String(x.data.displayName||'').trim().toLowerCase()===normalized);
   const partial=candidates.filter(x=>String(x.data.displayName||'').toLowerCase().includes(normalized));
-  const matches=exactEmail?[exactEmail]:exactName?[exactName]:partial;
-  if(!matches.length){const message='Пользователь не найден. Проверь имя или почту. Пользователь должен хотя бы раз войти в Redser, а поиск по почте работает, если он разрешил её показывать.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
+  const matches=exactEmail?[exactEmail]:privateEmailMatch?[privateEmailMatch]:exactName?[exactName]:partial;
+  if(!matches.length){const message='Пользователь не найден. Попроси его один раз открыть Redser после обновления, чтобы зарегистрировать защищённый поиск по почте, или проверь адрес.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
   if(matches.length>1){const message='Найдено несколько пользователей с таким именем. Уточни имя или введи электронную почту.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
   const target=matches[0].doc,targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
   if(p.chatConsent){
@@ -1087,6 +1109,9 @@ onAuthStateChanged(auth, async user => {
   profileAvatar.style.backgroundSize='cover';
   profileAvatar.style.backgroundPosition='center';
   if(user){
+    redserEmailLookupKey(user.email).then(key=>setDoc(doc(db,'contactLookup',key),{
+      uid:user.uid,displayName:user.displayName||'Пользователь Redser',updatedAt:serverTimestamp()
+    },{merge:true})).catch(error=>console.warn('Redser email lookup registration:',error));
     stopProfileWatch=onSnapshot(doc(db,'publicProfiles',user.uid), snap=>{
       if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
       const profileData=snap.exists()?snap.data():{};
