@@ -1031,10 +1031,10 @@ window.redserShowConversationInfo = async name => {
 };
 window.redserOpenConversation = name => {
  if(stopConversation){stopConversation();stopConversation=null}
- const openingUserId=activeUser?.uid||null;
+ const openingUserId=activeUser?.uid||null,openingGeneration=redserAuthGeneration;
  const openingConversationId=readChatMeta()[name]||null;
  activeConversationId=openingConversationId;
- const isCurrent=()=>window.current===name&&activeUser?.uid===openingUserId&&activeConversationId===openingConversationId;
+ const isCurrent=()=>window.current===name&&activeUser?.uid===openingUserId&&redserAuthGeneration===openingGeneration&&activeConversationId===openingConversationId;
  const subtitle=document.getElementById('chatSubtitle');
  if(name==='Избранное'){subtitle.textContent=activeUser?'Избранное · синхронизация':'Избранное · только на этом устройстве';return}
  if(!openingUserId||!openingConversationId){subtitle.textContent='Локальный чат · не синхронизируется';return}
@@ -1071,11 +1071,14 @@ window.redserOpenConversation = name => {
  });
 };
 async function restoreConversations(user){
+ const restoreGeneration=redserAuthGeneration;
+ const isRestoreCurrent=()=>activeUser?.uid===user.uid&&redserAuthGeneration===restoreGeneration;
  loadRedserUnread();
- if(activeUser?.uid!==user.uid)return;
+ if(!isRestoreCurrent())return;
  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
- if(activeUser?.uid!==user.uid)return;
+ if(!isRestoreCurrent())return;
  for(const item of snap.docs){
+  if(!isRestoreCurrent())return;
   const data=item.data(),members=data.members||[];
   if(data.type==='group'){
    const name=data.title||'Группа';
@@ -1089,14 +1092,14 @@ async function restoreConversations(user){
   const other=members.find(id=>id!==user.uid);
   if(!other)continue;
   const profile=await getDoc(doc(db,'publicProfiles',other));
-  if(activeUser?.uid!==user.uid)return;
+  if(!isRestoreCurrent())return;
   const p=profile.exists()?profile.data():{};
   const name=p.displayName||p.email||'Пользователь',localPrefs=redserGetContactPrefs(other),visibleName=localPrefs.name||name;
   const meta=readChatMeta();meta[name]=item.id;if(visibleName!==name)meta[visibleName]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);const chatRow=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(chatRow){const strong=chatRow.querySelector('.chat-top strong');if(strong)strong.textContent=visibleName;const icon=chatRow.querySelector('.avatar'),photo=localPrefs.avatar||p.avatarData;if(icon){icon.textContent=photo?'':visibleName.slice(0,1).toUpperCase();icon.style.backgroundImage=photo?'url("'+photo+'")':'none';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center'}}updateChatListPreview(name,data);renderRedserUnread(name);watchRedserUnread(name,item.id,user.uid);
  }
  // Если пользователь открыл чат до завершения загрузки списка бесед,
  // повторно подключаем текущий экран уже после заполнения chat metadata.
- if(activeUser?.uid===user.uid&&window.current&&window.current!=='Сэм'&&window.current!=='Избранное')window.redserOpenConversation?.(window.current);
+ if(isRestoreCurrent()&&window.current&&window.current!=='Сэм'&&window.current!=='Избранное')window.redserOpenConversation?.(window.current);
 }
 function createGroup(){
  if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы создать группу.';return}
