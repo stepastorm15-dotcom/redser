@@ -615,7 +615,7 @@ window.redserShowConversationInfo = async name => {
     membersBox.append(inviteMember);
     const rename=document.createElement('button');rename.type='button';rename.textContent='Изменить название группы';
     rename.style.cssText='width:100%;margin-top:12px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
-    rename.addEventListener('click',async()=>{const next=prompt('Новое название группы:',data.title||name);if(!next||!next.trim()||next.trim()===(data.title||name))return;try{await updateDoc(doc(db,'conversations',conversationId),{title:next.trim().slice(0,60),updatedAt:serverTimestamp()});const meta=readChatMeta();const old=name;const chats=readStore();if(meta[old]){meta[next.trim().slice(0,60)]=meta[old];delete meta[old];saveChatMeta(meta)}window.redserShowConversationInfo(next.trim().slice(0,60));document.getElementById('headerName').textContent=next.trim().slice(0,60);notice.textContent='Название группы изменено.'}catch(error){console.error(error);notice.textContent='Не удалось изменить название. Проверь правила Firestore.'}});
+    rename.addEventListener('click',async()=>{const next=prompt('Новое название группы:',data.title||name);if(!next||!next.trim()||next.trim()===(data.title||name))return;const cleanTitle=next.trim().slice(0,60);const collision=[...document.querySelectorAll('.chat-item')].some(row=>row.dataset.name!==name&&String(row.dataset.name||'').toLocaleLowerCase()===cleanTitle.toLocaleLowerCase());if(collision){notice.textContent='У тебя уже есть беседа с таким названием. Выбери другое.';return}try{await updateDoc(doc(db,'conversations',conversationId),{title:cleanTitle,updatedAt:serverTimestamp()});const meta=readChatMeta();const old=name;const chats=readStore();if(meta[old]){meta[cleanTitle]=meta[old];delete meta[old];saveChatMeta(meta)}window.redserShowConversationInfo(cleanTitle);document.getElementById('headerName').textContent=cleanTitle;notice.textContent='Название группы изменено.'}catch(error){console.error(error);notice.textContent='Не удалось изменить название. Проверь правила Firestore.'}});
     membersBox.append(rename);
     const remove=document.createElement('button');remove.type='button';remove.textContent='Удалить участника из группы';
     remove.style.cssText='width:100%;margin-top:8px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
@@ -701,7 +701,10 @@ async function createGroup(){
   const missing=emails.filter(e=>!foundEmails.has(e));
   if(!found.length){notice.textContent='Не найдено ни одного участника Redser. Участники должны хотя бы раз войти в приложение.';return}
   const memberIds=[activeUser.uid,...found.map(d=>d.id)];
-  const groupTitle=title.trim().slice(0,60);
+  const baseTitle=title.trim().slice(0,60);
+  let groupTitle=baseTitle, suffix=2;
+  const existingTitles=new Set([...document.querySelectorAll('.chat-item')].map(row=>String(row.dataset.name||'').toLocaleLowerCase()));
+  while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+++')';groupTitle=baseTitle.slice(0,60-tail.length)+tail}
   const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:activeUser.uid,admins:[activeUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
   const meta=readChatMeta();meta[groupTitle]=ref.id;saveChatMeta(meta);
   window.redserAddChat?.(groupTitle);
