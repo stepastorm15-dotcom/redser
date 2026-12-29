@@ -907,7 +907,7 @@ document.getElementById('createGroupForm').addEventListener('submit',async e=>{
  const errorBox=document.getElementById('createGroupError');
  const button=document.getElementById('createGroupSubmit');
  const title=titleInput.value.trim(),inviteText=membersInput.value.trim();
- const emails=[...new Set(inviteText.split(/[;,\\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))].filter(x=>x!==String(activeUser?.email||'').toLowerCase());
+ const emails=[...new Set(inviteText.split(/[;,\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))].filter(x=>x!==String(activeUser?.email||'').toLowerCase());
  if(!title){errorBox.textContent='Добавь название группы.';titleInput.focus();return}
  if(!emails.length){errorBox.textContent='Укажи хотя бы одного участника по электронной почте.';membersInput.focus();return}
  if(emails.length>29){errorBox.textContent='Пока можно добавить не более 29 участников за раз.';return}
