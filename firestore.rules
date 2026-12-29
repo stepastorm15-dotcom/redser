@@ -121,15 +121,19 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 5000
           && request.resource.data.createdAt is timestamp
-          && request.resource.data.type in ['text', 'image', 'audio']
+          && request.resource.data.type in ['text', 'image', 'audio', 'video']
           && request.resource.data.keys().hasOnly([
             'senderId', 'text', 'createdAt', 'type', 'mediaData', 'mediaType'
           ])
           && ((request.resource.data.type == 'text' && request.resource.data.text.size() > 0)
-            || (request.resource.data.type in ['image', 'audio']
+            || ((request.resource.data.type in ['image', 'audio']
               && request.resource.data.mediaData is string
               && request.resource.data.mediaData.size() <= 110000
-              && request.resource.data.mediaType in ['image/jpeg', 'audio/webm']));
+              && request.resource.data.mediaType in ['image/jpeg', 'audio/webm'])
+            || (request.resource.data.type == 'video'
+              && request.resource.data.mediaData is string
+              && request.resource.data.mediaData.size() <= 650000
+              && request.resource.data.mediaType in ['video/webm', 'video/mp4'])));
         allow update: if isConversationMember(conversationId)
           && ((resource.data.senderId == request.auth.uid
               && request.resource.data.senderId == resource.data.senderId
