@@ -1364,36 +1364,49 @@ voiceButton.addEventListener('pointerup',()=>{if(!redserPointerDown)return;redse
 voiceButton.addEventListener('pointercancel',()=>{redserPointerDown=false;if(redserHoldTimer){clearTimeout(redserHoldTimer);redserHoldTimer=null}redserStopRequested=true;stopRedserCapture(false)});
 voiceButton.addEventListener('contextmenu',e=>e.preventDefault());
 document.getElementById('composer').addEventListener('submit', async event => {
-  if(activeUser && window.current!=='Избранное' && !activeConversationId){
-   event.preventDefault(); event.stopImmediatePropagation();
-   notice.textContent='Эта беседа ещё не подключена к Firebase. Создай её через кнопку ＋ и найди пользователя по email.';
-   return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const input=document.getElementById('messageInput');
+  const value=input.value.trim();
+  if(!value)return;
+  if(window.current==='Сэм')return;
+  if(!activeUser){
+    notice.textContent='Аккаунт ещё загружается или не выполнен вход. Подожди немного и попробуй снова.';
+    return;
   }
-  if(activeUser && window.current!=='Избранное' && activeConversationId){
-   const input=document.getElementById('messageInput'),value=input.value.trim();
-   if(!value||conversationSending)return;
-   event.preventDefault();event.stopImmediatePropagation();conversationSending=true;
-   try{
-    await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'});
-    await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage:value});
-    input.value='';
-   }catch(error){notice.textContent='Сообщение не отправлено. Проверь правила Firestore и интернет.';console.error(error)}
-   finally{conversationSending=false}
-   return;
+  if(window.current==='Избранное'){
+    if(sending)return;
+    sending=true;
+    try{
+      await addDoc(collection(db,'users',activeUser.uid,'favorites'),{
+        ownerId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'
+      });
+      input.value='';
+      notice.textContent='Сохранено в «Избранном».';
+    }catch(error){
+      notice.textContent='Не удалось сохранить заметку ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
+      console.error('Redser Favorites send:',error);
+    }finally{sending=false}
+    return;
   }
-  if (!activeUser || window.current !== 'Избранное') return;
-  const input = document.getElementById('messageInput'), value = input.value.trim();
-  if (!value || sending) return;
-  event.preventDefault(); event.stopImmediatePropagation(); sending = true;
-  try {
-    await addDoc(collection(db, 'users', activeUser.uid, 'favorites'), {
-      ownerId: activeUser.uid, text: value, createdAt: serverTimestamp()
+  if(!activeConversationId){
+    notice.textContent='Эта беседа ещё не подключена. Открой существующий чат или создай новый.';
+    return;
+  }
+  if(conversationSending)return;
+  conversationSending=true;
+  try{
+    await addDoc(collection(db,'conversations',activeConversationId,'messages'),{
+      senderId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'
     });
-    input.value = '';
-  } catch (error) {
-    notice.textContent = 'Не удалось сохранить заметку в Firebase. Проверь правила Firestore и интернет.';
-    console.error('Redser Favorites send:', error);
-  } finally { sending = false; }
+    await updateDoc(doc(db,'conversations',activeConversationId),{
+      updatedAt:serverTimestamp(),lastMessage:value
+    });
+    input.value='';
+  }catch(error){
+    notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
+    console.error('Redser conversation send:',error);
+  }finally{conversationSending=false}
 }, true);
 </script>
 
@@ -1588,4 +1601,16 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 #redserRemoteCallMedia{width:100%;max-height:52vh;object-fit:contain;border-radius:15px;background:#090b10}
 #redserLocalCallMedia{position:absolute;width:92px;height:120px;object-fit:cover;right:calc(50% - 190px);top:calc(50% - 170px);border:2px solid #fff;border-radius:12px;background:#111}
 .rs-call-hangup{border:0;border-radius:13px;padding:12px 18px;background:#bd263b;color:#fff;font-weight:800}
+</style>
+<style id="redser-mobile-new-chat-fix">
+.rs-new-chat-menu{z-index:30000;position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.68);box-sizing:border-box}
+.rs-new-chat-menu[hidden]{display:none!important}
+.rs-new-chat-sheet{width:min(100%,480px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
+@media(max-width:620px){
+ .rs-new-chat-menu{align-items:center;padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
+ .rs-new-chat-sheet{width:100%;max-width:480px;max-height:calc(100dvh - 110px);padding:18px 16px;border-radius:22px}
+ #newChat{position:relative;z-index:6;touch-action:manipulation;min-width:42px;min-height:42px}
+ .list-head{position:relative;z-index:2}
+ .rs-add-contact-screen{z-index:30001;padding-bottom:env(safe-area-inset-bottom)}
+}
 </style>
