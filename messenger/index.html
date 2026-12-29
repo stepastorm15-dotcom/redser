@@ -409,6 +409,15 @@ function redserUnreadKey(){return 'redser_unread_'+(activeUser?.uid||'guest')}
 function loadRedserUnread(){try{redserUnreadCounts=JSON.parse(localStorage.getItem(redserUnreadKey())||'{}')}catch{redserUnreadCounts={}}}
 function renderRedserUnread(name){const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(!row)return;const badge=row.querySelector('.unread');if(!badge)return;const count=Number(redserUnreadCounts[name])||0;badge.hidden=count<1;badge.textContent=count>99?'99+':String(count)}
 function clearRedserUnread(name){if(!name)return;delete redserUnreadCounts[name];try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name)}
+function redserMessagePreview(message){
+ const text=String(message?.text||'').trim();
+ if(text)return text;
+ if(message?.type==='image')return '📷 Фото';
+ if(message?.type==='audio')return '🎤 Голосовое сообщение';
+ if(message?.type==='video')return '🎬 Видео';
+ if(message?.type==='sticker')return '🎨 Стикер';
+ return message?.mediaData?'Вложение':'Новое сообщение';
+}
 function watchRedserUnread(name,conversationId,userId){
  window.redserUnreadStops=window.redserUnreadStops||{};
  const key=userId+':'+conversationId;
@@ -426,7 +435,7 @@ function watchRedserUnread(name,conversationId,userId){
   renderRedserUnread(name);
   const last=incoming[incoming.length-1].doc.data();
   if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
-   try{new Notification('Новое сообщение · '+name,{body:String(last.text||({image:'📷 Фото',audio:'🎤 Голосовое сообщение',video:'🎬 Видео',sticker:'🎨 Стикер'}[last.type]||'Вам отправили вложение')).slice(0,120),tag:'redser-'+conversationId})}catch{}
+   try{new Notification('Новое сообщение · '+name,{body:redserMessagePreview(last).slice(0,120),tag:'redser-'+conversationId})}catch{}
   }
  },error=>{if(isListenerCurrent())console.error('Redser unread listener:',error)});
  window.redserUnreadStops[key]=stop;
@@ -1096,7 +1105,7 @@ window.redserOpenConversation = name => {
   const messageItems=snap.docs.map(d=>({id:d.id,...d.data()}));
   const latest=messageItems[messageItems.length-1];
   if(latest){
-   const previewText=String(latest.text||'').trim()||(latest.type==='image'?'📷 Фото':latest.type==='audio'?'🎤 Голосовое сообщение':latest.type==='video'?(latest.text==='🔵 Видеокружок'?'🔵 Видеокружок':'🎬 Видео'):latest.type==='sticker'?'🎨 Стикер':'Вложение');
+   const previewText=redserMessagePreview(latest);
    const chatRow=[...document.querySelectorAll('.chat-item')].find(row=>row.dataset.name===name);
    updateChatListPreview(name,{type:chatRow?.dataset.group==='true'?'group':'direct',lastMessage:previewText,updatedAt:latest.createdAt});
   }
