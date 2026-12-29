@@ -209,6 +209,7 @@ function redserCallUi(name,status,mode='audio'){
  document.getElementById('redserRemoteCallMedia').style.display=mode==='video'?'block':'none';
 }
 function redserCloseCallUi(){
+ redserCallAttempt++;redserCallStarting=false;
  if(redserCallDocStop){redserCallDocStop();redserCallDocStop=null}
  if(redserCallCandidateStop){redserCallCandidateStop();redserCallCandidateStop=null}
  if(redserCallPc){redserCallPc.onicecandidate=null;redserCallPc.close();redserCallPc=null}
