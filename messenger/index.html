@@ -462,8 +462,29 @@ window.redserShowConversationInfo = async name => {
    const small=document.createElement('small');const role=uid===data.ownerId?'Владелец':(adminIds.includes(uid)?'Администратор':'Участник');small.textContent=(uid===activeUser.uid?'Вы · ':'')+role+(p.emailVisible===true&&uid!==activeUser.uid?' · '+(p.email||''):'');
    copy.append(strong,small);row.append(icon,copy);membersBox.append(row);
   };
-  if(isGroup){for(const uid of ids)await displayMember(uid);if(!ids.length)subtitle.textContent='В группе пока нет участников.'}
-  else {const otherId=ids.find(id=>id!==activeUser.uid);if(otherId)await displayMember(otherId)}
+  if(isGroup){
+   for(const uid of ids)await displayMember(uid);
+   if(!ids.length)subtitle.textContent='В группе пока нет участников.';
+   if(data.ownerId===activeUser.uid){
+    const manage=document.createElement('button');manage.type='button';manage.textContent='Назначить / снять администратора';
+    manage.style.cssText='width:100%;margin-top:16px;padding:12px;border:1px solid #a93a50;border-radius:12px;background:#30202a;color:#fff;font-weight:700;cursor:pointer';
+    manage.addEventListener('click',async()=>{
+     const email=prompt('Введи электронную почту участника группы. Его роль администратора будет переключена:');
+     if(!email||!email.trim())return;
+     try{
+      let targetUid=null;
+      for(const uid of ids){const profile=await getDoc(doc(db,'publicProfiles',uid));if(profile.exists()&&String(profile.data().email||'').toLowerCase()===email.trim().toLowerCase()){targetUid=uid;break}}
+      if(!targetUid){notice.textContent='Участник с такой почтой не найден в этой группе.';return}
+      if(targetUid===data.ownerId){notice.textContent='Владелец группы всегда остаётся владельцем.';return}
+      const nextAdmins=adminIds.includes(targetUid)?adminIds.filter(id=>id!==targetUid):[...adminIds,targetUid];
+      await updateDoc(doc(db,'conversations',conversationId),{admins:nextAdmins,updatedAt:serverTimestamp()});
+      notice.textContent=nextAdmins.includes(targetUid)?'Пользователь назначен администратором.':'Права администратора сняты.';
+      window.redserShowConversationInfo(name);
+     }catch(error){console.error('Redser admin update:',error);notice.textContent='Не удалось изменить роль. Проверь опубликованные правила Firestore.'}
+    });
+    membersBox.append(manage);
+   }
+  } else {const otherId=ids.find(id=>id!==activeUser.uid);if(otherId)await displayMember(otherId)}
  }catch(error){subtitle.textContent='Не удалось загрузить информацию. Проверь доступ Firestore.';console.error('Redser conversation info:',error)}
 };
 window.redserOpenConversation = name => {
