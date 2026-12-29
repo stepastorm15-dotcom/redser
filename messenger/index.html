@@ -907,20 +907,27 @@ onAuthStateChanged(auth, async user => {
     console.error('Redser Favorites sync:', error);
   });
 });
+let redserMediaSending=false;
 async function sendRedserMedia(type,data){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Медиа доступны только в подключённых личных и групповых чатах.';return}
- if(!['image','audio','video'].includes(type)||typeof data!=='string'||!data.startsWith('data:')){notice.textContent='Не удалось распознать вложение.';return}
+ if(redserMediaSending){notice.textContent='Подожди: предыдущее вложение ещё отправляется.';return}
+ if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
  const limit=type==='video'?650000:110000;
  if(data.length>limit){notice.textContent=type==='video'?'Видео слишком большое для бесплатной отправки через Firestore.':'Вложение слишком большое. Попробуй более короткую запись или меньшее фото.';return}
+ const detectedType=(data.match(/^data:([^;,]+);/)||[])[1]||'';
+ const mediaType=type==='image'?'image/jpeg':detectedType;
+ const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?/^audio\/(webm|ogg|mp4|mpeg)$/.test(mediaType):['video/mp4','video/webm'].includes(mediaType);
+ if(!allowed){notice.textContent=type==='video'?'Этот формат видео пока не поддерживается. Попробуй MP4 или WebM.':type==='audio'?'Формат этой аудиозаписи пока не поддерживается.':'Неподдерживаемый формат фото.';return}
+ redserMediaSending=true;
  try{
-  const mediaType=type==='image'?'image/jpeg':type==='audio'?'audio/webm':(data.match(/^data:([^;]+);/)||[])[1]||'video/mp4';
-  if(type==='video'&&!['video/mp4','video/webm'].includes(mediaType)){notice.textContent='Этот формат видео пока не поддерживается. Попробуй MP4 или WebM.';return}
   notice.textContent='Отправляем вложение…';
   await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType,createdAt:serverTimestamp(),type});
   const lastMessage=type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
-  await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage});
+  try{await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage})}
+  catch(metaError){console.warn('Redser media chat preview update:',metaError)}
   notice.textContent='Вложение отправлено.';
  }catch(error){notice.textContent='Не удалось отправить вложение. Проверь интернет и публикацию новых правил Firestore.';console.error('Redser media:',error)}
+ finally{redserMediaSending=false}
 }
 async function compressRedserImage(file){
  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
