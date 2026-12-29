@@ -443,6 +443,8 @@ function renderConversationMessages(items){
 window.redserShowConversationInfo = async name => {
  const modal=document.getElementById('conversationInfoModal'),title=document.getElementById('conversationInfoTitle'),subtitle=document.getElementById('conversationInfoSubtitle'),membersBox=document.getElementById('conversationInfoMembers'),avatar=document.getElementById('conversationInfoAvatar');
  modal.hidden=false;title.textContent=name;subtitle.textContent='Загружаем информацию…';membersBox.innerHTML='';avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none';
+ const savedGroupMeta=readChatMeta()[name];
+ if(savedGroupMeta){try{const groupSnap=await getDoc(doc(db,'conversations',savedGroupMeta));const groupData=groupSnap.exists()?groupSnap.data():{};if(groupData.photoData){avatar.textContent='';avatar.style.backgroundImage='url("'+groupData.photoData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}else{avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none'}}catch{}}
  if(!activeUser){subtitle.textContent='Войди в аккаунт, чтобы просмотреть информацию.';return}
  const conversationId=readChatMeta()[name];
  if(!conversationId){subtitle.textContent=name==='Избранное'?'Личные заметки':'Для этой беседы пока нет сохранённой информации.';return}
@@ -465,6 +467,11 @@ window.redserShowConversationInfo = async name => {
   if(isGroup){
    const canManage=data.ownerId===activeUser.uid||adminIds.includes(activeUser.uid);
    if(canManage){
+    const photoButton=document.createElement('button');photoButton.type='button';photoButton.textContent='Изменить фотографию группы';
+    photoButton.style.cssText='width:100%;margin-top:12px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
+    photoButton.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.onchange=async()=>{const file=picker.files&&picker.files[0];if(!file)return;if(!file.type.startsWith('image/')){notice.textContent='Выбери файл изображения.';return}try{const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=source});const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');const scale=Math.max(256/img.width,256/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(256-w)/2,(256-h)/2,w,h);let encoded=canvas.toDataURL('image/jpeg',.72);if(encoded.length>110000)encoded=canvas.toDataURL('image/jpeg',.48);if(encoded.length>120000){notice.textContent='Изображение слишком большое. Выбери другое.';return}await updateDoc(doc(db,'conversations',conversationId),{photoData:encoded,updatedAt:serverTimestamp()});notice.textContent='Фотография группы сохранена.';window.redserShowConversationInfo(name)}catch(error){console.error('Redser group photo:',error);notice.textContent='Не удалось сохранить фото. Проверь опубликованные правила Firestore.'}};picker.click()});
+    membersBox.append(photoButton);
+    if(data.photoData){const clearPhoto=document.createElement('button');clearPhoto.type='button';clearPhoto.textContent='Убрать фотографию группы';clearPhoto.style.cssText='width:100%;margin-top:8px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';clearPhoto.addEventListener('click',async()=>{try{await updateDoc(doc(db,'conversations',conversationId),{photoData:'',updatedAt:serverTimestamp()});notice.textContent='Фотография удалена.';window.redserShowConversationInfo(name)}catch(error){console.error(error);notice.textContent='Не удалось удалить фотографию.'}});membersBox.append(clearPhoto)}
     const rename=document.createElement('button');rename.type='button';rename.textContent='Изменить название группы';
     rename.style.cssText='width:100%;margin-top:12px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
     rename.addEventListener('click',async()=>{const next=prompt('Новое название группы:',data.title||name);if(!next||!next.trim()||next.trim()===(data.title||name))return;try{await updateDoc(doc(db,'conversations',conversationId),{title:next.trim().slice(0,60),updatedAt:serverTimestamp()});const meta=readChatMeta();const old=name;const chats=readStore();if(meta[old]){meta[next.trim().slice(0,60)]=meta[old];delete meta[old];saveChatMeta(meta)}window.redserShowConversationInfo(next.trim().slice(0,60));document.getElementById('headerName').textContent=next.trim().slice(0,60);notice.textContent='Название группы изменено.'}catch(error){console.error(error);notice.textContent='Не удалось изменить название. Проверь правила Firestore.'}});
@@ -502,6 +509,7 @@ window.redserOpenConversation = name => {
  if(stopConversation){stopConversation();stopConversation=null}
  activeConversationId=readChatMeta()[name]||null;
  if(!activeUser||!activeConversationId)return;
+ getDoc(doc(db,'conversations',activeConversationId)).then(snap=>{if(window.current!==name||!snap.exists())return;const data=snap.data(),el=document.getElementById('headerAvatar');if(data.type==='group'&&data.photoData){el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}else if(data.type==='group'){el.style.backgroundImage='none';el.textContent='♧'}}).catch(console.error);
  stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
   if(window.current===name)renderConversationMessages(snap.docs.map(d=>d.data()));
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
@@ -564,7 +572,7 @@ window.redserRenderGroups = async function(){
    const data=item.data();if(data.type!=='group')continue;count++;
    const name=data.title||'Группа';meta[name]=item.id;
    const row=document.createElement('button');row.type='button';row.className='chat-item';row.dataset.name=name;row.dataset.group='true';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
-   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent='♧';
+   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=data.photoData?'':'♧';if(data.photoData){avatar.style.backgroundImage='url("'+data.photoData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
    const copy=document.createElement('span');copy.className='chat-copy';
    const top=document.createElement('span');top.className='chat-top';
    const strong=document.createElement('strong');strong.textContent=name;top.append(strong);
