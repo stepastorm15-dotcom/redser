@@ -38,13 +38,14 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
-          'email', 'displayName', 'updatedAt', 'chatConsent', 'emailVisible', 'notificationsEnabled'
+          'email', 'displayName', 'updatedAt', 'chatConsent', 'emailVisible', 'notificationsEnabled', 'avatarData'
         ])
         && request.resource.data.email is string
         && request.resource.data.displayName is string
         && (!('chatConsent' in request.resource.data) || request.resource.data.chatConsent is bool)
         && (!('emailVisible' in request.resource.data) || request.resource.data.emailVisible is bool)
-        && (!('notificationsEnabled' in request.resource.data) || request.resource.data.notificationsEnabled is bool);
+        && (!('notificationsEnabled' in request.resource.data) || request.resource.data.notificationsEnabled is bool)
+        && (!('avatarData' in request.resource.data) || (request.resource.data.avatarData is string && request.resource.data.avatarData.size() <= 180000));
       allow delete: if false;
     }
 
