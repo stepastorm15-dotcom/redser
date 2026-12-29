@@ -27,10 +27,22 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 5000
         && request.resource.data.createdAt is timestamp
-        && request.resource.data.keys().hasOnly(['ownerId', 'text', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['ownerId', 'text', 'createdAt', 'type', 'mediaData', 'mediaType'])
+        && ((!('type' in request.resource.data) && request.resource.data.text.size() > 0)
+          || (request.resource.data.type == 'image'
+            && request.resource.data.mediaData is string
+            && request.resource.data.mediaData.size() <= 110000
+            && request.resource.data.mediaType == 'image/jpeg')
+          || (request.resource.data.type == 'audio'
+            && request.resource.data.mediaData is string
+            && request.resource.data.mediaData.size() <= 110000
+            && request.resource.data.mediaType == 'audio/webm')
+          || (request.resource.data.type == 'video'
+            && request.resource.data.mediaData is string
+            && request.resource.data.mediaData.size() <= 650000
+            && request.resource.data.mediaType in ['video/webm', 'video/mp4']));
       allow update, delete: if signedIn() && request.auth.uid == userId;
     }
 
@@ -66,6 +78,37 @@ service cloud.firestore {
         && request.resource.data.status in ['accepted','rejected']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','conversationId','updatedAt']);
       allow delete: if false;
+    }
+
+    match /calls/{callId} {
+      allow create: if signedIn()
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.calleeId is string
+        && request.resource.data.calleeId != request.auth.uid
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.type in ['audio', 'video']
+        && request.resource.data.offer is map
+        && request.resource.data.conversationId is string
+        && isConversationMember(request.resource.data.conversationId);
+      allow read: if signedIn()
+        && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
+      allow update: if signedIn()
+        && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt'])
+        && (!('answer' in request.resource.data) || request.resource.data.answer is map)
+        && (!('status' in request.resource.data) || request.resource.data.status in ['ringing', 'active', 'rejected', 'ended']);
+      allow delete: if signedIn()
+        && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
+      match /{candidateSet}/{candidateId} {
+        allow read: if signedIn()
+          && (get(/databases/$(database)/documents/calls/$(callId)).data.callerId == request.auth.uid
+            || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid);
+        allow create: if signedIn()
+          && (get(/databases/$(database)/documents/calls/$(callId)).data.callerId == request.auth.uid
+            || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid)
+          && candidateSet in ['callerCandidates', 'calleeCandidates'];
+        allow delete: if false;
+      }
     }
 
     match /conversations/{conversationId} {
