@@ -943,26 +943,47 @@ document.getElementById('videoPicker').addEventListener('change',async e=>{await
 document.getElementById('videoCameraPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
 
 document.getElementById('cameraPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
-let redserRecorder=null,redserStream=null,redserChunks=[];
+let redserRecorder=null,redserStream=null,redserChunks=[],redserVoiceTimer=null,redserVoiceStarting=false;
 const voiceButton=document.getElementById('voiceMessage');
+function stopRedserVoiceRecording(auto=false){
+ if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}
+ if(redserRecorder?.state==='recording'){
+  redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';
+  if(auto)notice.textContent='Запись остановлена: максимум 8 секунд.';
+ }
+}
 voiceButton.addEventListener('click',async()=>{
- if(redserRecorder?.state==='recording'){redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';return}
+ if(redserRecorder?.state==='recording'){stopRedserVoiceRecording(false);return}
+ if(redserVoiceStarting)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice.textContent='Запись голоса не поддерживается этим браузером.';return}
+ if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Голосовые доступны в подключённых личных и групповых чатах.';return}
+ redserVoiceStarting=true;voiceButton.disabled=true;
  try{
   redserStream=await navigator.mediaDevices.getUserMedia({audio:true});redserChunks=[];
   const options=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000}:{audioBitsPerSecond:16000};
   redserRecorder=new MediaRecorder(redserStream,options);
   redserRecorder.ondataavailable=e=>{if(e.data.size)redserChunks.push(e.data)};
   redserRecorder.onstop=async()=>{
-   try{const blob=new Blob(redserChunks,{type:'audio/webm'});if(blob.size>85000){notice.textContent='Запись получилась слишком большой. Запиши короткое голосовое сообщение.';return}
+   try{
+    const blob=new Blob(redserChunks,{type:redserRecorder?.mimeType||'audio/webm'});
+    if(!blob.size){notice.textContent='Запись пустая. Попробуй ещё раз.';return}
+    if(blob.size>85000){notice.textContent='Запись получилась слишком большой. Запиши короткое голосовое сообщение.';return}
     const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
-    if(data.length>110000){notice.textContent='Голосовое сообщение слишком большое.';return}await sendRedserMedia('audio',data)
+    if(data.length>110000){notice.textContent='Голосовое сообщение слишком большое.';return}
+    await sendRedserMedia('audio',data);
    }catch(error){notice.textContent='Не удалось обработать запись.';console.error(error)}
-   finally{redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;redserChunks=[]}
+   finally{
+    if(redserVoiceTimer){clearTimeout(redserVoiceTimer);redserVoiceTimer=null}
+    redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;redserChunks=[];
+    voiceButton.classList.remove('recording');voiceButton.textContent='🎙';voiceButton.disabled=false;
+   }
   };
   redserRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';
-  setTimeout(()=>{if(redserRecorder?.state==='recording'){redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';notice.textContent='Запись остановлена: максимум 8 секунд.'}},8000);
- }catch(error){notice.textContent='Разреши доступ к микрофону, чтобы записать голос.';console.error(error)}
+  redserVoiceTimer=setTimeout(()=>stopRedserVoiceRecording(true),8000);
+ }catch(error){
+  redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;
+  voiceButton.classList.remove('recording');voiceButton.textContent='🎙';notice.textContent='Разреши доступ к микрофону, чтобы записать голос.';console.error(error)
+ }finally{redserVoiceStarting=false;voiceButton.disabled=false}
 });
 document.getElementById('composer').addEventListener('submit', async event => {
   if(activeUser && window.current!=='Избранное' && !activeConversationId){
