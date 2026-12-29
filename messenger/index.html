@@ -934,20 +934,20 @@ async function startDirectChat(searchValue){
    getDocs(query(profiles,where('displayName','==',searchText.trim())))
   ]);
   const found=!byEmail.empty?byEmail:byName;
-  if(found.empty){notice.textContent='Пользователь не найден. Проверь имя или почту: он должен хотя бы раз войти в Redser.';return}
+  if(found.empty){const message='Пользователь не найден. Проверь имя или почту: он должен хотя бы раз войти в Redser.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
   const target=found.docs[0],targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
   if(p.chatConsent){
    const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',activeUser.uid)));
    if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending'))await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
-   notice.textContent='Запрос отправлен. Чат появится, когда пользователь даст согласие.';return;
+   notice.textContent='Запрос отправлен. Чат появится, когда пользователь даст согласие.';closeAddContactScreen();return;
   }
   const conversationId=await ensureDirectConversation(activeUser.uid,targetId,name);
   const meta=readChatMeta();meta[name]=conversationId;saveChatMeta(meta);
   window.redserAddChat?.(name);
   const item=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
   if(item)item.click();
-  notice.textContent='Беседа создана. Теперь можно отправлять сообщения.';
- }catch(error){notice.textContent='Не удалось создать беседу. Проверь правила Firestore.';console.error('Redser chat:',error)}
+  notice.textContent='Беседа создана. Теперь можно отправлять сообщения.';closeAddContactScreen();
+ }catch(error){const message='Не удалось создать беседу ('+(error?.code||'ошибка')+'). Проверь подключение и правила Firestore.';document.getElementById('addContactError').textContent=message;notice.textContent=message;console.error('Redser chat:',error)}
 }
 // Кнопки создания обрабатываются выше через newChat() с учётом выбранного раздела.
 
