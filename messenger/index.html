@@ -549,6 +549,7 @@ body.arg-blood:after{
  function normalize(s){return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
  const faq=[
   {keys:['как зарегистрироваться','как зарегистрировать аккаунт','создать аккаунт','регистрация','зарегистрировать профиль','как создать учетную запись'],answer:'Открой страницу аккаунта по кнопке профиля. Можно зарегистрироваться по электронной почте и паролю или войти через Google. Подтверждение по SMS не используется.'},
+  {keys:['как установить redser','установить redser','установить мессенджер redser','скачать redser','как скачать redser','как установить приложение'],answer:'Redser работает как веб-приложение. Открой сайт Redser в браузере телефона, нажми меню браузера (⋮ или «Поделиться») и выбери «Установить приложение» или «Добавить на главный экран», если такой пункт доступен.'},
   {keys:['как войти','войти в аккаунт','вход в аккаунт','авторизация','как авторизоваться','не могу войти'],answer:'Открой профиль и перейди на страницу аккаунта. Используй ту же почту и пароль, с которыми регистрировался, или Google, если регистрировался через него.'},
   {keys:['забыл пароль','восстановить пароль','сбросить пароль','не помню пароль','восстановление доступа','потерял пароль'],answer:'На странице аккаунта нажми «Забыли пароль?» и следуй инструкции из письма. Никому не сообщай свой пароль.'},
   {keys:['как создать чат','создать новый чат','новый диалог','начать переписку','добавить чат'],answer:'В разделе «Чаты» нажми кнопку «＋». Для поиска человека открой «Контакты» и введи его имя или электронную почту.'},
@@ -627,10 +628,9 @@ body.arg-blood:after{
   window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
- const form=document.getElementById('composer');
- form.addEventListener('submit',function(e){
-  if(typeof current==='undefined'||current!=='Сэм')return;
-  e.preventDefault();e.stopImmediatePropagation();
+ document.addEventListener('submit',function(e){
+  if(e.target?.id!=='composer'||typeof current==='undefined'||current!=='Сэм')return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
   addBubble(value,true);input.value='';
   const reply=botReply(value);
