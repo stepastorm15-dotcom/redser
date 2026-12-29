@@ -30,7 +30,9 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 5000
         && request.resource.data.createdAt is timestamp
         && request.resource.data.keys().hasOnly(['ownerId', 'text', 'createdAt', 'type', 'mediaData', 'mediaType'])
-        && ((!('type' in request.resource.data) && request.resource.data.text.size() > 0)
+        && ((request.resource.data.type == 'text' && request.resource.data.text.size() > 0
+            && !('mediaData' in request.resource.data) && !('mediaType' in request.resource.data))
+          || (!('type' in request.resource.data) && request.resource.data.text.size() > 0)
           || (request.resource.data.type == 'image'
             && request.resource.data.mediaData is string
             && request.resource.data.mediaData.size() <= 110000
