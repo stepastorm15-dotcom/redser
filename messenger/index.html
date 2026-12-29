@@ -980,7 +980,7 @@ function makeRedserStickerCard(data,label,canSave){
 }
 function redserEyeUnlocked(){try{return localStorage.getItem('redser_eye_sticker_unlocked_v1')==='yes'}catch(e){return false}}
 function makeRedserEyePreview(){
- const c=document.createElement('canvas');c.width=480;c.height=240;const x=c.getContext('2d);
+ const c=document.createElement('canvas');c.width=480;c.height=240;const x=c.getContext('2d');
  x.fillStyle='#080909';x.fillRect(0,0,480,240);x.save();x.translate(240,120);x.scale(1.25,1);
  x.beginPath();x.moveTo(-180,0);x.quadraticCurveTo(0,-125,180,0);x.quadraticCurveTo(0,125,-180,0);x.closePath();x.fillStyle='#d9d0c8';x.fill();x.strokeStyle='#59443d';x.lineWidth=12;x.stroke();
  const g=x.createRadialGradient(0,0,5,0,0,70);g.addColorStop(0,'#090b0b');g.addColorStop(.42,'#667d70');g.addColorStop(.76,'#a18b60');g.addColorStop(1,'#243b33');
