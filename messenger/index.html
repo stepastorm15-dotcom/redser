@@ -963,8 +963,8 @@ async function publishRedserSticker(data,button){
  if(!confirm('Опубликовать этот стикер в общей галерее Redser? Его смогут видеть и добавлять другие пользователи.'))return;
  button.dataset.publishing='1';button.disabled=true;button.textContent='Публикуем…';
  try{
-  const existing=await getDocs(query(collection(db,'publicStickers'),where('ownerId','==',activeUser.uid),where('imageData','==',data)));
-  if(!existing.empty){notice.textContent='Этот стикер уже опубликован.';button.textContent='Уже публичный';return}
+  const existing=await getDocs(query(collection(db,'publicStickers'),where('ownerId','==',activeUser.uid)));
+  if(existing.docs.some(item=>item.data().imageData===data)){notice.textContent='Этот стикер уже опубликован.';button.textContent='Уже публичный';return}
   await addDoc(collection(db,'publicStickers'),{ownerId:activeUser.uid,ownerName:activeUser.displayName||'Пользователь Redser',imageData:data,createdAt:serverTimestamp()});
   notice.textContent='Стикер опубликован в общей галерее Redser.';button.textContent='Опубликован';
  }catch(error){notice.textContent='Не удалось опубликовать. Возможно, нужно обновить правила Firestore.';button.textContent='🌐 Опубликовать';console.error('Redser public sticker:',error)}
