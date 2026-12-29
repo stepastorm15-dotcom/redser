@@ -704,7 +704,7 @@ async function createGroup(){
   const baseTitle=title.trim().slice(0,60);
   let groupTitle=baseTitle, suffix=2;
   const existingTitles=new Set([...document.querySelectorAll('.chat-item')].map(row=>String(row.dataset.name||'').toLocaleLowerCase()));
-  while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+++')';groupTitle=baseTitle.slice(0,60-tail.length)+tail}
+  while(existingTitles.has(groupTitle.toLocaleLowerCase())){const tail=' ('+suffix+')';suffix+=1;groupTitle=baseTitle.slice(0,60-tail.length)+tail}
   const ref=await addDoc(collection(db,'conversations'),{members:memberIds,title:groupTitle,type:'group',ownerId:activeUser.uid,admins:[activeUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
   const meta=readChatMeta();meta[groupTitle]=ref.id;saveChatMeta(meta);
   window.redserAddChat?.(groupTitle);
