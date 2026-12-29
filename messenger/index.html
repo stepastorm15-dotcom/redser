@@ -266,25 +266,33 @@ async function startRedserCall(type){
  }catch(error){if(!isCurrent())return;redserCloseCallUi();notice.textContent=error.name==='NotAllowedError'?'Разреши доступ к микрофону и камере для звонка.':'Не удалось начать звонок. Проверь подключение и разрешения.';console.error('Redser call start:',error)}
 }
 async function acceptRedserCall(callId,data){
- const callUser=activeUser,callGeneration=redserAuthGeneration;
- const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration);
+ const callUser=activeUser,callGeneration=redserAuthGeneration,ref=doc(db,'calls',callId);
+ const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration)&&redserCallRef===ref;
+ redserCallRef=ref;redserCallMode=data.type||'audio';
  try{
-  const ref=doc(db,'calls',callId);redserCallRef=ref;redserCallMode=data.type||'audio';
-  redserCallStream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});if(!isCurrent()){redserCallStream.getTracks().forEach(track=>track.stop());redserCallStream=null;return}
-  redserCallPc=redserCreatePeer(redserCallMode,redserCallStream);
-  const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
-  await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.offer));if(!isCurrent())return;
-  redserCallPc.onicecandidate=e=>{
-   if(e.candidate)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error);
+  const stream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});
+  if(!isCurrent()){stream.getTracks().forEach(track=>track.stop());return}
+  redserCallStream=stream;
+  const callPc=redserCreatePeer(redserCallMode,stream);
+  redserCallPc=callPc;
+  const local=document.getElementById('redserLocalCallMedia');local.srcObject=stream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
+  await callPc.setRemoteDescription(new RTCSessionDescription(data.offer));if(!isCurrent()||redserCallPc!==callPc)return;
+  callPc.onicecandidate=e=>{
+   if(e.candidate&&isCurrent()&&redserCallPc===callPc)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error);
   };
-  const answer=await redserCallPc.createAnswer();if(!isCurrent())return;await redserCallPc.setLocalDescription(answer);if(!isCurrent())return;
-  await updateDoc(ref,{answer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
-  if(!isCurrent()){await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()});redserCloseCallUi();return}
+  const answer=await callPc.createAnswer();if(!isCurrent()||redserCallPc!==callPc)return;
+  await callPc.setLocalDescription(answer);if(!isCurrent()||redserCallPc!==callPc)return;
+  await updateDoc(ref,{answer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
+  if(!isCurrent()||redserCallPc!==callPc){if(redserCallRef===ref)redserCloseCallUi();return}
   redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
-  const callPc=redserCallPc;
   redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added')callPc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)})});
   redserCallDocStop=onSnapshot(ref,d=>{if(!isCurrent()||redserCallPc!==callPc)return;if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
- }catch(error){if(!isCurrent())return;try{await updateDoc(doc(db,'calls',callId),{status:'rejected',updatedAt:serverTimestamp()})}catch{}if(!isCurrent())return;redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)}
+ }catch(error){
+  if(!isCurrent())return;
+  try{await updateDoc(ref,{status:'rejected',updatedAt:serverTimestamp()})}catch{}
+  if(!isCurrent())return;
+  redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)
+ }
 }
 function watchRedserIncomingCalls(user){
  if(redserCallWatchStop){redserCallWatchStop();redserCallWatchStop=null}
