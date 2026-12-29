@@ -312,6 +312,8 @@ const initialChats=readChats();
 if(!initialChats.includes('Избранное')) initialChats.unshift('Избранное');
 if(!initialChats.includes('Сэм')) initialChats.splice(Math.max(1,initialChats.indexOf('Избранное')+1),0,'Сэм');
 saveChats(initialChats);
+// Render the persisted chat list immediately on the home screen.
+setSection('chats');
 
 </script>
 
