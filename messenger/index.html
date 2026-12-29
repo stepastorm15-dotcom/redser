@@ -511,13 +511,15 @@ function renderConversationMessages(items){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
   if(item.type==='image'&&item.mediaData){
-   const isSticker=item.text==='🧩 Стикер';
+   const isEyeSticker=item.text==='👁️ Глаз Redser';
+   const isSticker=item.text==='🧩 Стикер'||isEyeSticker;
    const card=document.createElement('div');card.className='message-media message-media-image'+(isSticker?' rs-sticker-message':'');
-   const label=document.createElement('div');label.className='media-caption';label.textContent=isSticker?'Стикер':'Фото';
-   const img=document.createElement('img');img.src=item.mediaData;img.alt=isSticker?'Стикер':'Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));
-   img.addEventListener('error',()=>{img.remove();const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось загрузить фото';card.append(fallback)});
-   card.append(label,img);bubble.append(card);
-   if(isSticker){const save=document.createElement('button');save.type='button';save.className='rs-sticker-publish';save.textContent='＋ Добавить в мои стикеры';save.addEventListener('click',()=>{try{const added=saveRedserSticker(item.mediaData);save.textContent=added?'Добавлено ✓':'Уже в коллекции';save.disabled=true;notice.textContent=added?'Стикер сохранён в твоей коллекции на этом устройстве.':'Этот стикер уже есть в твоей коллекции.'}catch(error){notice.textContent='Не удалось сохранить стикер на устройстве.';console.error(error)}});bubble.append(save);}
+   const label=document.createElement('div');label.className='media-caption';label.textContent=isEyeSticker?'Секретный стикер':'Стикер';
+   card.append(label);
+   if(isEyeSticker){card.append(createRedserLiveEye())}
+   else{const img=document.createElement('img');img.src=item.mediaData;img.alt=isSticker?'Стикер':'Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));img.addEventListener('error',()=>{img.remove();const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось загрузить фото';card.append(fallback)});card.append(img)}
+   bubble.append(card);
+   if(isSticker&&!isEyeSticker){const save=document.createElement('button');save.type='button';save.className='rs-sticker-publish';save.textContent='＋ Добавить в мои стикеры';save.addEventListener('click',()=>{try{const added=saveRedserSticker(item.mediaData);save.textContent=added?'Добавлено ✓':'Уже в коллекции';save.disabled=true;notice.textContent=added?'Стикер сохранён в твоей коллекции на этом устройстве.':'Этот стикер уже есть в твоей коллекции.'}catch(error){notice.textContent='Не удалось сохранить стикер на устройстве.';console.error(error)}});bubble.append(save);}
   }
   else if(item.type==='video'&&item.mediaData){
    const card=document.createElement('div');card.className='message-media message-media-video';
@@ -976,21 +978,37 @@ function makeRedserStickerCard(data,label,canSave){
  if(canSave){const add=document.createElement('button');add.type='button';add.className='rs-sticker-publish';add.textContent='＋ В мои';add.addEventListener('click',()=>{try{const added=saveRedserSticker(data);add.textContent=added?'Добавлено ✓':'Уже есть';add.disabled=true}catch(e){notice.textContent='Не удалось сохранить стикер на устройстве.'}});wrap.append(add)}
  return wrap;
 }
+function redserEyeUnlocked(){try{return localStorage.getItem('redser_eye_sticker_unlocked_v1')==='yes'}catch(e){return false}}
+function makeRedserEyePreview(){
+ const c=document.createElement('canvas');c.width=480;c.height=240;const x=c.getContext('2d);
+ x.fillStyle='#080909';x.fillRect(0,0,480,240);x.save();x.translate(240,120);x.scale(1.25,1);
+ x.beginPath();x.moveTo(-180,0);x.quadraticCurveTo(0,-125,180,0);x.quadraticCurveTo(0,125,-180,0);x.closePath();x.fillStyle='#d9d0c8';x.fill();x.strokeStyle='#59443d';x.lineWidth=12;x.stroke();
+ const g=x.createRadialGradient(0,0,5,0,0,70);g.addColorStop(0,'#090b0b');g.addColorStop(.42,'#667d70');g.addColorStop(.76,'#a18b60');g.addColorStop(1,'#243b33');
+ x.beginPath();x.ellipse(0,0,66,72,0,0,Math.PI*2);x.fillStyle=g;x.fill();x.beginPath();x.arc(0,0,30,0,Math.PI*2);x.fillStyle='#020303';x.fill();x.beginPath();x.arc(-20,-24,9,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.restore();
+ return c.toDataURL('image/jpeg',.78);
+}
+function createRedserLiveEye(){
+ const wrap=document.createElement('div');wrap.className='redser-live-eye';
+ wrap.innerHTML='<svg viewBox="0 0 360 180" role="img" aria-label="Глаз следит за курсором"><defs><radialGradient id="rse-white" cx="50%" cy="44%" r="65%"><stop stop-color="#f0e9df"/><stop offset=".7" stop-color="#b6aaa2"/><stop offset="1" stop-color="#4b3936"/></radialGradient><radialGradient id="rse-iris" cx="48%" cy="48%" r="52%"><stop stop-color="#090b0b"/><stop offset=".2" stop-color="#151d1b"/><stop offset=".43" stop-color="#657b70"/><stop offset=".7" stop-color="#a18b60"/><stop offset=".88" stop-color="#3b5148"/><stop offset="1" stop-color="#111b18"/></radialGradient><clipPath id="rse-clip"><path d="M12 90 Q90 8 180 12 Q270 8 348 90 Q270 172 180 168 Q90 172 12 90Z"/></clipPath></defs><path d="M12 90 Q90 8 180 12 Q270 8 348 90 Q270 172 180 168 Q90 172 12 90Z" fill="#594943" stroke="#1b1211" stroke-width="8"/><g clip-path="url(#rse-clip)"><rect width="360" height="180" fill="url(#rse-white)"/><g class="redser-eye-pupil"><ellipse cx="180" cy="90" rx="55" ry="61" fill="#15201b" stroke="#514b37" stroke-width="5"/><circle cx="180" cy="90" r="51" fill="url(#rse-iris)"/><circle cx="180" cy="90" r="26" fill="#020303"/><ellipse cx="162" cy="70" rx="9" ry="6" fill="#fff" opacity=".8"/></g></g><path d="M12 90 Q90 8 180 12 Q270 8 348 90" fill="none" stroke="#9a776b" stroke-width="12"/><path d="M12 90 Q90 172 180 168 Q270 172 348 90" fill="none" stroke="#63443e" stroke-width="8"/></svg>';
+ return wrap;
+}
+function updateRedserLiveEyes(x,y){
+ document.querySelectorAll('.redser-live-eye').forEach(eye=>{const r=eye.getBoundingClientRect();const dx=(x-(r.left+r.width/2))/r.width,dy=(y-(r.top+r.height/2))/r.height;const pupil=eye.querySelector('.redser-eye-pupil');if(pupil)pupil.style.transform='translate('+Math.max(-10,Math.min(10,dx*20))+'px,'+Math.max(-7,Math.min(7,dy*14))+'px)'});
+}
+document.addEventListener('pointermove',e=>updateRedserLiveEyes(e.clientX,e.clientY),{passive:true});
+document.addEventListener('pointerdown',e=>updateRedserLiveEyes(e.clientX,e.clientY),{passive:true});
 async function renderRedserStickers(){
  const grid=document.getElementById('stickerGrid');if(!grid)return;grid.innerHTML='';
  const presets=makeRedserStickerSection('Готовые стикеры');grid.append(presets.section);
- for(const def of redserPresetStickerDefs){
-  try{const data=await getRedserPresetSticker(def);presets.grid.append(makeRedserStickerCard(data,def[1],true))}
-  catch(error){console.error('Redser preset sticker:',error)}
+ for(const def of redserPresetStickerDefs){try{const data=await getRedserPresetSticker(def);presets.grid.append(makeRedserStickerCard(data,def[1],true))}catch(error){console.error('Redser preset sticker:',error)}}
+ if(redserEyeUnlocked()){
+  const secret=makeRedserStickerSection('Секретный стикер');grid.append(secret.section);
+  const card=document.createElement('div');card.className='rs-sticker-item';const send=document.createElement('button');send.type='button';send.className='rs-sticker-choice redser-eye-choice';send.title='Отправить секретный глаз';send.append(createRedserLiveEye());send.addEventListener('click',async()=>{try{await sendRedserMedia('image',makeRedserEyePreview(),'👁️ Глаз Redser');document.getElementById('stickerPanel').hidden=true}catch(error){notice.textContent='Не удалось отправить глаз.'}});card.append(send);secret.grid.append(card);
  }
  const mine=makeRedserStickerSection('Мои стикеры');grid.append(mine.section);
  const stickers=readRedserStickers();
  if(!stickers.length){const empty=document.createElement('div');empty.className='rs-sticker-empty';empty.textContent='Здесь появятся созданные тобой и сохранённые от друзей стикеры.';mine.grid.append(empty);return}
- stickers.forEach((data,index)=>{
-  const card=makeRedserStickerCard(data,'Мой стикер '+(index+1),false);
-  const remove=document.createElement('button');remove.type='button';remove.className='rs-sticker-publish';remove.textContent='Удалить';remove.addEventListener('click',()=>{const current=readRedserStickers();current.splice(index,1);localStorage.setItem(redserStickerKey(),JSON.stringify(current));renderRedserStickers()});
-  card.append(remove);mine.grid.append(card);
- });
+ stickers.forEach((data,index)=>{const card=makeRedserStickerCard(data,'Мой стикер '+(index+1),false);const remove=document.createElement('button');remove.type='button';remove.className='rs-sticker-publish';remove.textContent='Удалить';remove.addEventListener('click',()=>{const current=readRedserStickers();current.splice(index,1);localStorage.setItem(redserStickerKey(),JSON.stringify(current));renderRedserStickers()});card.append(remove);mine.grid.append(card)});
 }
 
 document.getElementById('openStickers').addEventListener('click',()=>{const panel=document.getElementById('stickerPanel');panel.hidden=!panel.hidden;if(!panel.hidden)renderRedserStickers()});
@@ -1256,5 +1274,6 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 <style id="redser-media-cards">
 .message-media{display:grid;gap:7px;min-width:0;max-width:100%}.media-caption{font-size:11px;font-weight:700;letter-spacing:.2px;color:#c5cad6}.message-media-image img{display:block;width:auto;max-width:min(100%,420px);max-height:420px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:#11151d}.message-media-video video{display:block;width:min(100%,420px);max-height:420px;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#050609}.message-media-audio{width:min(100%,320px)}.message-media-audio audio{display:block;width:100%;max-width:100%;margin:0}.media-error{padding:14px;border:1px dashed #737b8d;border-radius:10px;color:#c3c9d5;font-size:12px;background:#11151d}
 @media(max-width:620px){.bubble{max-width:88%}.message-media-image img{max-width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-video video{width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-audio{width:min(100%,calc(100vw - 92px))}}
-\n.rs-sticker-panel{padding:12px 16px;border-top:1px solid var(--line);background:#171a22}.rs-sticker-panel[hidden]{display:none}.rs-sticker-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rs-sticker-head strong{margin-right:auto}.rs-sticker-head button{border:1px solid var(--line);background:#252a37;color:#fff;border-radius:9px;padding:7px 10px}.rs-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:180px;overflow:auto}.rs-sticker-choice{height:72px;border:1px solid #343a49;background:#202430;border-radius:12px;padding:5px}.rs-sticker-choice img{width:100%;height:100%;object-fit:contain}.rs-sticker-empty,.rs-sticker-hint{color:var(--muted);font-size:12px}.rs-sticker-hint{margin:9px 0 0}.rs-sticker-message{background:transparent!important;padding:2px!important;box-shadow:none!important;max-width:180px}.rs-sticker-message .media-caption{font-size:10px;opacity:.7}.rs-sticker-message img{width:150px;height:150px;object-fit:contain;background:transparent}\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-author{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-message+button{margin-top:5px}\n.rs-sticker-section{margin-top:10px}.rs-sticker-section-title{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 7px}.rs-sticker-grid{max-height:180px;overflow:auto}.rs-sticker-section+.rs-sticker-section{border-top:1px solid #343a49;padding-top:8px}.rs-sticker-choice{width:100%}.rs-sticker-choice img{object-fit:contain}\n</style>
+\n.rs-sticker-panel{padding:12px 16px;border-top:1px solid var(--line);background:#171a22}.rs-sticker-panel[hidden]{display:none}.rs-sticker-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rs-sticker-head strong{margin-right:auto}.rs-sticker-head button{border:1px solid var(--line);background:#252a37;color:#fff;border-radius:9px;padding:7px 10px}.rs-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:180px;overflow:auto}.rs-sticker-choice{height:72px;border:1px solid #343a49;background:#202430;border-radius:12px;padding:5px}.rs-sticker-choice img{width:100%;height:100%;object-fit:contain}.rs-sticker-empty,.rs-sticker-hint{color:var(--muted);font-size:12px}.rs-sticker-hint{margin:9px 0 0}.rs-sticker-message{background:transparent!important;padding:2px!important;box-shadow:none!important;max-width:180px}.rs-sticker-message .media-caption{font-size:10px;opacity:.7}.rs-sticker-message img{width:150px;height:150px;object-fit:contain;background:transparent}\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-author{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n\n.rs-sticker-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.rs-sticker-publish{font-size:10px;padding:5px 7px;border:1px solid #49536a;background:#252d3c;color:#fff;border-radius:8px}.rs-sticker-message+button{margin-top:5px}\n.rs-sticker-section{margin-top:10px}.rs-sticker-section-title{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 7px}.rs-sticker-grid{max-height:180px;overflow:auto}.rs-sticker-section+.rs-sticker-section{border-top:1px solid #343a49;padding-top:8px}.rs-sticker-choice{width:100%}.rs-sticker-choice img{object-fit:contain}\n.redser-live-eye{width:min(100%,300px);margin:4px auto;filter:drop-shadow(0 5px 12px #0008)}.redser-live-eye svg{display:block;width:100%;height:auto}.redser-eye-pupil{transform-box:fill-box;transform-origin:center;transition:transform .09s linear}.redser-eye-choice{height:auto;min-height:84px;padding:4px;background:#080909}.redser-eye-choice .redser-live-eye{width:100%;margin:0}
+</style>
 </body>
