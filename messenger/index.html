@@ -123,7 +123,7 @@ body.redser-chat-active>.global-topbar{display:none!important}
 <main class="content" id="contentPanel">
  <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои важные сообщения и заметки — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
  <section class="chat-view show" id="chatView">
-  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar" role="button" tabindex="0" aria-label="Открыть профиль собеседника">★</div><div class="chat-header-person" id="headerPerson"><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Меню чата" id="conversationInfoButton" type="button" aria-label="Меню чата">⋯</button></div><div class="rs-chat-menu" id="chatMoreMenu" hidden><button type="button" id="chatMenuHistory">История чата</button><button type="button" id="chatMenuSearch">Найти сообщение</button><button type="button" id="chatMenuInfo">Информация о чате</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
+  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar" role="button" tabindex="0" aria-label="Открыть профиль собеседника">★</div><div class="chat-header-person" id="headerPerson"><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Меню чата" id="conversationInfoButton" type="button" aria-label="Меню чата">⋯</button></div><div class="rs-chat-menu" id="chatMoreMenu" hidden><button type="button" id="chatMenuSearch">Найти сообщение</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
   <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><div id="emojiPanel" class="rs-emoji-panel" hidden><div class="rs-sticker-head"><strong>Эмодзи</strong><button type="button" id="closeEmoji" aria-label="Закрыть">×</button></div><div class="rs-emoji-grid"></div></div><form class="composer" id="composer"><div class="composer-tools"><button class="media-tool" id="openEmoji" type="button" title="Эмодзи" aria-label="Эмодзи">☺</button><button class="media-tool sticker-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">▣</button><button class="media-tool" id="attachPhoto" type="button" title="Галерея фотографий" aria-label="Прикрепить фото">📎</button></div><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="media-tool voice-tool" id="voiceMessage" type="button" title="Удерживай для записи голоса; нажми для режима видеокружка" aria-label="Голосовое или видеосообщение">🎙</button><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
@@ -183,13 +183,13 @@ $('#profileTop').addEventListener('click',()=>location.href='account.html');
 const chatMoreMenu=document.getElementById('chatMoreMenu');
 $('#conversationInfoButton').addEventListener('click',e=>{e.stopPropagation();chatMoreMenu.hidden=!chatMoreMenu.hidden});
 document.addEventListener('click',e=>{if(!e.target.closest('#chatMoreMenu')&&!e.target.closest('#conversationInfoButton'))chatMoreMenu.hidden=true});
-$('#chatMenuHistory').addEventListener('click',()=>{chatMoreMenu.hidden=true;const box=document.getElementById('messages');box.scrollTop=box.scrollHeight;notice.textContent='Открыта история чата.'});
+
 $('#chatMenuSearch').addEventListener('click',()=>{chatMoreMenu.hidden=true;const bar=document.getElementById('messageSearchBar');bar.hidden=false;document.getElementById('messageSearchInput').focus()});
-$('#chatMenuInfo').addEventListener('click',()=>{chatMoreMenu.hidden=true;if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
+
 $('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
 async function openCurrentChatProfile(){
  const chatName=window.current||'';
- if(chatName==='Избранное'||chatName==='Сэм'){window.redserShowConversationInfo?.(chatName);return}
+ if(chatName==='Избранное'||chatName==='Сэм')return;
  if(!activeUser||!activeConversationId)return;
  try{const snap=await getDoc(doc(db,'conversations',activeConversationId));if(!snap.exists())return;const data=snap.data();if(data.type==='group'){window.redserShowConversationInfo?.(window.current||'');return}const other=(data.members||[]).find(id=>id!==activeUser.uid);if(other)showPublicProfile(other)}catch(error){console.error(error);notice.textContent='Не удалось открыть профиль собеседника.'}
 }
@@ -330,7 +330,7 @@ const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
 function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
-function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name==='Сэм'?'🫀':name[0].toUpperCase();item.querySelector('strong').textContent=name;item.querySelector('.preview').textContent=name==='Сэм'?'Встроенный помощник Redser':'Новый диалог';item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name==='Сэм'?'🫀':name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
+function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name==='Сэм'?'С':name[0].toUpperCase();item.querySelector('strong').textContent=name;item.querySelector('.preview').textContent=name==='Сэм'?'Встроенный помощник Redser':'Новый диалог';item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name==='Сэм'?'С':name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
 function pinBuiltinChats(){if(activeSection!=='chats')return;const list=document.getElementById('chatList');if(!list)return;addChatToList('Избранное');addChatToList('Сэм');const favorite=list.querySelector('.chat-item[data-name="Избранное"]'),sam=list.querySelector('.chat-item[data-name="Сэм"]');if(favorite){list.prepend(favorite);if(sam)favorite.after(sam)}}
 window.redserAddChat=addChatToList;
 let redserUnreadCounts={};
@@ -364,7 +364,7 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;document.body.classList.add('redser-chat-active');document.getElementById('chatMoreMenu').hidden=true;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;document.body.classList.toggle('redser-sam-active',name==='Сэм'||name==='Избранное');document.body.classList.add('redser-chat-active');document.getElementById('chatMoreMenu').hidden=true;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){document.body.classList.remove('redser-chat-active');$('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -626,7 +626,7 @@ body.arg-blood:after{
  function normalize(s){return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
  const faq=[
   {keys:['как зарегистрироваться','как зарегистрировать аккаунт','создать аккаунт','регистрация','зарегистрировать профиль','как создать учетную запись'],answer:'Открой страницу аккаунта по кнопке профиля. Можно зарегистрироваться по электронной почте и паролю или войти через Google. Подтверждение по SMS не используется.'},
-  {keys:['как установить redser','установить redser','установить мессенджер redser','скачать redser','как скачать redser','как установить приложение'],answer:'Redser работает как веб-приложение. Открой сайт Redser в браузере телефона, нажми меню браузера (⋮ или «Поделиться») и выбери «Установить приложение» или «Добавить на главный экран», если такой пункт доступен.'},
+  {keys:['как установить redser','установить redser','установить мессенджер redser','скачать redser','как скачать redser','как скачать мессенджер','как скачать приложение','как установить приложение'],answer:'Redser работает как веб-приложение. Открой сайт Redser в браузере телефона, нажми меню браузера (⋮ или «Поделиться») и выбери «Установить приложение» или «Добавить на главный экран», если такой пункт доступен.'},
   {keys:['как войти','войти в аккаунт','вход в аккаунт','авторизация','как авторизоваться','не могу войти'],answer:'Открой профиль и перейди на страницу аккаунта. Используй ту же почту и пароль, с которыми регистрировался, или Google, если регистрировался через него.'},
   {keys:['забыл пароль','восстановить пароль','сбросить пароль','не помню пароль','восстановление доступа','потерял пароль'],answer:'На странице аккаунта нажми «Забыли пароль?» и следуй инструкции из письма. Никому не сообщай свой пароль.'},
   {keys:['как создать чат','создать новый чат','новый диалог','начать переписку','добавить чат'],answer:'В разделе «Чаты» нажми кнопку «＋». Для поиска человека открой «Контакты» и введи его имя или электронную почту.'},
@@ -705,8 +705,9 @@ body.arg-blood:after{
   window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
+  const samAvatar=document.querySelector('.chat-item[data-name="Сэм"] .avatar');if(samAvatar){samAvatar.textContent='С';samAvatar.style.backgroundImage='none'}
  document.addEventListener('submit',function(e){
-  if(e.target?.id!=='composer'||typeof current==='undefined'||current!=='Сэм')return;
+  if(e.target?.id!=='composer'||window.current!=='Сэм')return;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
   addBubble(value,true);input.value='';
@@ -1679,6 +1680,18 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 .rs-new-chat-option strong,.rs-new-chat-option small{display:block}
 .rs-new-chat-option strong{font-size:15px}
 .rs-new-chat-option small{margin-top:4px;color:#aeb6c5;font-size:12px}
+</style>
+
+<style id="redser-sam-cleanup">
+body.redser-sam-active #voiceCallButton,body.redser-sam-active #videoCallButton{display:none!important}
+body.redser-sam-active #headerAvatar:after,body.redser-sam-active .chat-item[data-name="Сэм"] .avatar:after{content:none!important;display:none!important}
+body.redser-sam-active #headerAvatar{font-size:18px!important;color:#fff!important}
+body.redser-sam-active .chat-item[data-name="Сэм"] .avatar{font-size:18px!important;color:#fff!important}
+body.arg-blood .chat-item[data-name="Сэм"] .avatar:after{content:none!important;display:none!important}
+.rs-new-chat-menu{align-items:center!important;padding:12px!important}
+.rs-new-chat-sheet{width:min(340px,calc(100vw - 24px))!important;max-width:340px!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:4px!important}
+.rs-new-chat-option{width:100%!important;min-width:0!important;white-space:normal!important}
+@media(max-width:620px){.rs-new-chat-sheet{width:calc(100vw - 24px)!important;max-width:340px!important;padding:12px!important}.rs-new-chat-option{padding:10px 8px!important}}
 </style>
 </body>
 <style id="redser-2026-composer-media">
