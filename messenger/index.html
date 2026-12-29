@@ -511,7 +511,7 @@ function renderConversationMessages(items){
   meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';
   bubble.append(meta);
   if(item.id){
-   if(item.senderId===activeUser?.uid){const actions=document.createElement('div');actions.className='message-actions';const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',()=>deleteConversationMessage(item.id));actions.append(remove);bubble.append(actions)}
+   if(item.senderId===activeUser?.uid){const actions=document.createElement('div');actions.className='message-actions';if(item.type==='text'&&item.text){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',()=>editConversationMessage(item.id,item.text));actions.append(edit)}const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',()=>deleteConversationMessage(item.id));actions.append(remove);bubble.append(actions)}
    const reactions=document.createElement('div');reactions.className='reaction-row';
    for(const emoji of ['❤️','👍','😂','😮','🔥']){
     const users=Array.isArray(item.reactions?.[emoji])?item.reactions[emoji]:[];
@@ -524,6 +524,15 @@ function renderConversationMessages(items){
   box.append(bubble);
  }
  box.scrollTop=box.scrollHeight;
+}
+async function editConversationMessage(messageId,oldText){
+ if(!activeUser||!activeConversationId)return;
+ const value=window.prompt('Измени текст сообщения:',oldText);
+ if(value===null)return;
+ const text=value.trim();if(!text){notice.textContent='Сообщение не может быть пустым.';return}
+ if(text.length>5000){notice.textContent='Максимальная длина сообщения — 5000 символов.';return}
+ try{await updateDoc(doc(db,'conversations',activeConversationId,'messages',messageId),{text});notice.textContent='Сообщение изменено.'}
+ catch(error){notice.textContent='Не удалось изменить сообщение.';console.error('Redser edit message:',error)}
 }
 async function deleteConversationMessage(messageId){
  if(!activeUser||!activeConversationId)return;
@@ -799,7 +808,7 @@ function renderFavoriteMessages(items) {
     const meta = document.createElement('small');
     meta.textContent = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ru-RU') : 'синхронизируется';
     bubble.append(meta);
-    if(item.id){const actions=document.createElement('div');actions.className='message-actions';const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить заметку из «Избранного»?'))return;try{await deleteDoc(doc(db,'users',activeUser.uid,'favorites',item.id));notice.textContent='Заметка удалена.'}catch(error){notice.textContent='Не удалось удалить заметку.';console.error(error)}});actions.append(remove);bubble.append(actions)}
+    if(item.id){const actions=document.createElement('div');actions.className='message-actions';const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',async()=>{const value=window.prompt('Измени заметку:',item.text||'');if(value===null)return;const text=value.trim();if(!text||text.length>5000){notice.textContent='Текст должен содержать от 1 до 5000 символов.';return}try{await updateDoc(doc(db,'users',activeUser.uid,'favorites',item.id),{text});notice.textContent='Заметка изменена.'}catch(error){notice.textContent='Не удалось изменить заметку.';console.error(error)}});actions.append(edit);const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить заметку из «Избранного»?'))return;try{await deleteDoc(doc(db,'users',activeUser.uid,'favorites',item.id));notice.textContent='Заметка удалена.'}catch(error){notice.textContent='Не удалось удалить заметку.';console.error(error)}});actions.append(remove);bubble.append(actions)}
     box.append(bubble);
   }
   box.scrollTop = box.scrollHeight;
