@@ -129,6 +129,7 @@ function loadRedserUnread(){try{redserUnreadCounts=JSON.parse(localStorage.getIt
 function renderRedserUnread(name){const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);if(!row)return;const badge=row.querySelector('.unread');if(!badge)return;const count=Number(redserUnreadCounts[name])||0;badge.hidden=count<1;badge.textContent=count>99?'99+':String(count)}
 function clearRedserUnread(name){if(!name)return;delete redserUnreadCounts[name];try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name)}
 function watchRedserUnread(name,conversationId,userId){window.redserUnreadStops=window.redserUnreadStops||{};const key=userId+':'+conversationId;if(window.redserUnreadStops[key])return;let initial=true;window.redserUnreadStops[key]=onSnapshot(collection(db,'conversations',conversationId,'messages'),snap=>{if(initial){initial=false;return}const incoming=snap.docChanges().filter(change=>change.type==='added'&&change.doc.data().senderId!==userId);if(!incoming.length||window.current===name)return;redserUnreadCounts[name]=(Number(redserUnreadCounts[name])||0)+incoming.length;try{localStorage.setItem(redserUnreadKey(),JSON.stringify(redserUnreadCounts))}catch{}renderRedserUnread(name);const last=incoming[incoming.length-1].doc.data();if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Новое сообщение · '+name,{body:String(last.text||'Вам отправили вложение').slice(0,120),tag:'redser-'+conversationId})}catch{}}},error=>console.error('Redser unread listener:',error))}
+window.redserStopUnreadWatchers=function(){const stops=window.redserUnreadStops||{};for(const key of Object.keys(stops)){try{if(typeof stops[key]==='function')stops[key]()}catch(error){console.warn('Не удалось остановить unread listener:',error)}}window.redserUnreadStops={}};
 function updateChatListPreview(name,data){
  const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
  if(!row)return;
@@ -824,8 +825,10 @@ function renderFavoriteMessages(items) {
   box.scrollTop = box.scrollHeight;
 }
 onAuthStateChanged(auth, async user => {
+  if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
+  loadRedserUnread();
   const profileName=document.getElementById('profileTopName'),profileAvatar=document.getElementById('profileTopAvatar');
   profileName.textContent=user?(user.displayName||'Мой профиль'):'Войти';
   profileAvatar.textContent=user?(user.displayName||user.email||'R').trim()[0].toUpperCase():'R';
