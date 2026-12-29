@@ -510,10 +510,29 @@ function renderConversationMessages(items){
  for(const item of visibleItems){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
-  if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));bubble.append(img)}
-  else if(item.type==='video'&&item.mediaData){const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.style.maxWidth='min(100%,360px)';video.style.maxHeight='360px';video.style.borderRadius='10px';bubble.append(video)}
-  else if(item.type==='audio'&&item.mediaData){const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=item.mediaData;bubble.append(audio)}
+  if(item.type==='image'&&item.mediaData){
+   const card=document.createElement('div');card.className='message-media message-media-image';
+   const label=document.createElement('div');label.className='media-caption';label.textContent='Фото';
+   const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));
+   img.addEventListener('error',()=>{img.remove();const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось загрузить фото';card.append(fallback)});
+   card.append(label,img);bubble.append(card);
+  }
+  else if(item.type==='video'&&item.mediaData){
+   const card=document.createElement('div');card.className='message-media message-media-video';
+   const label=document.createElement('div');label.className='media-caption';label.textContent='Видео';
+   const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','Видеосообщение');
+   video.addEventListener('error',()=>{video.replaceWith(Object.assign(document.createElement('div'),{className:'media-error',textContent:'Не удалось воспроизвести видео'}))});
+   card.append(label,video);bubble.append(card);
+  }
+  else if(item.type==='audio'&&item.mediaData){
+   const card=document.createElement('div');card.className='message-media message-media-audio';
+   const label=document.createElement('div');label.className='media-caption';label.textContent='Голосовое сообщение';
+   const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=item.mediaData;audio.setAttribute('aria-label','Голосовое сообщение');
+   audio.addEventListener('error',()=>{const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось воспроизвести аудио';audio.replaceWith(fallback)});
+   card.append(label,audio);bubble.append(card);
+  }
   else if(item.text){bubble.append(document.createTextNode(item.text))}
+  else if(item.type==='image'||item.type==='video'||item.type==='audio'){const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Вложение недоступно';bubble.append(fallback)}
   const meta=document.createElement('small');
   meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';
   bubble.append(meta);
@@ -1159,4 +1178,9 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 <script id="redser-app-settings-loader">
 (function(){try{const prefs=JSON.parse(localStorage.getItem('redser_app_prefs_v1')||'{}');if(prefs.compactChats)document.body.classList.add('rs-compact')}catch(e){}})();
 </script>
+
+<style id="redser-media-cards">
+.message-media{display:grid;gap:7px;min-width:0;max-width:100%}.media-caption{font-size:11px;font-weight:700;letter-spacing:.2px;color:#c5cad6}.message-media-image img{display:block;width:auto;max-width:min(100%,420px);max-height:420px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:#11151d}.message-media-video video{display:block;width:min(100%,420px);max-height:420px;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#050609}.message-media-audio{width:min(100%,320px)}.message-media-audio audio{display:block;width:100%;max-width:100%;margin:0}.media-error{padding:14px;border:1px dashed #737b8d;border-radius:10px;color:#c3c9d5;font-size:12px;background:#11151d}
+@media(max-width:620px){.bubble{max-width:88%}.message-media-image img{max-width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-video video{width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-audio{width:min(100%,calc(100vw - 92px))}}
+</style>
 </body>
