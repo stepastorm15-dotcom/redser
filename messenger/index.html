@@ -71,6 +71,7 @@ const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
 function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
 function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name[0].toUpperCase();item.querySelector('strong').textContent=name;item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name[0].toUpperCase())});$('#chatList').append(item)}
+window.redserAddChat=addChatToList;
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return {}}}
 function saveStore(data){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}
 function renderMessages(name){
@@ -80,7 +81,7 @@ function renderMessages(name){
  $('#messages').innerHTML='<div class="day">История этого демо-чата</div>';
  for(const item of saved){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -284,7 +285,7 @@ body.arg-blood .composer input{border-color:#873047;background:#1e0009}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: 'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',
   authDomain: 'redser-messenger.firebaseapp.com',
@@ -299,6 +300,68 @@ const db = getFirestore(app);
 const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
 let stopFavorites = null, activeUser = null, sending = false;
+let stopConversation = null, activeConversationId = null, conversationSending = false;
+const chatMetaKey = 'redser_chat_meta_v1';
+function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey)||'{}')}catch(e){return {}}}
+function saveChatMeta(v){try{localStorage.setItem(chatMetaKey,JSON.stringify(v))}catch(e){}}
+function renderConversationMessages(items){
+ const box=document.getElementById('messages');
+ box.innerHTML='<div class="day">Сообщения · Firebase</div>';
+ for(const item of items){
+  const bubble=document.createElement('div');
+  bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
+  bubble.textContent=item.text;
+  const meta=document.createElement('small');
+  meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';
+  bubble.append(meta);box.append(bubble);
+ }
+ box.scrollTop=box.scrollHeight;
+}
+window.redserOpenConversation = name => {
+ if(stopConversation){stopConversation();stopConversation=null}
+ activeConversationId=readChatMeta()[name]||null;
+ if(!activeUser||!activeConversationId)return;
+ stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
+  if(window.current===name)renderConversationMessages(snap.docs.map(d=>d.data()));
+ },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
+};
+async function restoreConversations(user){
+ const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',user.uid)));
+ const meta=readChatMeta();
+ for(const item of snap.docs){
+  const other=(item.data().members||[]).find(id=>id!==user.uid);
+  if(!other)continue;
+  const profile=await getDoc(doc(db,'publicProfiles',other));
+  const p=profile.exists()?profile.data():{};
+  const name=p.displayName||p.email||'Пользователь';
+  meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);
+ }
+}
+async function startDirectChat(){
+ if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
+ const email=prompt('Введи электронную почту пользователя Redser:');
+ if(!email||!email.trim())return;
+ const normalized=email.trim().toLowerCase();
+ if(normalized===String(activeUser.email||'').toLowerCase()){notice.textContent='Нельзя начать диалог с самим собой.';return}
+ try{
+  const found=await getDocs(query(collection(db,'publicProfiles'),where('email','==',normalized)));
+  if(found.empty){notice.textContent='Пользователь не найден. Он должен хотя бы раз войти в Redser.';return}
+  const target=found.docs[0],targetId=target.id,p=target.data(),name=p.displayName||normalized;
+  const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
+  let conversation=existing.docs.find(d=>(d.data().members||[]).includes(targetId));
+  if(!conversation){
+   const ref=await addDoc(collection(db,'conversations'),{members:[activeUser.uid,targetId],title:name,type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
+   conversation={id:ref.id};
+  }
+  const meta=readChatMeta();meta[name]=conversation.id;saveChatMeta(meta);
+  window.redserAddChat?.(name);
+  const item=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
+  if(item)item.click();
+  notice.textContent='Беседа создана. Теперь можно отправлять сообщения.';
+ }catch(error){notice.textContent='Не удалось создать беседу. Проверь правила Firestore.';console.error('Redser chat:',error)}
+}
+document.getElementById('newChat').addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();startDirectChat()},true);
+
 function renderFavoriteMessages(items) {
   const box = document.getElementById('messages');
   if (window.current !== 'Избранное') return;
@@ -314,6 +377,7 @@ function renderFavoriteMessages(items) {
   box.scrollTop = box.scrollHeight;
 }
 onAuthStateChanged(auth, user => {
+  if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
   profileButton.querySelector('span:last-child').textContent = user ? (user.displayName || 'Аккаунт') : 'Войти';
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
@@ -322,6 +386,7 @@ onAuthStateChanged(auth, user => {
     return;
   }
   notice.textContent = 'Аккаунт подключён. «Избранное» синхронизируется через Firebase между твоими устройствами.';
+  restoreConversations(user).catch(error=>{notice.textContent='Не удалось загрузить список бесед. Проверь правила Firestore.';console.error(error)});
   const ref = collection(db, 'users', user.uid, 'favorites');
   stopFavorites = onSnapshot(query(ref, orderBy('createdAt', 'asc')), snap => {
     renderFavoriteMessages(snap.docs.map(d => d.data()));
@@ -331,6 +396,18 @@ onAuthStateChanged(auth, user => {
   });
 });
 document.getElementById('composer').addEventListener('submit', async event => {
+  if(activeUser && window.current!=='Избранное' && activeConversationId){
+   const input=document.getElementById('messageInput'),value=input.value.trim();
+   if(!value||conversationSending)return;
+   event.preventDefault();event.stopImmediatePropagation();conversationSending=true;
+   try{
+    await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:value,createdAt:serverTimestamp(),type:'text'});
+    await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage:value});
+    input.value='';
+   }catch(error){notice.textContent='Сообщение не отправлено. Проверь правила Firestore и интернет.';console.error(error)}
+   finally{conversationSending=false}
+   return;
+  }
   if (!activeUser || window.current !== 'Избранное') return;
   const input = document.getElementById('messageInput'), value = input.value.trim();
   if (!value || sending) return;
