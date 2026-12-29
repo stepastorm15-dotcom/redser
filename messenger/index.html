@@ -62,7 +62,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
  <section class="chat-view show" id="chatView">
   <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Поиск по сообщениям" id="toggleMessageSearch" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
-  <form class="composer" id="composer"><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="attachVideo" type="button" title="Прикрепить видео" aria-label="Прикрепить видео">🎬</button><button class="media-tool" id="takeVideo" type="button" title="Снять видео" aria-label="Снять видео">📹</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden>
+  <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Мои стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Создай стикер из своей фотографии. Стикеры хранятся на этом устройстве.</p></div><form class="composer" id="composer"><button class="media-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">😊</button><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="attachVideo" type="button" title="Прикрепить видео" aria-label="Прикрепить видео">🎬</button><button class="media-tool" id="takeVideo" type="button" title="Снять видео" aria-label="Снять видео">📹</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
@@ -511,9 +511,10 @@ function renderConversationMessages(items){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
   if(item.type==='image'&&item.mediaData){
-   const card=document.createElement('div');card.className='message-media message-media-image';
-   const label=document.createElement('div');label.className='media-caption';label.textContent='Фото';
-   const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));
+   const isSticker=item.text==='🧩 Стикер';
+   const card=document.createElement('div');card.className='message-media message-media-image'+(isSticker?' rs-sticker-message':'');
+   const label=document.createElement('div');label.className='media-caption';label.textContent=isSticker?'Стикер':'Фото';
+   const img=document.createElement('img');img.src=item.mediaData;img.alt=isSticker?'Стикер':'Прикреплённое фото';img.loading='lazy';img.decoding='async';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));
    img.addEventListener('error',()=>{img.remove();const fallback=document.createElement('div');fallback.className='media-error';fallback.textContent='Не удалось загрузить фото';card.append(fallback)});
    card.append(label,img);bubble.append(card);
   }
@@ -908,7 +909,7 @@ onAuthStateChanged(auth, async user => {
   });
 });
 let redserMediaSending=false;
-async function sendRedserMedia(type,data){
+async function sendRedserMedia(type,data,messageText=''){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Медиа доступны только в подключённых личных и групповых чатах.';return}
  if(redserMediaSending){notice.textContent='Подожди: предыдущее вложение ещё отправляется.';return}
  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
@@ -921,8 +922,8 @@ async function sendRedserMedia(type,data){
  redserMediaSending=true;
  try{
   notice.textContent='Отправляем вложение…';
-  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType,createdAt:serverTimestamp(),type});
-  const lastMessage=type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
+  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:messageText,mediaData:data,mediaType,createdAt:serverTimestamp(),type});
+  const lastMessage=messageText==='🧩 Стикер'?'🧩 Стикер':type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
   try{await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage})}
   catch(metaError){console.warn('Redser media chat preview update:',metaError)}
   notice.textContent='Вложение отправлено.';
@@ -941,6 +942,28 @@ async function compressRedserImage(file){
  if(data.length>110000)throw new Error('Файл слишком большой после сжатия');
  return data;
 }
+function redserStickerKey(){return 'redser_stickers_v1_'+(activeUser?.uid||'guest')}
+function readRedserStickers(){try{const value=JSON.parse(localStorage.getItem(redserStickerKey())||'[]');return Array.isArray(value)?value.filter(x=>typeof x==='string'&&x.startsWith('data:image/')).slice(0,24):[]}catch(e){return []}}
+function renderRedserStickers(){
+ const grid=document.getElementById('stickerGrid');if(!grid)return;grid.innerHTML='';
+ const stickers=readRedserStickers();
+ if(!stickers.length){const empty=document.createElement('div');empty.className='rs-sticker-empty';empty.textContent='Пока нет стикеров. Нажми «＋ Создать».';grid.append(empty);return}
+ stickers.forEach((data,index)=>{const button=document.createElement('button');button.type='button';button.className='rs-sticker-choice';button.title='Отправить стикер';const img=document.createElement('img');img.src=data;img.alt='Мой стикер '+(index+1);button.append(img);button.addEventListener('click',async()=>{await sendRedserMedia('image',data,'🧩 Стикер');document.getElementById('stickerPanel').hidden=true});grid.append(button)});
+}
+document.getElementById('openStickers').addEventListener('click',()=>{const panel=document.getElementById('stickerPanel');panel.hidden=!panel.hidden;if(!panel.hidden)renderRedserStickers()});
+document.getElementById('closeStickers').addEventListener('click',()=>document.getElementById('stickerPanel').hidden=true);
+document.getElementById('createSticker').addEventListener('click',()=>document.getElementById('stickerPicker').click());
+document.getElementById('stickerPicker').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];e.target.value='';if(!file)return;
+ if(!file.type.startsWith('image/')){notice.textContent='Для стикера выбери изображение.';return}
+ try{
+  const data=await compressRedserImage(file);
+  const stickers=readRedserStickers();stickers.unshift(data);
+  const unique=stickers.filter((item,index)=>stickers.indexOf(item)===index).slice(0,24);
+  localStorage.setItem(redserStickerKey(),JSON.stringify(unique));
+  renderRedserStickers();notice.textContent='Стикер создан. Теперь его можно отправить из панели стикеров.';
+ }catch(error){notice.textContent='Не удалось создать стикер. Попробуй другое фото.';console.error('Redser sticker:',error)}
+});
 async function handleRedserPhoto(file){
  if(!file||!file.type.startsWith('image/'))return;
  try{const data=await compressRedserImage(file);await sendRedserMedia('image',data)}
@@ -1195,5 +1218,5 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 <style id="redser-media-cards">
 .message-media{display:grid;gap:7px;min-width:0;max-width:100%}.media-caption{font-size:11px;font-weight:700;letter-spacing:.2px;color:#c5cad6}.message-media-image img{display:block;width:auto;max-width:min(100%,420px);max-height:420px;object-fit:contain;border-radius:12px;cursor:zoom-in;background:#11151d}.message-media-video video{display:block;width:min(100%,420px);max-height:420px;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#050609}.message-media-audio{width:min(100%,320px)}.message-media-audio audio{display:block;width:100%;max-width:100%;margin:0}.media-error{padding:14px;border:1px dashed #737b8d;border-radius:10px;color:#c3c9d5;font-size:12px;background:#11151d}
 @media(max-width:620px){.bubble{max-width:88%}.message-media-image img{max-width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-video video{width:min(100%,calc(100vw - 92px));max-height:340px}.message-media-audio{width:min(100%,calc(100vw - 92px))}}
-</style>
+\n.rs-sticker-panel{padding:12px 16px;border-top:1px solid var(--line);background:#171a22}.rs-sticker-panel[hidden]{display:none}.rs-sticker-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rs-sticker-head strong{margin-right:auto}.rs-sticker-head button{border:1px solid var(--line);background:#252a37;color:#fff;border-radius:9px;padding:7px 10px}.rs-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;max-height:180px;overflow:auto}.rs-sticker-choice{height:72px;border:1px solid #343a49;background:#202430;border-radius:12px;padding:5px}.rs-sticker-choice img{width:100%;height:100%;object-fit:contain}.rs-sticker-empty,.rs-sticker-hint{color:var(--muted);font-size:12px}.rs-sticker-hint{margin:9px 0 0}.rs-sticker-message{background:transparent!important;padding:2px!important;box-shadow:none!important;max-width:180px}.rs-sticker-message .media-caption{font-size:10px;opacity:.7}.rs-sticker-message img{width:150px;height:150px;object-fit:contain;background:transparent}\n</style>
 </body>
