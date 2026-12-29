@@ -63,6 +63,19 @@ body.arg-blood .rs-add-contact-header,body.arg-blood .rs-add-contact-hint{backgr
 body.arg-blood .rs-add-contact-input-wrap{background:#350a16;border-color:#a94a5c}
 @media(max-width:620px){.rs-add-contact-header{height:58px;padding:0 12px}.rs-add-contact-card{margin:28px auto;width:calc(100% - 32px)}}
 </style>
+<style id="redser-chat-header-menu">
+body.redser-chat-active>.global-topbar{display:none!important}
+.chat-header{position:relative;min-height:70px}
+.chat-header-person{min-width:0;display:flex;flex-direction:column;cursor:pointer}
+.chat-header-person strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-header-person small{font-size:11px;color:var(--muted)}
+#headerAvatar{cursor:pointer;flex:none}
+.rs-chat-menu{position:absolute;right:14px;top:calc(100% - 2px);z-index:200;background:#202631;border:1px solid #414958;border-radius:14px;padding:7px;min-width:205px;box-shadow:0 14px 40px #0009;display:grid;gap:3px}
+.rs-chat-menu[hidden]{display:none!important}
+.rs-chat-menu button{border:0;background:transparent;color:#f4f5f8;text-align:left;padding:11px 12px;border-radius:9px;font-size:13px}
+.rs-chat-menu button:active,.rs-chat-menu button:hover{background:#ffffff16}
+@media(max-width:620px){.chat-header{padding:10px 12px}.rs-chat-menu{right:10px}}
+</style>
 </head>
 <body>
 <div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="profile-top-avatar" id="profileTopAvatar">R</span><span id="profileTopName">Профиль</span></button></div>
@@ -87,7 +100,7 @@ body.arg-blood .rs-add-contact-input-wrap{background:#350a16;border-color:#a94a5
 <main class="content" id="contentPanel">
  <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои важные сообщения и заметки — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
  <section class="chat-view show" id="chatView">
-  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Поиск по сообщениям" id="toggleMessageSearch" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
+  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar" role="button" tabindex="0" aria-label="Открыть профиль собеседника">★</div><div class="chat-header-person" id="headerPerson"><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Меню чата" id="conversationInfoButton" type="button" aria-label="Меню чата">⋯</button></div><div class="rs-chat-menu" id="chatMoreMenu" hidden><button type="button" id="chatMenuHistory">История чата</button><button type="button" id="chatMenuSearch">Найти сообщение</button><button type="button" id="chatMenuInfo">Информация о чате</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
   <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><div id="emojiPanel" class="rs-emoji-panel" hidden><div class="rs-sticker-head"><strong>Эмодзи</strong><button type="button" id="closeEmoji" aria-label="Закрыть">×</button></div><div class="rs-emoji-grid"></div></div><form class="composer" id="composer"><div class="composer-tools"><button class="media-tool" id="openEmoji" type="button" title="Эмодзи" aria-label="Эмодзи">☺</button><button class="media-tool sticker-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">▣</button><button class="media-tool" id="attachPhoto" type="button" title="Галерея фотографий" aria-label="Прикрепить фото">📎</button></div><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="media-tool voice-tool" id="voiceMessage" type="button" title="Удерживай для записи голоса; нажми для режима видеокружка" aria-label="Голосовое или видеосообщение">🎙</button><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
@@ -144,7 +157,12 @@ body.arg-blood .rs-add-contact-input-wrap{background:#350a16;border-color:#a94a5
 <script>
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 $('#profileTop').addEventListener('click',()=>location.href='account.html');
-$('#conversationInfoButton').addEventListener('click',()=>{if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
+const chatMoreMenu=document.getElementById('chatMoreMenu');
+$('#conversationInfoButton').addEventListener('click',e=>{e.stopPropagation();chatMoreMenu.hidden=!chatMoreMenu.hidden});
+document.addEventListener('click',e=>{if(!e.target.closest('#chatMoreMenu')&&!e.target.closest('#conversationInfoButton'))chatMoreMenu.hidden=true});
+$('#chatMenuHistory').addEventListener('click',()=>{chatMoreMenu.hidden=true;const box=document.getElementById('messages');box.scrollTop=box.scrollHeight;notice.textContent='Открыта история чата.'});
+$('#chatMenuSearch').addEventListener('click',()=>{chatMoreMenu.hidden=true;const bar=document.getElementById('messageSearchBar');bar.hidden=false;document.getElementById('messageSearchInput').focus()});
+$('#chatMenuInfo').addEventListener('click',()=>{chatMoreMenu.hidden=true;if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
 $('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
 async function openCurrentChatProfile(){
  if(!activeUser||!activeConversationId)return;
@@ -299,8 +317,8 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
-function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
+function openChat(name,avatar){current=name;window.current=name;document.body.classList.add('redser-chat-active');document.getElementById('chatMoreMenu').hidden=true;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function showList(){document.body.classList.remove('redser-chat-active');$('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
 $('#toggleMessageSearch').addEventListener('click',()=>{const bar=$('#messageSearchBar');bar.hidden=!bar.hidden;if(!bar.hidden)$('#messageSearchInput').focus();else{$('#messageSearchInput').value='';messageSearchTerm='';renderMessages(current);if(activeConversationId)renderConversationMessages(liveConversationMessages)}});
