@@ -91,12 +91,19 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'members', 'title', 'updatedAt', 'lastMessage', 'admins'
         ])
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins'])
-          || (resource.data.type == 'group' && resource.data.ownerId == request.auth.uid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['title', 'members', 'admins'])
+          || (resource.data.type == 'group'
+            && (resource.data.ownerId == request.auth.uid || request.auth.uid in resource.data.admins)
+            && request.resource.data.ownerId in request.resource.data.members
+            && request.resource.data.members.size() >= 1
+            && request.resource.data.members.size() <= 100
             && request.resource.data.admins is list
             && request.resource.data.admins.size() >= 1
             && request.resource.data.admins.size() <= request.resource.data.members.size()
-            && request.resource.data.ownerId in request.resource.data.admins));
+            && request.resource.data.ownerId in request.resource.data.admins
+            && request.resource.data.admins.hasOnly(request.resource.data.members)))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['admins'])
+          || (resource.data.type == 'group' && resource.data.ownerId == request.auth.uid));
       allow delete: if false;
 
       match /messages/{messageId} {
