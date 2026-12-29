@@ -102,7 +102,8 @@ body.blood:after{
   document.body.classList.add('blood');document.title='Blood';
   document.querySelectorAll('.brand').forEach(function(x){x.textContent='Blood'});
   document.querySelectorAll('.logo').forEach(function(x){x.outerHTML='<span class="logo">🫀</span>'});
-  document.querySelectorAll('.bird').forEach(function(x){x.textContent='🫀'});
+  document.querySelectorAll('.bird').forEach(function(x){x.outerHTML='<span class="bird" aria-label="сердце">🫀</span>'});
+  document.querySelectorAll('.icon').forEach(function(x){x.textContent='🫀'});
   document.querySelectorAll('a.btn').forEach(function(x){x.dataset.argDownload='1';x.textContent='ОТКРЫТЬ ФАЙЛ'});
   var title=document.querySelector('.hero h1');if(title)title.textContent='BLOOD';
 
@@ -112,7 +113,7 @@ body.blood:after{
   stage++;
   if(stage===1)btn.textContent='Русским языком же сказано: НЕ РАБОТАЕТ.';
   else if(stage===2)btn.textContent='Я прошу последний раз.';
-  else{blood();btn.textContent='♥'}
+  else{blood();btn.remove()}
  });
  document.addEventListener('click',function(e){
   var a=e.target.closest('a.btn');if(!a||!document.body.classList.contains('blood'))return;
@@ -122,4 +123,25 @@ body.blood:after{
 
  });
 })();
-</script></body></html>
+</script>
+<style id="blood-download-fix">
+body.blood .btn,body.blood button,body.blood a.btn{
+ background-color:#5b0a20!important;
+ background-image:linear-gradient(145deg,#8b1a34bb,#26000acc),url("./assets/blood-muscle.jpg")!important;
+ background-size:cover,cover!important;background-position:center!important;
+ background-blend-mode:multiply,normal!important;
+ animation:downloadHeartBeat 1.15s ease-in-out infinite!important;
+ transform-origin:center!important;
+ box-shadow:inset 0 1px 12px #ffc0c077,0 0 18px #f0003b66!important;
+}
+body.blood .logo,body.blood .bird{display:inline-grid;place-items:center;font-size:28px!important;color:#fff!important;transform-origin:center;animation:downloadHeartBeat .82s ease-in-out infinite!important}
+@keyframes downloadHeartBeat{
+ 0%,100%{transform:scale(1)}
+ 12%{transform:scale(1.16)}
+ 24%{transform:scale(1)}
+ 36%{transform:scale(1.10)}
+ 49%{transform:scale(1)}
+}
+</style>
+
+</body></html>
