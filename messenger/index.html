@@ -308,7 +308,7 @@ $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.sty
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';if(section==='contacts'&&window.redserRenderContacts){window.redserRenderContacts();return}if(section==='groups'&&window.redserRenderGroups){window.redserRenderGroups();return}const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent='Группы пока не созданы. Нажми «＋», чтобы создать группу.';$('#chatList').append(empty)}
 let activeSection='chats';
-function setSection(s){activeSection=s;$$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';readChats().forEach(n=>addChatToList(n));if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
+function setSection(s){activeSection=s;$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
 $$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>setSection(btn.dataset.section)));
 function openAddContactScreen(){const screen=document.getElementById('addContactScreen');const input=document.getElementById('addContactQuery');const error=document.getElementById('addContactError');if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы добавить контакт.';return}error.textContent='';input.value='';screen.hidden=false;setTimeout(()=>input.focus(),40)}
 function closeAddContactScreen(){document.getElementById('addContactScreen').hidden=true}
@@ -328,11 +328,7 @@ document.getElementById('menuNewGroup').addEventListener('click',()=>{closeNewCh
 function newChat(){if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
 // Keep the built-in Sam bot alongside Favorites; preserve user-created chats.
-const initialChats=readChats();
-if(!initialChats.includes('Избранное')) initialChats.unshift('Избранное');
-if(!initialChats.includes('Сэм')) initialChats.splice(Math.max(1,initialChats.indexOf('Избранное')+1),0,'Сэм');
-saveChats(initialChats);
-// Render the persisted chat list immediately on the home screen.
+// Always restore the two built-in conversations without discarding user chats.
 setSection('chats');
 
 </script>
