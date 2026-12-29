@@ -1282,6 +1282,8 @@ async function startDirectChat(searchValue){
 
 function renderFavoriteMessages(items) {
  const box=document.getElementById('messages');if(window.current!=='Избранное')return;
+ const favoriteOwnerId=activeUser?.uid,favoriteGeneration=redserAuthGeneration;
+ const isFavoriteOwnerCurrent=()=>!!favoriteOwnerId&&activeUser?.uid===favoriteOwnerId&&redserAuthGeneration===favoriteGeneration;
  box.innerHTML='<div class="day">Избранное · синхронизация Firebase</div>';
  for(const item of items){
   const bubble=document.createElement('div');bubble.className='bubble mine';
@@ -1292,8 +1294,8 @@ function renderFavoriteMessages(items) {
   else if(item.text)bubble.append(document.createTextNode(item.text));
   const meta=document.createElement('small');meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';bubble.append(meta);
   if(item.id){const actions=document.createElement('div');actions.className='message-actions';
-   if(item.type==='text'||!item.type){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',async()=>{const value=window.prompt('Измени заметку:',item.text||'');if(value===null)return;const text=value.trim();if(!text||text.length>5000){notice.textContent='Текст должен содержать от 1 до 5000 символов.';return}try{await updateDoc(doc(db,'users',activeUser.uid,'favorites',item.id),{text});notice.textContent='Заметка изменена.'}catch(error){notice.textContent='Не удалось изменить заметку.';console.error(error)}});actions.append(edit)}
-   const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить из «Избранного»?'))return;try{await deleteDoc(doc(db,'users',activeUser.uid,'favorites',item.id));notice.textContent='Удалено из «Избранного»'}catch(error){notice.textContent='Не удалось удалить вложение.';console.error(error)}});actions.append(remove);bubble.append(actions)}
+   if(item.type==='text'||!item.type){const edit=document.createElement('button');edit.type='button';edit.className='message-delete';edit.textContent='Изменить';edit.addEventListener('click',async()=>{const value=window.prompt('Измени заметку:',item.text||'');if(value===null)return;const text=value.trim();if(!text||text.length>5000){notice.textContent='Текст должен содержать от 1 до 5000 символов.';return}try{if(!isFavoriteOwnerCurrent())return;await updateDoc(doc(db,'users',favoriteOwnerId,'favorites',item.id),{text});if(isFavoriteOwnerCurrent())notice.textContent='Заметка изменена.'}catch(error){if(isFavoriteOwnerCurrent())notice.textContent='Не удалось изменить заметку.';console.error(error)}});actions.append(edit)}
+   const remove=document.createElement('button');remove.type='button';remove.className='message-delete';remove.textContent='Удалить';remove.addEventListener('click',async()=>{if(!window.confirm('Удалить из «Избранного»?'))return;try{if(!isFavoriteOwnerCurrent())return;await deleteDoc(doc(db,'users',favoriteOwnerId,'favorites',item.id));if(isFavoriteOwnerCurrent())notice.textContent='Удалено из «Избранного»'}catch(error){if(isFavoriteOwnerCurrent())notice.textContent='Не удалось удалить вложение.';console.error(error)}});actions.append(remove);bubble.append(actions)}
   box.append(bubble);
  }
  box.scrollTop=box.scrollHeight;
