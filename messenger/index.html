@@ -406,7 +406,7 @@ body.arg-blood:after{
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: 'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',
   authDomain: 'redser-messenger.firebaseapp.com',
@@ -475,6 +475,27 @@ window.redserShowConversationInfo = async name => {
     photoButton.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.onchange=async()=>{const file=picker.files&&picker.files[0];if(!file)return;if(!file.type.startsWith('image/')){notice.textContent='Выбери файл изображения.';return}try{const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=source});const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');const scale=Math.max(256/img.width,256/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(256-w)/2,(256-h)/2,w,h);let encoded=canvas.toDataURL('image/jpeg',.72);if(encoded.length>110000)encoded=canvas.toDataURL('image/jpeg',.48);if(encoded.length>120000){notice.textContent='Изображение слишком большое. Выбери другое.';return}await updateDoc(doc(db,'conversations',conversationId),{photoData:encoded,updatedAt:serverTimestamp()});notice.textContent='Фотография группы сохранена.';window.redserShowConversationInfo(name)}catch(error){console.error('Redser group photo:',error);notice.textContent='Не удалось сохранить фото. Проверь опубликованные правила Firestore.'}};picker.click()});
     membersBox.append(photoButton);
     if(data.photoData){const clearPhoto=document.createElement('button');clearPhoto.type='button';clearPhoto.textContent='Убрать фотографию группы';clearPhoto.style.cssText='width:100%;margin-top:8px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';clearPhoto.addEventListener('click',async()=>{try{await updateDoc(doc(db,'conversations',conversationId),{photoData:'',updatedAt:serverTimestamp()});notice.textContent='Фотография удалена.';window.redserShowConversationInfo(name)}catch(error){console.error(error);notice.textContent='Не удалось удалить фотографию.'}});membersBox.append(clearPhoto)}
+    const inviteMember=document.createElement('button');inviteMember.type='button';inviteMember.textContent='Пригласить участника';
+    inviteMember.style.cssText='width:100%;margin-top:8px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
+    inviteMember.addEventListener('click',async()=>{
+     const email=prompt('Электронная почта пользователя Redser, которого нужно пригласить:');
+     if(!email||!email.trim())return;
+     try{
+      const normalized=email.trim().toLowerCase();
+      const matches=await getDocs(query(collection(db,'publicProfiles'),where('email','==',normalized)));
+      if(matches.empty){notice.textContent='Пользователь не найден. Он должен хотя бы раз войти в Redser.';return}
+      const target=matches.docs[0],targetId=target.id;
+      if(ids.includes(targetId)){notice.textContent='Этот пользователь уже состоит в группе.';return}
+      if(targetId===activeUser.uid){notice.textContent='Ты уже состоишь в этой группе.';return}
+      const inviteId=conversationId+'_'+targetId;
+      const inviteRef=doc(db,'groupInvites',inviteId);
+      const previous=await getDoc(inviteRef);
+      if(previous.exists()&&previous.data().status==='pending'){notice.textContent='Приглашение этому пользователю уже отправлено.';return}
+      await setDoc(inviteRef,{conversationId,recipientId:targetId,inviterId:activeUser.uid,inviterName:activeUser.displayName||'Участник Redser',groupTitle:data.title||name,status:'pending',createdAt:serverTimestamp()});
+      notice.textContent='Приглашение отправлено пользователю '+(target.data().displayName||normalized)+'.';
+     }catch(error){console.error('Redser group invite:',error);notice.textContent='Не удалось отправить приглашение. Проверь правила Firestore.'}
+    });
+    membersBox.append(inviteMember);
     const rename=document.createElement('button');rename.type='button';rename.textContent='Изменить название группы';
     rename.style.cssText='width:100%;margin-top:12px;padding:12px;border:1px solid #414958;border-radius:12px;background:#202631;color:#fff;font-weight:700;cursor:pointer';
     rename.addEventListener('click',async()=>{const next=prompt('Новое название группы:',data.title||name);if(!next||!next.trim()||next.trim()===(data.title||name))return;try{await updateDoc(doc(db,'conversations',conversationId),{title:next.trim().slice(0,60),updatedAt:serverTimestamp()});const meta=readChatMeta();const old=name;const chats=readStore();if(meta[old]){meta[next.trim().slice(0,60)]=meta[old];delete meta[old];saveChatMeta(meta)}window.redserShowConversationInfo(next.trim().slice(0,60));document.getElementById('headerName').textContent=next.trim().slice(0,60);notice.textContent='Название группы изменено.'}catch(error){console.error(error);notice.textContent='Не удалось изменить название. Проверь правила Firestore.'}});
@@ -568,6 +589,37 @@ async function createGroup(){
   notice.textContent='Группа создана. Добавлено участников: '+found.length+(missing.length?' · Не найдены: '+missing.join(', '):'');
  }catch(error){console.error('Redser group creation:',error);notice.textContent='Не удалось создать группу. Проверь правила Firestore и список адресов.'}
 }
+async function renderPendingGroupInvites(list){
+ const snap=await getDocs(query(collection(db,'groupInvites'),where('recipientId','==',activeUser.uid),where('status','==','pending')));
+ for(const inviteDoc of snap.docs){
+  const invite=inviteDoc.data();
+  const card=document.createElement('div');card.className='directory-empty';card.style.cssText='padding:14px;margin:8px 0;border:1px solid #b94b5d;border-radius:14px;text-align:left';
+  const heading=document.createElement('strong');heading.textContent='Приглашение в группу';
+  const detail=document.createElement('div');detail.style.cssText='margin:6px 0 10px';detail.textContent=(invite.groupTitle||'Группа')+' · от '+(invite.inviterName||'участника Redser');
+  const accept=document.createElement('button');accept.type='button';accept.textContent='Принять';accept.style.cssText='padding:9px 14px;margin-right:8px;border:0;border-radius:9px;background:#a72c45;color:white;font-weight:700';
+  const reject=document.createElement('button');reject.type='button';reject.textContent='Отклонить';reject.style.cssText='padding:9px 14px;border:1px solid #777;border-radius:9px;background:transparent;color:inherit';
+  accept.addEventListener('click',async()=>{
+   accept.disabled=true;reject.disabled=true;
+   try{
+    const conversationRef=doc(db,'conversations',invite.conversationId);
+    const conversation=await getDoc(conversationRef);
+    if(!conversation.exists())throw new Error('Группа больше не существует');
+    const data=conversation.data(),members=data.members||[];
+    if(!members.includes(activeUser.uid))await updateDoc(conversationRef,{members:[...members,activeUser.uid],updatedAt:serverTimestamp()});
+    await updateDoc(doc(db,'groupInvites',inviteDoc.id),{status:'accepted',updatedAt:serverTimestamp()});
+    notice.textContent='Ты вступил(а) в группу «'+(invite.groupTitle||'Группа')+'».';
+    window.redserRenderGroups();
+   }catch(error){console.error('Redser group invite accept:',error);notice.textContent='Не удалось принять приглашение. Возможно, правила Firestore ещё не опубликованы.';accept.disabled=false;reject.disabled=false}
+  });
+  reject.addEventListener('click',async()=>{
+   accept.disabled=true;reject.disabled=true;
+   try{await updateDoc(doc(db,'groupInvites',inviteDoc.id),{status:'rejected',updatedAt:serverTimestamp()});card.remove();notice.textContent='Приглашение отклонено.'}
+   catch(error){console.error(error);notice.textContent='Не удалось отклонить приглашение.';accept.disabled=false;reject.disabled=false}
+  });
+  card.append(heading,detail,accept,reject);list.append(card);
+ }
+ return snap.size;
+}
 window.redserRenderGroups = async function(){
  const list=document.getElementById('chatList');list.innerHTML='';
  if(!activeUser){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Войди в аккаунт, чтобы увидеть группы.';list.append(empty);return}
@@ -575,6 +627,7 @@ window.redserRenderGroups = async function(){
  try{
   const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
   list.innerHTML='';let count=0;const meta=readChatMeta();
+  await renderPendingGroupInvites(list);
   for(const item of snap.docs){
    const data=item.data();if(data.type!=='group')continue;count++;
    const name=data.title||'Группа';meta[name]=item.id;
