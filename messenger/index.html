@@ -304,7 +304,7 @@ $('#toggleMessageSearch').addEventListener('click',()=>{const bar=$('#messageSea
 $('#messageSearchInput').addEventListener('input',e=>{messageSearchTerm=e.target.value.trim();if(activeConversationId)renderConversationMessages(liveConversationMessages);else renderMessages(current)});
 $('#clearMessageSearch').addEventListener('click',()=>{$('#messageSearchInput').value='';messageSearchTerm='';if(activeConversationId)renderConversationMessages(liveConversationMessages);else renderMessages(current);$('#messageSearchInput').focus()});
 $('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#messageInput'),value=input.value.trim();if(!value)return;const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const all=readStore();all[current]=all[current]||[];all[current].push({text:value,time,mine:true});saveStore(all);const b=document.createElement('div');b.className='bubble mine';b.textContent=value;const meta=document.createElement('small');meta.textContent=time;b.append(meta);$('#messages').append(b);input.value='';$('#messages').scrollTop=$('#messages').scrollHeight});
-$('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
+$('#search').addEventListener('input',e=>{const value=e.target.value.trim();if(activeSection==='contacts'&&window.redserSearchContacts){window.redserSearchContacts(value);return}$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(value.toLowerCase())?'flex':'none')});
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';if(section==='contacts'&&window.redserRenderContacts){window.redserRenderContacts();return}if(section==='groups'&&window.redserRenderGroups){window.redserRenderGroups();return}const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent='Группы пока не созданы. Нажми «＋», чтобы создать группу.';$('#chatList').append(empty)}
 let activeSection='chats';
@@ -910,10 +910,11 @@ document.getElementById('createGroupForm').addEventListener('submit',async e=>{
  if(emails.length>29){errorBox.textContent='Пока можно добавить не более 29 участников за раз.';return}
  button.disabled=true;button.textContent='Создаём…';errorBox.textContent='';
  try{
-  const matches=await getDocs(query(collection(db,'publicProfiles'),where('email','in',emails)));
-  const found=matches.docs.filter(d=>d.id!==activeUser.uid);
-  const foundEmails=new Set(found.map(d=>String(d.data().email||'').toLowerCase()));
-  const missing=emails.filter(e=>!foundEmails.has(e));
+  const profilesSnapshot=await getDocs(collection(db,'publicProfiles'));
+  const profileDocs=profilesSnapshot.docs.filter(d=>d.id!==activeUser.uid);
+  const found=emails.map(email=>profileDocs.find(d=>String(d.data().email||'').trim().toLowerCase()===email)).filter(Boolean);
+  const foundEmails=new Set(found.map(d=>String(d.data().email||'').trim().toLowerCase()));
+  const missing=emails.filter(email=>!foundEmails.has(email));
   if(!found.length)throw new Error('Не найдено участников Redser. Они должны хотя бы один раз войти в приложение.');
   const memberIds=[activeUser.uid,...found.map(d=>d.id)];
   const baseTitle=title.slice(0,60);let groupTitle=baseTitle,suffix=2;
@@ -984,6 +985,29 @@ window.redserRenderContacts = async function(){
   if(!seen.size){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(empty)}
  }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить контакты. Проверь правила Firestore.';list.append(empty);console.error('Redser contacts:',error)}
 };
+let redserContactSearchGeneration=0;
+window.redserSearchContacts=async function(term){
+ const list=document.getElementById('chatList');const value=String(term||'').trim().toLowerCase();
+ if(!value){window.redserRenderContacts();return}
+ if(!activeUser){list.innerHTML='<div class="directory-empty">Войди в аккаунт, чтобы искать пользователей.</div>';return}
+ const generation=++redserContactSearchGeneration;
+ list.innerHTML='<div class="directory-empty">Ищем пользователей Redser…</div>';
+ try{
+  const snap=await getDocs(collection(db,'publicProfiles'));
+  if(generation!==redserContactSearchGeneration)return;
+  const matches=snap.docs.filter(d=>d.id!==activeUser.uid).map(d=>({id:d.id,data:d.data()})).filter(x=>String(x.data.displayName||'').toLowerCase().includes(value)||String(x.data.email||'').toLowerCase().includes(value)).slice(0,30);
+  list.innerHTML='';
+  if(!matches.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено. Пользователь должен хотя бы раз войти в Redser. Если почта скрыта в настройках приватности, ищи по имени.';list.append(empty);return}
+  for(const item of matches){
+   const name=item.data.displayName||'Пользователь Redser';
+   const row=document.createElement('button');row.type='button';row.className='chat-item';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
+   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0]?.toUpperCase()||'R';
+   if(item.data.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+item.data.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
+   const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent=item.data.email||'Профиль Redser';copy.append(top,sub);row.append(avatar,copy);
+   row.addEventListener('click',()=>startDirectChat(item.data.email||name));list.append(row);
+  }
+ }catch(error){if(generation!==redserContactSearchGeneration)return;list.innerHTML='<div class="directory-empty">Не удалось выполнить поиск. Проверь подключение и доступ к профилям.</div>';console.error('Redser contact search:',error)}
+};
 async function ensureDirectConversation(userA,userB,titleA){
  const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',userA)));
  const found=existing.docs.find(d=>{const members=d.data().members||[];return d.data().type!=='group'&&members.includes(userB)});
@@ -1004,14 +1028,15 @@ async function startDirectChat(searchValue){
  const normalized=searchText.trim().toLowerCase();
  if(normalized===String(activeUser.email||'').toLowerCase()){notice.textContent='Нельзя начать диалог с самим собой.';return}
  try{
-  const profiles=collection(db,'publicProfiles');
-  const [byEmail,byName]=await Promise.all([
-   getDocs(query(profiles,where('email','==',normalized))),
-   getDocs(query(profiles,where('displayName','==',searchText.trim())))
-  ]);
-  const found=!byEmail.empty?byEmail:byName;
-  if(found.empty){const message='Пользователь не найден. Проверь имя или почту: он должен хотя бы раз войти в Redser.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
-  const target=found.docs[0],targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
+  const profiles=await getDocs(collection(db,'publicProfiles'));
+  const candidates=profiles.docs.filter(d=>d.id!==activeUser.uid).map(d=>({doc:d,data:d.data()}));
+  const exactEmail=candidates.find(x=>String(x.data.email||'').trim().toLowerCase()===normalized);
+  const exactName=candidates.find(x=>String(x.data.displayName||'').trim().toLowerCase()===normalized);
+  const partial=candidates.filter(x=>String(x.data.displayName||'').toLowerCase().includes(normalized));
+  const matches=exactEmail?[exactEmail]:exactName?[exactName]:partial;
+  if(!matches.length){const message='Пользователь не найден. Проверь имя или почту. Пользователь должен хотя бы раз войти в Redser, а поиск по почте работает, если он разрешил её показывать.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
+  if(matches.length>1){const message='Найдено несколько пользователей с таким именем. Уточни имя или введи электронную почту.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
+  const target=matches[0].doc,targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
   if(p.chatConsent){
    const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',activeUser.uid)));
    if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending'))await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
