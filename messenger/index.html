@@ -691,6 +691,7 @@ body:not(.arg-blood) .notice{color:var(--rs-muted,#9299aa)!important}
 body:not(.arg-blood) .logo,
 body:not(.arg-blood) .welcome-mark{background:linear-gradient(145deg,var(--rs-accent,#ed3d48),color-mix(in srgb,var(--rs-accent,#ed3d48) 55%,#111))!important}
 body:not(.arg-blood) .avatar{background:color-mix(in srgb,var(--rs-accent,#ed3d48) 24%,var(--rs-panel,#171a22))!important}
+body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .avatar{width:38px;height:38px}body.rs-compact .chat-list{padding-top:2px}
 </style>
 <script id="redser-theme-loader">
 (function(){
@@ -707,5 +708,8 @@ body:not(.arg-blood) .avatar{background:color-mix(in srgb,var(--rs-accent,#ed3d4
  root.style.setProperty('--rs-muted',light?'#596575':'#9299aa');
  document.body.dataset.rsTheme=value.mode||'custom';
 })();
+</script>
+<script id="redser-app-settings-loader">
+(function(){try{const prefs=JSON.parse(localStorage.getItem('redser_app_prefs_v1')||'{}');if(prefs.compactChats)document.body.classList.add('rs-compact')}catch(e){}})();
 </script>
 </body>
