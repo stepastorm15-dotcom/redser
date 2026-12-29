@@ -264,7 +264,8 @@ const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
 function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
-function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name[0].toUpperCase();item.querySelector('strong').textContent=name;item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
+function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name==='Сэм'?'🫀':name[0].toUpperCase();item.querySelector('strong').textContent=name;item.querySelector('.preview').textContent=name==='Сэм'?'Встроенный помощник Redser':'Новый диалог';item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name==='Сэм'?'🫀':name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
+function pinBuiltinChats(){if(activeSection!=='chats')return;const list=document.getElementById('chatList');if(!list)return;addChatToList('Избранное');addChatToList('Сэм');const favorite=list.querySelector('.chat-item[data-name="Избранное"]'),sam=list.querySelector('.chat-item[data-name="Сэм"]');if(favorite){list.prepend(favorite);if(sam)favorite.after(sam)}}
 window.redserAddChat=addChatToList;
 let redserUnreadCounts={};
 function redserUnreadKey(){return 'redser_unread_'+(activeUser?.uid||'guest')}
@@ -283,6 +284,7 @@ function updateChatListPreview(name,data){
  if(time)time.textContent=stamp?stamp.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):(data.type==='group'?'группа':'чат');
  const list=document.getElementById('chatList');
  [...list.querySelectorAll('.chat-item')].sort((a,b)=>(Number(b.dataset.updatedAt)||0)-(Number(a.dataset.updatedAt)||0)).forEach(item=>list.append(item));
+ if(activeSection==='chats')pinBuiltinChats();
 }
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return {}}}
 function saveStore(data){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}
@@ -296,7 +298,7 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -308,7 +310,7 @@ let redserContactSearchTimer=null;$('#search').addEventListener('input',e=>{cons
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';const renderer=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof renderer==='function'){renderer();return}const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Загружаем раздел…';$('#chatList').append(empty);let attempts=0;const retry=()=>{const ready=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof ready==='function'){ready();return}if(++attempts<30)setTimeout(retry,150);else empty.textContent='Раздел не загрузился. Обнови страницу и попробуй снова.'};setTimeout(retry,150)}
 let activeSection='chats';
-function setSection(s){activeSection=s;$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
+function setSection(s){activeSection=s;$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);pinBuiltinChats();if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
 $$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>setSection(btn.dataset.section)));
 function openAddContactScreen(){const screen=document.getElementById('addContactScreen');const input=document.getElementById('addContactQuery');const error=document.getElementById('addContactError');if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы добавить контакт.';return}error.textContent='';input.value='';screen.hidden=false;setTimeout(()=>input.focus(),40)}
 function closeAddContactScreen(){document.getElementById('addContactScreen').hidden=true}
@@ -621,14 +623,7 @@ body.arg-blood:after{
    const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');
    if(item){item.querySelector('.preview').textContent='Ты нашёл его.';item.querySelector('.time').textContent='…'}
   }
-  const offer=document.createElement('div');offer.id='samOffer';offer.innerHTML='Кажется, теперь можно написать Сэму.<br><button class="primary" id="askSam">Написать Сэму? Что?</button>';
-  const listHead=document.querySelector('.list-head');if(listHead&&!document.getElementById('samOffer'))listHead.after(offer);
-  const ask=document.getElementById('askSam');if(ask)ask.onclick=function(){
-   openChat('Сэм','🫀');
-   const history=all()['Сэм']||[];
-   if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Так ты нашёл это. Значит, ты хочешь узнать правду.',false)}
-   else{addBubble('Ты снова здесь.',false)}
-  };
+  window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
  const form=document.getElementById('composer');
@@ -1659,4 +1654,14 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
  .rs-new-chat-menu{align-items:flex-end;padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
  .rs-new-chat-sheet{width:100%;max-width:480px;max-height:calc(100dvh - 100px);padding:18px 16px}
 }
+</style>
+
+<style id="redser-compact-new-chat">
+.rs-new-chat-menu{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex;align-items:center!important;justify-content:center!important;padding:12px!important;background:#0009!important}
+.rs-new-chat-menu[hidden]{display:none!important}
+.rs-new-chat-sheet{width:min(310px,calc(100vw - 28px))!important;max-height:min(230px,calc(100dvh - 28px))!important;overflow:auto!important;padding:12px!important;border-radius:16px!important;box-sizing:border-box!important}
+.rs-new-chat-sheet header{padding:0 0 8px!important;margin-bottom:8px!important}
+.rs-new-chat-sheet h2{font-size:17px!important;margin:0!important}
+.rs-new-chat-option{min-height:48px!important;padding:8px 10px!important;margin:5px 0!important;border-radius:11px!important}
+.rs-new-chat-option small{font-size:11px!important}
 </style>
