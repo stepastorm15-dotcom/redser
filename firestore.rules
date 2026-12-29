@@ -106,8 +106,17 @@ service cloud.firestore {
       allow update: if signedIn()
         && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt'])
-        && (!('answer' in request.resource.data) || request.resource.data.answer is map)
-        && (!('status' in request.resource.data) || request.resource.data.status in ['ringing', 'active', 'rejected', 'ended']);
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['answer'])
+          || (request.auth.uid == resource.data.calleeId
+            && resource.data.status == 'ringing'
+            && request.resource.data.status == 'active'
+            && request.resource.data.answer is map))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || (resource.data.status == 'ringing'
+            && request.resource.data.status in ['active', 'rejected', 'ended']
+            && (request.resource.data.status != 'rejected' || request.auth.uid == resource.data.calleeId)
+            && (request.resource.data.status != 'active' || (request.auth.uid == resource.data.calleeId && request.resource.data.answer is map)))
+          || (resource.data.status == 'active' && request.resource.data.status == 'ended'));
       allow delete: if signedIn()
         && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
       match /{candidateSet}/{candidateId} {
