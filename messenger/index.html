@@ -472,6 +472,7 @@ async function startDirectChat(){
  }catch(error){notice.textContent='Не удалось создать беседу. Проверь правила Firestore.';console.error('Redser chat:',error)}
 }
 document.getElementById('newChat').addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();startDirectChat()},true);
+document.getElementById('startChat').addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();startDirectChat()},true);
 
 function renderFavoriteMessages(items) {
   const box = document.getElementById('messages');
