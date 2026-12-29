@@ -30,6 +30,11 @@ body.arg-blood .avatar,body.arg-blood .logo,body.arg-blood .welcome-mark,body.ar
 body.arg-blood .avatar:after,body.arg-blood .logo:after,body.arg-blood .welcome-mark:after,body.arg-blood #argHeart:after{display:grid!important;place-items:center!important;transform-origin:50% 55%!important;animation:argHeartBeatFixed .82s ease-in-out infinite!important;will-change:transform,filter!important}
 body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!important;transform-origin:center!important}
 @keyframes argHeartBeatFixed{0%,100%{transform:scale(1)}10%{transform:scale(1.19)}19%{transform:scale(1)}31%{transform:scale(1.13)}43%{transform:scale(1)}58%{transform:scale(1.035)}}
+
+/* Full-screen photo viewer */
+.rs-photo-viewer{position:fixed;inset:0;z-index:1000;background:#050609f2;display:none;align-items:center;justify-content:center;padding:56px 14px 20px;backdrop-filter:blur(12px)}
+.rs-photo-viewer.open{display:flex}.rs-photo-viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 12px 50px #0009}.rs-photo-close{position:absolute;top:14px;right:16px;width:42px;height:42px;border:1px solid #ffffff35;border-radius:50%;background:#242630;color:white;font-size:28px;line-height:1}
+.bubble img{cursor:zoom-in;max-width:min(100%,360px);max-height:360px;object-fit:contain;border-radius:10px}
 </style>
 </head>
 <body>
@@ -59,7 +64,8 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
   <form class="composer" id="composer"><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="attachVideo" type="button" title="Прикрепить видео" aria-label="Прикрепить видео">🎬</button><button class="media-tool" id="takeVideo" type="button" title="Снять видео" aria-label="Снять видео">📹</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
-<div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
+<div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
+ <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
 </main>
 </div>
 <script>
@@ -67,6 +73,13 @@ const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 $('#profileTop').addEventListener('click',()=>location.href='account.html');
 $('#conversationInfoButton').addEventListener('click',()=>{if(window.redserShowConversationInfo)window.redserShowConversationInfo(window.current||'Избранное');else document.getElementById('conversationInfoModal').hidden=false});
 $('#conversationInfoClose').addEventListener('click',()=>document.getElementById('conversationInfoModal').hidden=true);
+const photoViewer=document.getElementById('photoViewer'),photoViewerImage=document.getElementById('photoViewerImage');
+function openPhotoViewer(src){photoViewerImage.src=src;photoViewer.classList.add('open');document.body.style.overflow='hidden'}
+function closePhotoViewer(){photoViewer.classList.remove('open');photoViewerImage.removeAttribute('src');document.body.style.overflow=''}
+document.getElementById('photoViewerClose').addEventListener('click',closePhotoViewer);
+photoViewer.addEventListener('click',e=>{if(e.target===photoViewer)closePhotoViewer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePhotoViewer();document.getElementById('conversationInfoModal').hidden=true}});
+
 $('#conversationInfoModal').addEventListener('click',e=>{if(e.target.id==='conversationInfoModal')e.currentTarget.hidden=true});
 let current='Избранное',filter='all'; window.current=current;
 const STORE_KEY='redser_demo_messages_v1';
@@ -444,7 +457,7 @@ function renderConversationMessages(items){
  for(const item of items){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
-  if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';bubble.append(img)}
+  if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';img.addEventListener('click',()=>openPhotoViewer(item.mediaData));bubble.append(img)}
   else if(item.type==='video'&&item.mediaData){const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.style.maxWidth='min(100%,360px)';video.style.maxHeight='360px';video.style.borderRadius='10px';bubble.append(video)}
   else if(item.type==='audio'&&item.mediaData){const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=item.mediaData;bubble.append(audio)}
   else if(item.text){bubble.append(document.createTextNode(item.text))}
@@ -798,8 +811,11 @@ onAuthStateChanged(auth, async user => {
 async function sendRedserMedia(type,data){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Фото и голосовые доступны в подключённых личных и групповых чатах.';return}
  try{
-  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType:type==='image'?'image/jpeg':'audio/webm',createdAt:serverTimestamp(),type});
-  await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage:type==='image'?'📷 Фото':'🎤 Голосовое сообщение'});
+  const mediaType=type==='image'?'image/jpeg':type==='audio'?'audio/webm':(data.match(/^data:([^;]+);/)||[])[1]||'video/mp4';
+  if(type==='video'&&!['video/mp4','video/webm'].includes(mediaType)){notice.textContent='Этот формат видео пока не поддерживается. Попробуй MP4 или WebM.';return}
+  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType,createdAt:serverTimestamp(),type});
+  const lastMessage=type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
+  await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage});
  }catch(error){notice.textContent='Не удалось отправить вложение. Проверь публикацию новых правил Firestore.';console.error('Redser media:',error)}
 }
 async function compressRedserImage(file){
