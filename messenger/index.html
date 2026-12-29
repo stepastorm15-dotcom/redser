@@ -83,7 +83,7 @@ body.arg-blood{background:#180006!important;color:#ffe1e5!important}
 body.arg-blood .sidebar,body.arg-blood .list,body.arg-blood .content{background:radial-gradient(ellipse at top,#570014,#160005 75%)!important}
 body.arg-blood .panel,body.arg-blood .chat-item.selected,body.arg-blood .bubble{background:linear-gradient(145deg,#6b0018,#29000b)!important;border:1px solid #a51d35}
 body.arg-blood .avatar,body.arg-blood .logo,body.arg-blood .welcome-mark{background:radial-gradient(circle,#ff536a,#760016)!important;color:#fff!important;animation:argBeat 1s infinite}
-body.arg-blood .avatar{font-size:0!important}body.arg-blood .avatar:after{content:'♥';font-size:22px}body.arg-blood .chat-top strong,body.arg-blood .chat-header strong,body.arg-blood .profile-mini strong{font-size:0!important}body.arg-blood .chat-header small{color:#ffb6c0}body.arg-blood .nav button span:last-child,body.arg-blood .profile-mini .user-meta,body.arg-blood #listTitle{font-size:0!important}body.arg-blood .nav button{justify-content:center}
+body.arg-blood .avatar{font-size:0!important}body.arg-blood .avatar:after{content:'🫀';font-size:24px}body.arg-blood .chat-top strong,body.arg-blood .chat-header strong,body.arg-blood .profile-mini strong{font-size:0!important}body.arg-blood .chat-header small{color:#ffb6c0}body.arg-blood .nav button span:last-child,body.arg-blood .profile-mini .user-meta,body.arg-blood #listTitle{font-size:0!important}body.arg-blood .nav button{justify-content:center}
 body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!important;color:#fff!important;box-shadow:inset 0 0 15px #ff9aa044;animation:argBeat 1.15s infinite}
 @keyframes argBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.045)}30%{transform:scale(1)}45%{transform:scale(1.02)}}
 #samOffer{margin:10px 14px;padding:12px;border:1px solid #80313d;border-radius:13px;background:#28151b;color:#f7dce0;font-size:13px}
@@ -108,14 +108,11 @@ body.arg-blood .avatar:after,
 body.arg-blood .logo:after,
 body.arg-blood .welcome-mark:after,
 body.arg-blood #argHeart:after{
-  content:'';display:block;position:absolute;
-  width:58%;height:58%;left:21%;top:19%;
-  clip-path:polygon(50% 94%,8% 55%,2% 38%,7% 21%,20% 10%,35% 12%,50% 29%,65% 12%,80% 10%,93% 21%,98% 38%,92% 55%);
-  background:
-    radial-gradient(ellipse at 33% 24%,#ffb1b5 0 3%,transparent 23%),
-    repeating-linear-gradient(35deg,#ffffff16 0 1px,#5b0018 2px 4px,#d92e4d 5px 7px),
-    radial-gradient(ellipse at 40% 30%,#ff6879,#b10e34 58%,#510018);
-  filter:drop-shadow(0 3px 4px #190006aa);
+  content:'🫀';display:grid;place-items:center;position:absolute;
+  width:70%;height:70%;left:15%;top:12%;
+  clip-path:none;background:none;
+  font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif;font-size:clamp(20px,4vw,34px);line-height:1;
+  filter:drop-shadow(0 3px 5px #190006aa);
   animation:argHeartBeat 1.25s ease-in-out infinite;
 }
 body.arg-blood .logo:after,body.arg-blood .welcome-mark:after{width:54%;height:54%;left:23%;top:22%}
@@ -189,8 +186,8 @@ body.arg-blood .composer input{border-color:#873047;background:#1e0009}
  function applyBlood(){
   document.body.classList.add('arg-blood');document.title='Blood';
   document.querySelectorAll('.brand strong').forEach(x=>x.textContent='Blood');
-  document.querySelectorAll('.avatar').forEach(x=>x.textContent='♥');
-  let heart=document.getElementById('argHeart');if(!heart){heart=document.createElement('button');heart.id='argHeart';heart.textContent='♥';heart.title='Архив';heart.onclick=function(){location.href='../story.html'};document.body.appendChild(heart)}
+  document.querySelectorAll('.avatar').forEach(x=>x.textContent='🫀');
+  let heart=document.getElementById('argHeart');if(!heart){heart=document.createElement('button');heart.id='argHeart';heart.textContent='🫀';heart.title='Архив';heart.onclick=function(){location.href='../story.html'};document.body.appendChild(heart)}
   heart.style.display='block';localStorage.setItem(bloodKey,'1');
  }
  function botReply(message){
@@ -216,7 +213,7 @@ body.arg-blood .composer input{border-color:#873047;background:#1e0009}
   const offer=document.createElement('div');offer.id='samOffer';offer.innerHTML='Кажется, теперь можно написать Сэму.<br><button class="primary" id="askSam">Написать Сэму? Что?</button>';
   const listHead=document.querySelector('.list-head');if(listHead&&!document.getElementById('samOffer'))listHead.after(offer);
   const ask=document.getElementById('askSam');if(ask)ask.onclick=function(){
-   openChat('Сэм','♥');
+   openChat('Сэм','🫀');
    const history=all()['Сэм']||[];
    if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Так ты нашёл это. Значит, ты хочешь узнать правду.',false)}
    else{addBubble('Ты снова здесь.',false)}
