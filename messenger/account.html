@@ -81,7 +81,8 @@ import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,Google
 import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',authDomain:'redser-messenger.firebaseapp.com',projectId:'redser-messenger',storageBucket:'redser-messenger.firebasestorage.app',messagingSenderId:'346636740698',appId:'1:346636740698:web:d5b05c5f62e5896fde9063'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
-let mode='login';\nlet profilePrefs={chatConsent:false,emailVisible:true,notificationsEnabled:false};
+let mode='login';
+let profilePrefs={chatConsent:false,emailVisible:true,notificationsEnabled:false};
 const $=id=>document.getElementById(id);
 function message(text,ok=false){$('message').textContent=text;$('message').className='message'+(ok?' ok':'')}
 function setMode(next){mode=next;const reg=mode==='register';$('loginTab').classList.toggle('active',!reg);$('registerTab').classList.toggle('active',reg);$('nameField').hidden=!reg;$('formTitle').textContent=reg?'Создать аккаунт':'С возвращением';$('formSub').textContent=reg?'Зарегистрируй свой Redser ID':'Войди в свой аккаунт Redser';$('submitBtn').textContent=reg?'Зарегистрироваться':'Войти';$('forgotBtn').hidden=reg;$('password').autocomplete=reg?'new-password':'current-password';message('')}
