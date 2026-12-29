@@ -51,11 +51,16 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 let current='Алексей',filter='all';
 const STORE_KEY='redser_demo_messages_v1';
+const CHATS_KEY='redser_demo_chats_v1';
+function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
+function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
+function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name[0].toUpperCase();item.querySelector('strong').textContent=name;item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name[0].toUpperCase())});$('#chatList').append(item)}
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return {}}}
 function saveStore(data){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}
 function renderMessages(name){
- const all=readStore(),saved=all[name];
- if(!saved)return;
+ const all=readStore();let saved=all[name];
+ if(!saved&&name==='Алексей'){saved=[{text:'Привет! Это демонстрационный чат redser.',time:'12:38',mine:false},{text:'Привет! Проверяю веб-версию.',time:'12:39',mine:true},{text:'Отлично! Интерфейс уже можно посмотреть.',time:'12:40',mine:false}];all[name]=saved;saveStore(all)}
+ if(!saved)saved=[];
  $('#messages').innerHTML='<div class="day">История этого демо-чата</div>';
  for(const item of saved){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
@@ -67,8 +72,9 @@ $('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#
 $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 $$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',profile:'Профиль',settings:'Настройки'})[s];if(s==='contacts'||s==='groups'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">Этот раздел будет подключён к реальным аккаунтам на следующем этапе.</div>'}else if(s==='profile'||s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">'+(s==='profile'?'Профиль: настройки имени и аватара появятся после подключения авторизации.':'Настройки приватности и уведомлений появятся после подключения аккаунта.')+'</div>'}else location.reload();showList()}));
-function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const item=document.createElement('div');item.className='chat-item selected';item.dataset.name=name.trim();item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сейчас</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name.trim()[0].toUpperCase();item.querySelector('strong').textContent=name.trim();$('#chatList').prepend(item);item.addEventListener('click',()=>openChat(name.trim(),name.trim()[0].toUpperCase()));openChat(name.trim(),name.trim()[0].toUpperCase())}
+function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const clean=name.trim();const chats=readChats();if(!chats.includes(clean)){chats.push(clean);saveChats(chats)}addChatToList(clean);$('.chat-item').forEach(x=>x.classList.toggle('selected',x.dataset.name===clean));openChat(clean,clean[0].toUpperCase())}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
+readChats().forEach(addChatToList);
 </script>
 </body>
 </html>
