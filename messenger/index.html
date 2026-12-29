@@ -76,6 +76,11 @@ body.redser-chat-active>.global-topbar{display:none!important}
 .rs-chat-menu button:active,.rs-chat-menu button:hover{background:#ffffff16}
 @media(max-width:620px){.chat-header{padding:10px 12px}.rs-chat-menu{right:10px}}
 </style>
+<style id="redser-local-contact-tools">
+.rs-local-contact-tools{display:grid;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid #343b4d;text-align:left}
+.rs-local-contact-tools strong{font-size:12px;color:#b9c1d0}
+.rs-local-contact-tools button{border:1px solid #414958;border-radius:10px;background:#222936;color:#f4f5f8;padding:10px 12px;text-align:left;font-size:12px}
+</style>
 </head>
 <body>
 <div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="profile-top-avatar" id="profileTopAvatar">R</span><span id="profileTopName">Профиль</span></button></div>
@@ -254,6 +259,18 @@ const publicProfileModal=document.getElementById('publicProfileModal');
 function closePublicProfile(){publicProfileModal.classList.remove('open')}
 document.getElementById('publicProfileClose').addEventListener('click',closePublicProfile);
 publicProfileModal.addEventListener('click',e=>{if(e.target===publicProfileModal)closePublicProfile()});
+function redserContactPrefsKey(){return 'redser_contact_overrides_'+(activeUser?.uid||'guest')}
+function redserGetContactPrefs(uid){try{return JSON.parse(localStorage.getItem(redserContactPrefsKey())||'{}')[uid]||{}}catch{return {}}}
+function redserSaveContactPrefs(uid,prefs){try{const all=JSON.parse(localStorage.getItem(redserContactPrefsKey())||'{}');if(Object.keys(prefs).length)all[uid]=prefs;else delete all[uid];localStorage.setItem(redserContactPrefsKey(),JSON.stringify(all))}catch(error){notice.textContent='Не удалось сохранить настройки на этом устройстве.';throw error}}
+function redserApplyContactPrefs(uid,defaultName,prefs=redserGetContactPrefs(uid)){
+ const label=prefs.name||defaultName||'Пользователь';
+ if(window.current&&window.current!== 'Избранное'&&window.current!=='Сэм'){
+  const headerName=document.getElementById('headerName');if(headerName)headerName.textContent=label;
+  const headerAvatar=document.getElementById('headerAvatar');if(headerAvatar){headerAvatar.style.backgroundImage=prefs.avatar?'url("'+prefs.avatar+'")':'none';headerAvatar.style.backgroundSize='cover';headerAvatar.style.backgroundPosition='center';headerAvatar.textContent=prefs.avatar?'':label.slice(0,1).toUpperCase()}
+ }
+ const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===defaultName);
+ if(row){const strong=row.querySelector('.chat-top strong');if(strong)strong.textContent=label;const icon=row.querySelector('.avatar');if(icon){icon.style.backgroundImage=prefs.avatar?'url("'+prefs.avatar+'")':'';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center';icon.textContent=prefs.avatar?'':label.slice(0,1).toUpperCase()}}
+}
 async function showPublicProfile(uid){
  if(!activeUser){notice.textContent='Войди в Redser, чтобы просматривать профили.';return}
  const nameEl=document.getElementById('publicProfileName'),sub=document.getElementById('publicProfileSubtitle'),avatar=document.getElementById('publicProfileAvatar'),details=document.getElementById('publicProfileDetails');
@@ -270,6 +287,16 @@ async function showPublicProfile(uid){
   if(p.emailVisible===true)addDetail('Электронная почта',p.email||'');
   addDetail('Статус',p.status||'');
   addDetail('О себе',p.about||'');
+  const prefs=redserGetContactPrefs(uid);
+  const localBox=document.createElement('div');localBox.className='rs-local-contact-tools';
+  const localTitle=document.createElement('strong');localTitle.textContent='Как контакт отображается у тебя';localBox.append(localTitle);
+  const rename=document.createElement('button');rename.type='button';rename.textContent='Изменить имя только для себя';
+  rename.addEventListener('click',()=>{const value=prompt('Какое имя показывать тебе?',prefs.name||displayName);if(value===null)return;const next=value.trim().slice(0,50);if(!next){notice.textContent='Имя не может быть пустым.';return}prefs.name=next;redserSaveContactPrefs(uid,prefs);redserApplyContactPrefs(uid,displayName,prefs);nameEl.textContent=displayName;notice.textContent='Имя контакта изменено только у тебя.'});
+  const photo=document.createElement('button');photo.type='button';photo.textContent='Изменить фото только для себя';
+  photo.addEventListener('click',()=>{const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=data});const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');const scale=Math.max(256/img.width,256/img.height);ctx.drawImage(img,(256-img.width*scale)/2,(256-img.height*scale)/2,img.width*scale,img.height*scale);let encoded=canvas.toDataURL('image/jpeg',.72);if(encoded.length>110000)encoded=canvas.toDataURL('image/jpeg',.48);if(encoded.length>120000)throw new Error('Слишком большое изображение');prefs.avatar=encoded;redserSaveContactPrefs(uid,prefs);redserApplyContactPrefs(uid,displayName,prefs);avatar.style.backgroundImage='url("'+encoded+'")';avatar.textContent='';notice.textContent='Фото изменено только у тебя.'}catch(error){notice.textContent='Не удалось сохранить фото. Выбери изображение поменьше.';console.error(error)}};picker.click()});
+  const reset=document.createElement('button');reset.type='button';reset.textContent='Сбросить мои изменения';
+  reset.addEventListener('click',()=>{redserSaveContactPrefs(uid,{});redserApplyContactPrefs(uid,displayName,{});avatar.style.backgroundImage=p.avatarData?'url("'+p.avatarData+'")':'none';avatar.textContent=p.avatarData?'':displayName.slice(0,1).toUpperCase();notice.textContent='Личные изменения сброшены.'});
+  localBox.append(rename,photo,reset);details.append(localBox);
  }catch(error){nameEl.textContent='Не удалось загрузить профиль';sub.textContent='Проверь подключение и правила Firestore.';console.error('Redser public profile:',error)}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicProfile()});
