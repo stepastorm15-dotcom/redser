@@ -1550,9 +1550,11 @@ document.getElementById('composer').addEventListener('submit', async event => {
     await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{
       senderId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
     });
-    await updateDoc(doc(db,'conversations',sendingConversationId),{
-      updatedAt:serverTimestamp(),lastMessage:value
-    });
+    try{
+      await updateDoc(doc(db,'conversations',sendingConversationId),{
+        updatedAt:serverTimestamp(),lastMessage:value
+      });
+    }catch(metaError){console.warn('Redser text chat preview update:',metaError)}
     if(input.value.trim()===value)input.value='';
   }catch(error){
     notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
