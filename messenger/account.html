@@ -48,8 +48,9 @@ body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[
 <div class="divider">или</div><button class="google" id="googleBtn" type="button">Продолжить с Google</button>
 <div class="message" id="message" role="status"></div>
 </div>
-<div class="account" id="accountPanel"><div class="profile-cover"><span>REDSER ID</span><span class="profile-spark">✦</span></div><div class="userpic" id="userpic">R</div>
-<div class="field"><label for="avatarFile">Аватар профиля</label><input id="avatarFile" type="file" accept="image/*"><small class="muted">Изображение автоматически уменьшится перед сохранением.</small><button class="google" id="removeAvatar" type="button">Убрать аватар</button></div>
+<div class="account" id="accountPanel"><div class="profile-cover"><span>REDSER ID</span><span class="profile-spark">✦</span></div><button class="userpic" id="userpic" type="button" aria-label="Выбрать фотографию профиля" title="Нажми, чтобы открыть галерею">R</button>
+<input id="avatarFile" type="file" accept="image/*" hidden>
+<div class="field avatar-gallery-field"><small class="muted">Нажми на фотографию выше, чтобы открыть галерею и установить новый аватар. Фото автоматически уменьшится.</small><button class="google" id="removeAvatar" type="button">Убрать аватар</button></div>
 <h2 id="accountName">Мой профиль</h2><p class="sub" id="accountEmail"></p><div class="field"><label for="newName">Имя профиля</label><input id="newName" maxlength="40" placeholder="Твоё имя"></div><div class="field"><label for="profileStatus">Статус</label><input id="profileStatus" maxlength="40" placeholder="Например: На связи"></div><div class="field"><label for="profileAbout">О себе</label><textarea id="profileAbout" maxlength="160" rows="3" placeholder="Расскажи немного о себе (до 160 символов)"></textarea></div><button class="primary" id="saveProfile" type="button">Сохранить профиль</button><button class="google" id="signOut" type="button">Выйти из аккаунта</button><div class="message" id="accountMessage" role="status"></div></div>
 <div class="settings-panel" id="themeSettings">
 <h3>Настройки аккаунта</h3><p class="sub">Выбери оформление Redser. Настройка сохранится в этом браузере.</p>
@@ -98,6 +99,8 @@ $('googleBtn').onclick=async()=>{message('');try{await signInWithPopup(auth,prov
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('Сначала введи электронную почту.');return}try{await sendPasswordResetEmail(auth,email);message('Письмо для восстановления отправлено, если такой аккаунт существует.',true)}catch(e){message(readableError(e))}};
 let currentAvatarData='';
 function setAvatarPreview(data){currentAvatarData=data||'';$('userpic').classList.toggle('has-image',!!data);$('userpic').style.backgroundImage=data?'url("'+data+'")':'none';if(!data){const user=auth.currentUser;$('userpic').textContent=(user?.displayName||user?.email||'R').trim()[0].toUpperCase()}}
+$('userpic').addEventListener('click',()=>{if(auth.currentUser)$('avatarFile').click();else message('Сначала войди в аккаунт.')});
+$('userpic').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('avatarFile').click()}});
 $('avatarFile').addEventListener('change',async()=>{
  const file=$('avatarFile').files?.[0];if(!file)return;
  if(!file.type.startsWith('image/')){$('accountMessage').textContent='Выбери файл изображения.';return}
@@ -156,3 +159,4 @@ document.querySelectorAll('.theme-choice').forEach(b=>b.addEventListener('click'
 $('applyCustomTheme').addEventListener('click',()=>{applyTheme({mode:'custom',accent:$('customAccent').value,bg:$('customBackground').value});$('themeMessage').textContent='Твоя цветовая тема применена.';$('themeMessage').className='message ok'});
 try{const saved=JSON.parse(localStorage.getItem(themeKey)||'null');if(saved)applyTheme(saved,false);else applyTheme({mode:'red-black',...themePresets['red-black']},false)}catch(e){applyTheme({mode:'red-black',...themePresets['red-black']},false)}
 </script></body></html>
+<style id="redser-avatar-gallery">.userpic{cursor:pointer;border:3px solid #20232d;color:#fff;padding:0;font:inherit}.userpic:focus-visible{outline:3px solid #ff8790;outline-offset:5px}.avatar-gallery-field{margin-top:8px}.avatar-gallery-field .muted{display:block;margin-bottom:10px}</style>
