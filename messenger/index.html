@@ -65,6 +65,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
   <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><div id="emojiPanel" class="rs-emoji-panel" hidden><div class="rs-sticker-head"><strong>Эмодзи</strong><button type="button" id="closeEmoji" aria-label="Закрыть">×</button></div><div class="rs-emoji-grid"></div></div><form class="composer" id="composer"><div class="composer-tools"><button class="media-tool" id="openEmoji" type="button" title="Эмодзи" aria-label="Эмодзи">☺</button><button class="media-tool sticker-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">▣</button><button class="media-tool" id="attachPhoto" type="button" title="Галерея фотографий" aria-label="Прикрепить фото">📎</button></div><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="media-tool voice-tool" id="voiceMessage" type="button" title="Удерживай для записи голоса; нажми для режима видеокружка" aria-label="Голосовое или видеосообщение">🎙</button><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
+<div id="redserCallModal" class="rs-call-modal" hidden role="dialog" aria-modal="true" aria-label="Звонок"><div class="rs-call-card"><div class="rs-call-status" id="redserCallStatus">Подключение…</div><div class="rs-call-peer" id="redserCallPeer">Собеседник</div><video id="redserRemoteCallMedia" autoplay playsinline></video><video id="redserLocalCallMedia" autoplay muted playsinline></video><button type="button" id="redserHangup" class="rs-call-hangup">Завершить звонок</button></div></div>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
  <div id="publicProfileModal" class="rs-public-profile" role="dialog" aria-modal="true" aria-labelledby="publicProfileName"><section class="rs-public-card"><button type="button" class="rs-info-close" id="publicProfileClose" aria-label="Закрыть">×</button><div class="rs-public-avatar" id="publicProfileAvatar">R</div><h2 id="publicProfileName">Профиль</h2><p id="publicProfileSubtitle">Пользователь Redser</p><div class="rs-public-details" id="publicProfileDetails"></div></section></div>
  <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
@@ -83,6 +84,79 @@ document.getElementById('headerAvatar').addEventListener('click',openCurrentChat
 document.getElementById('headerName').addEventListener('click',openCurrentChatProfile);
 document.getElementById('headerAvatar').style.cursor='pointer';
 document.getElementById('headerName').style.cursor='pointer';
+
+
+let redserCallPc=null,redserCallRef=null,redserCallStream=null,redserCallWatchStop=null,redserCallDocStop=null,redserCallCandidateStop=null,redserCallMode='audio';
+const redserHandledIncoming=new Set();
+function redserCallUi(name,status,mode='audio'){
+ const modal=document.getElementById('redserCallModal');modal.hidden=false;
+ document.getElementById('redserCallPeer').textContent=name||'Собеседник';
+ document.getElementById('redserCallStatus').textContent=status||'Соединение…';
+ document.getElementById('redserRemoteCallMedia').style.display=mode==='video'?'block':'none';
+}
+function redserCloseCallUi(){
+ if(redserCallDocStop){redserCallDocStop();redserCallDocStop=null}
+ if(redserCallCandidateStop){redserCallCandidateStop();redserCallCandidateStop=null}
+ if(redserCallPc){redserCallPc.onicecandidate=null;redserCallPc.close();redserCallPc=null}
+ redserCallStream?.getTracks().forEach(t=>t.stop());redserCallStream=null;
+ ['redserRemoteCallMedia','redserLocalCallMedia'].forEach(id=>{const el=document.getElementById(id);el.pause();el.srcObject=null});
+ document.getElementById('redserCallModal').hidden=true;redserCallRef=null;
+}
+async function redserEndCall(){
+ const ref=redserCallRef;
+ try{if(ref&&activeUser)await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()})}catch(e){console.warn('Call end signal:',e)}
+ redserCloseCallUi();
+}
+function redserCreatePeer(type,localStream){
+ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
+ pc.ontrack=e=>{const remote=document.getElementById('redserRemoteCallMedia');remote.srcObject=e.streams[0];remote.play().catch(()=>{})};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')document.getElementById('redserCallStatus').textContent='На связи';if(['failed','disconnected'].includes(pc.connectionState))document.getElementById('redserCallStatus').textContent='Соединение прервано'};
+ return pc;
+}
+async function startRedserCall(type){
+ if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Чтобы позвонить, открой личный чат с пользователем.';return}
+ try{
+  const snap=await getDoc(doc(db,'conversations',activeConversationId));if(!snap.exists())throw new Error('Беседа не найдена');
+  const members=snap.data().members||[],peerId=members.find(id=>id!==activeUser.uid);
+  if(!peerId||members.length!==2){notice.textContent='Пока звонки доступны в личных чатах один на один.';return}
+  const profile=await getDoc(doc(db,'publicProfiles',peerId)),peerName=profile.exists()?(profile.data().displayName||'Собеседник'):'Собеседник';
+  redserCallMode=type;redserCallStream=await navigator.mediaDevices.getUserMedia(type==='video'?{audio:true,video:true}:{audio:true});
+  redserCallPc=redserCreatePeer(type,redserCallStream);
+  const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=type==='video'?'block':'none';local.play().catch(()=>{});
+  const offer=await redserCallPc.createOffer();await redserCallPc.setLocalDescription(offer);
+  redserCallRef=await addDoc(collection(db,'calls'),{callerId:activeUser.uid,calleeId:peerId,callerName:activeUser.displayName||activeUser.email||'Пользователь',type,status:'ringing',conversationId:activeConversationId,offer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},createdAt:serverTimestamp()});
+  redserCallUi(peerName,'Вызов…',type);
+  redserCallPc.onicecandidate=e=>{if(e.candidate&&redserCallRef)addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),e.candidate.toJSON()).catch(console.error)};
+  let pending=[];
+  redserCallCandidateStop=onSnapshot(collection(db,'calls',redserCallRef.id,'calleeCandidates'),snap=>snap.docChanges().forEach(ch=>{if(ch.type==='added'){const c=new RTCIceCandidate(ch.doc.data());if(redserCallPc?.remoteDescription)redserCallPc.addIceCandidate(c).catch(console.warn);else pending.push(c)}}));
+  redserCallDocStop=onSnapshot(redserCallRef,async d=>{if(!d.exists())return;const data=d.data();if(data.answer&&redserCallPc&&!redserCallPc.remoteDescription){try{await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.answer));for(const c of pending)await redserCallPc.addIceCandidate(c);pending=[];document.getElementById('redserCallStatus').textContent='Соединяем…'}catch(e){console.error('Call answer:',e)}}if(['ended','rejected'].includes(data.status)){notice.textContent=data.status==='rejected'?'Собеседник отклонил звонок.':'Звонок завершён.';redserCloseCallUi()}});
+ }catch(error){redserCloseCallUi();notice.textContent=error.name==='NotAllowedError'?'Разреши доступ к микрофону и камере для звонка.':'Не удалось начать звонок. Проверь подключение и разрешения.';console.error('Redser call start:',error)}
+}
+async function acceptRedserCall(callId,data){
+ try{
+  const ref=doc(db,'calls',callId);redserCallRef=ref;redserCallMode=data.type||'audio';
+  redserCallStream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});
+  redserCallPc=redserCreatePeer(redserCallMode,redserCallStream);
+  const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
+  await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.offer));
+  const answer=await redserCallPc.createAnswer();await redserCallPc.setLocalDescription(answer);
+  await updateDoc(ref,{answer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
+  redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
+  redserCallPc.onicecandidate=e=>{if(e.candidate)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error)};
+  redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>snap.docChanges().forEach(ch=>{if(ch.type==='added')redserCallPc?.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)}));
+  redserCallDocStop=onSnapshot(ref,d=>{if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
+ }catch(error){try{await updateDoc(doc(db,'calls',callId),{status:'rejected',updatedAt:serverTimestamp()})}catch{}redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)}
+}
+function watchRedserIncomingCalls(user){
+ if(redserCallWatchStop){redserCallWatchStop();redserCallWatchStop=null}
+ redserCallWatchStop=onSnapshot(query(collection(db,'calls'),where('calleeId','==',user.uid),where('status','==','ringing')),snap=>{
+  snap.docChanges().forEach(change=>{if(change.type!=='added'||redserHandledIncoming.has(change.doc.id))return;redserHandledIncoming.add(change.doc.id);const data=change.doc.data();const kind=data.type==='video'?'видеозвонок':'аудиозвонок';if(window.confirm('Входящий '+kind+' от '+(data.callerName||'пользователя')+'. Принять?'))acceptRedserCall(change.doc.id,data);else updateDoc(doc(db,'calls',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()}).catch(console.error)});
+ },error=>{console.warn('Incoming call listener:',error);notice.textContent='Не удалось включить приём звонков. Проверь правила Firestore.'});
+}
+document.getElementById('voiceCallButton').addEventListener('click',()=>startRedserCall('audio'));
+document.getElementById('videoCallButton').addEventListener('click',()=>startRedserCall('video'));
+document.getElementById('redserHangup').addEventListener('click',redserEndCall);
 
 const photoViewer=document.getElementById('photoViewer'),photoViewerImage=document.getElementById('photoViewerImage');
 function openPhotoViewer(src){photoViewerImage.src=src;photoViewer.classList.add('open');document.body.style.overflow='hidden'}
@@ -861,6 +935,7 @@ onAuthStateChanged(auth, async user => {
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
+  if(user)watchRedserIncomingCalls(user);else if(redserCallWatchStop){redserCallWatchStop();redserCallWatchStop=null}
   loadRedserUnread();
   const profileName=document.getElementById('profileTopName'),profileAvatar=document.getElementById('profileTopAvatar');
   profileName.textContent=user?(user.displayName||'Мой профиль'):'Войти';
@@ -1303,4 +1378,12 @@ body.rs-compact .chat-item{padding:7px 10px;gap:9px}body.rs-compact .chat-item .
 .redser-video-circle video{width:190px;height:190px;object-fit:cover;border-radius:50%;aspect-ratio:1}
 .header-actions button{min-width:36px}
 @media(max-width:620px){.composer{gap:5px;padding:9px 8px}.composer-tools{gap:3px}.composer .media-tool{width:34px;min-width:34px;height:38px}.composer .voice-tool{width:38px;min-width:38px;height:38px}.composer .send{width:38px;height:38px}.composer #messageInput{font-size:14px;padding:9px 10px}.rs-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+</style>
+<style id="redser-calls">
+.rs-call-modal[hidden]{display:none}.rs-call-modal{position:fixed;inset:0;z-index:150;background:#05070bdc;display:grid;place-items:center;padding:18px}
+.rs-call-card{width:min(440px,100%);background:#191d27;border:1px solid #444b5d;border-radius:22px;padding:22px;display:grid;gap:12px;text-align:center;box-shadow:0 25px 90px #000b}
+.rs-call-status{color:#ff8790;font-weight:700}.rs-call-peer{font-size:21px;font-weight:800}
+#redserRemoteCallMedia{width:100%;max-height:52vh;object-fit:contain;border-radius:15px;background:#090b10}
+#redserLocalCallMedia{position:absolute;width:92px;height:120px;object-fit:cover;right:calc(50% - 190px);top:calc(50% - 170px);border:2px solid #fff;border-radius:12px;background:#111}
+.rs-call-hangup{border:0;border-radius:13px;padding:12px 18px;background:#bd263b;color:#fff;font-weight:800}
 </style>
