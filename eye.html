@@ -49,7 +49,7 @@ h1:after{content:'_';display:inline-block;margin-left:5px;color:#a8c8bc;animatio
 <p id="line">[ connection established ]</p>
 <p class="hint">LOCAL VIEW // NO CAMERA ACCESS</p>
 </main><script>
-const pupil=document.getElementById('pupil'),iris=document.getElementById('irisFibres');
+try{localStorage.setItem('redser_eye_sticker_unlocked_v1','yes')}catch(e){}\nconst pupil=document.getElementById('pupil'),iris=document.getElementById('irisFibres');
 for(let i=0;i<92;i++){const angle=i*Math.PI*2/92,r1=57+(i%5)*2,r2=86-(i%4)*2;const x1=360+Math.cos(angle)*r1,y1=165+Math.sin(angle)*r1,x2=360+Math.cos(angle)*r2,y2=165+Math.sin(angle)*r2;const line=document.createElementNS('http://www.w3.org/2000/svg','path');line.setAttribute('d','M'+x1.toFixed(1)+' '+y1.toFixed(1)+' L'+x2.toFixed(1)+' '+y2.toFixed(1));line.setAttribute('stroke',i%3===0?'#c2a56d':'#344b40');line.setAttribute('stroke-width',i%4===0?'2.2':'1');iris.appendChild(line)}
 function look(x,y){const r=document.querySelector('.eye-svg').getBoundingClientRect();const dx=(x-(r.left+r.width/2))/r.width,dy=(y-(r.top+r.height/2))/r.height;pupil.style.transform='translate('+Math.max(-18,Math.min(18,dx*28))+'px,'+Math.max(-12,Math.min(12,dy*18))+'px)';}
 addEventListener('mousemove',e=>look(e.clientX,e.clientY));
