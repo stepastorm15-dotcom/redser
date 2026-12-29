@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111318">
 <title>redser — Messenger</title>
 <style>
-.global-topbar{height:62px;position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100% - 1468px)/2));background:#10131af2;border-bottom:1px solid #2b3040;backdrop-filter:blur(14px)}.global-brand{font-weight:900;font-size:21px;letter-spacing:.2px}.global-profile{border:1px solid #74303c;background:linear-gradient(135deg,#3b2029,#20151c);color:#fff;border-radius:12px;padding:9px 15px;font-weight:700;display:flex;align-items:center;gap:9px}.global-profile .ico{color:#ff8790}.global-profile:hover{background:#512633}body.arg-blood .global-topbar{background:#190008f2;border-color:#712238}body.arg-blood .global-profile{background:linear-gradient(145deg,#c72b49,#690019);border-color:#d34a60}
+.global-topbar{height:62px;position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100% - 1468px)/2));background:#10131af2;border-bottom:1px solid #2b3040;backdrop-filter:blur(14px)}.global-brand{font-weight:900;font-size:21px;letter-spacing:.2px}.global-profile{border:1px solid #74303c;background:linear-gradient(135deg,#3b2029,#20151c);color:#fff;border-radius:12px;padding:9px 15px;font-weight:700;display:flex;align-items:center;gap:9px}.global-profile .profile-top-avatar{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff5962,#7f1228);border:1px solid #ffffff44;font-size:13px;font-weight:800;background-size:cover;background-position:center}.global-profile:hover{filter:brightness(1.12)}.global-profile:hover{background:#512633}body.arg-blood .global-topbar{background:#190008f2;border-color:#712238}body.arg-blood .global-profile{background:linear-gradient(145deg,#c72b49,#690019);border-color:#d34a60}
 :root{color-scheme:dark;--bg:#0e1015;--panel:#171a22;--panel2:#202430;--line:#2b3040;--muted:#9299aa;--text:#f4f5f8;--red:#ed3d48;--red2:#ff626b;--green:#57c995}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
 button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(280px,390px) 1fr;max-width:1500px;margin:auto;border-left:1px solid #222630;border-right:1px solid #222630}
@@ -33,7 +33,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
 </style>
 </head>
 <body>
-<div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="ico">◉</span><span>Профиль</span></button></div>
+<div class="global-topbar" id="globalTopbar"><div class="global-brand">redser</div><button class="global-profile" id="profileTop"><span class="profile-top-avatar" id="profileTopAvatar">R</span><span id="profileTopName">Профиль</span></button></div>
 <div class="app">
 <aside class="sidebar">
  <div class="brand"><div class="logo">r</div><div><strong>redser</strong><small>MESSENGER</small></div></div>
@@ -487,10 +487,14 @@ function renderFavoriteMessages(items) {
   }
   box.scrollTop = box.scrollHeight;
 }
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
-  profileButton.querySelector('span:last-child').textContent = user ? (user.displayName || 'Аккаунт') : 'Войти';
+  const profileName=document.getElementById('profileTopName'),profileAvatar=document.getElementById('profileTopAvatar');
+  profileName.textContent=user?(user.displayName||'Мой профиль'):'Войти';
+  profileAvatar.textContent=user?(user.displayName||user.email||'R').trim()[0].toUpperCase():'R';
+  profileAvatar.style.backgroundImage='none';
+  if(user){try{const profileSnap=await getDoc(doc(db,'publicProfiles',user.uid));const avatarData=profileSnap.exists()?profileSnap.data().avatarData:'';if(avatarData){profileAvatar.textContent='';profileAvatar.style.backgroundImage='url("'+avatarData+'")'}}catch(e){console.warn('Не удалось загрузить аватар профиля',e)}}
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
   if (!user) {
     if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}
