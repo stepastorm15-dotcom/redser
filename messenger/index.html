@@ -458,7 +458,7 @@ window.redserRenderContacts = async function(){
    const profile=await getDoc(doc(db,'publicProfiles',other));
    const p=profile.exists()?profile.data():{};
    const name=p.displayName||'Пользователь Redser';
-   const row=document.createElement('button');row.type='button';row.className='chat-item';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
+   const row=document.createElement('button');row.type='button';row.className='chat-item';row.dataset.name=name;row.dataset.group='false';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
    const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0].toUpperCase();
    if(p.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+p.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
    const copy=document.createElement('span');copy.className='chat-copy';
