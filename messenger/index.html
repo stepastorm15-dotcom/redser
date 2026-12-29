@@ -50,11 +50,20 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
 <script>
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 let current='Алексей',filter='all';
-function openChat(name,avatar){current=name;$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+const STORE_KEY='redser_demo_messages_v1';
+function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return {}}}
+function saveStore(data){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}
+function renderMessages(name){
+ const all=readStore(),saved=all[name];
+ if(!saved)return;
+ $('#messages').innerHTML='<div class="day">История этого демо-чата</div>';
+ for(const item of saved){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
+}
+function openChat(name,avatar){current=name;$('#headerName').textContent=name;$('#headerAvatar').textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');renderMessages(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){ $('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
-$('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#messageInput'),value=input.value.trim();if(!value)return;const b=document.createElement('div');b.className='bubble mine';b.textContent=value;const time=document.createElement('small');time.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});b.append(time);$('#messages').append(b);input.value='';$('#messages').scrollTop=$('#messages').scrollHeight});
+$('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#messageInput'),value=input.value.trim();if(!value)return;const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const all=readStore();all[current]=all[current]||[];all[current].push({text:value,time,mine:true});saveStore(all);const b=document.createElement('div');b.className='bubble mine';b.textContent=value;const meta=document.createElement('small');meta.textContent=time;b.append(meta);$('#messages').append(b);input.value='';$('#messages').scrollTop=$('#messages').scrollHeight});
 $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 $$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',profile:'Профиль',settings:'Настройки'})[s];if(s==='contacts'||s==='groups'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">Этот раздел будет подключён к реальным аккаунтам на следующем этапе.</div>'}else if(s==='profile'||s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">'+(s==='profile'?'Профиль: настройки имени и аватара появятся после подключения авторизации.':'Настройки приватности и уведомлений появятся после подключения аккаунта.')+'</div>'}else location.reload();showList()}));
