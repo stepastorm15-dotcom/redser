@@ -1015,20 +1015,20 @@ async function sendRedserMedia(type,data,messageText=''){
  if(!activeUser){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
  if(window.current==='Избранное'){
   if(redserMediaSending)return;
-  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
+  if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
   const limit=type==='video'?650000:110000;if(data.length>limit){notice.textContent='Вложение слишком большое для «Избранного».';return}
   const detected=(data.match(/^data:([^,]+),/)||[])[1]||'',mediaType=type==='image'?'image/jpeg':detected.split(';')[0];
   const allowed=type==='image'?mediaType==='image/jpeg':type==='audio'?mediaType.startsWith('audio/')&&['webm','ogg','mp4','mpeg'].includes(mediaType.slice(6)):['video/mp4','video/webm'].includes(mediaType);
   if(!allowed){notice.textContent='Формат вложения не поддерживается.';return}
   redserMediaSending=true;
   try{await addDoc(collection(db,'users',activeUser.uid,'favorites'),{ownerId:activeUser.uid,text:messageText|| (type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео'),createdAt:serverTimestamp(),type,mediaData:data,mediaType});notice.textContent='Сохранено в «Избранном».'}
-  catch(error){notice.textContent='Не удалось сохранить медиа в «Избранном». Возможно, нужно опубликовать обновлённые правила Firestore.';console.error('Redser favorite media:',error)}
+  catch(error){console.error('Redser favorite media failed:',error);notice.textContent='Не удалось сохранить в «Избранном» ('+(error?.code||'unknown')+'): '+(error?.message||'проверь правила Firestore.')}
   finally{redserMediaSending=false}
   return;
  }
  if(!activeConversationId){notice.textContent='Открой подключённый чат.';return}
  if(redserMediaSending){notice.textContent='Подожди: предыдущее вложение ещё отправляется.';return}
- if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^;,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
+ if(!['image','audio','video'].includes(type)||typeof data!=='string'||!/^data:[^,]+;base64,/.test(data)){notice.textContent='Не удалось распознать вложение.';return}
  const limit=type==='video'?650000:110000;
  if(data.length>limit){notice.textContent=type==='video'?'Видео слишком большое для бесплатной отправки через Firestore.':'Вложение слишком большое. Попробуй более короткую запись или меньшее фото.';return}
  const detectedType=(data.match(/^data:([^,]+),/)||[])[1]||'';
@@ -1043,7 +1043,17 @@ async function sendRedserMedia(type,data,messageText=''){
   try{await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage})}
   catch(metaError){console.warn('Redser media chat preview update:',metaError)}
   notice.textContent='Вложение отправлено.';
- }catch(error){notice.textContent='Не удалось отправить вложение. Проверь интернет и публикацию новых правил Firestore.';console.error('Redser media:',error)}
+ }catch(error){
+  console.error('Redser media send failed:',error);
+  const code=error?.code||'unknown';
+  if(code==='permission-denied'){
+    notice.textContent='Firebase отклонил отправку (permission-denied). Проверь, что опубликованы правила Firestore с разрешением mediaData для сообщений.';
+  }else if(code==='invalid-argument'||code==='resource-exhausted'){
+    notice.textContent='Firebase не принял вложение: оно слишком большое или имеет неподдерживаемые данные. Попробуй фото поменьше или более короткую запись.';
+  }else{
+    notice.textContent='Ошибка отправки ('+code+'): '+(error?.message||'проверь интернет и попробуй ещё раз.');
+  }
+ }
  finally{redserMediaSending=false}
 }
 async function compressRedserImage(file){
@@ -1183,7 +1193,7 @@ async function startRedserCapture(){
   redserStream=await navigator.mediaDevices.getUserMedia(redserVoiceMode==='audio'?{audio:true}:{video:{facingMode:'user',width:{ideal:480},height:{ideal:480}},audio:true});
   redserChunks=[];const opts=redserVoiceMode==='audio'?(MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000}:{audioBitsPerSecond:16000}):(MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')?{mimeType:'video/webm;codecs=vp8,opus'}:{});
   redserRecorder=new MediaRecorder(redserStream,opts);redserRecorder.ondataavailable=e=>{if(e.data.size)redserChunks.push(e.data)};
-  redserRecorder.onstop=async()=>{try{const blob=new Blob(redserChunks,{type:redserRecorder?.mimeType||(redserVoiceMode==='audio'?'audio/webm':'video/webm')});if(!blob.size||blob.size>500000){notice.textContent='Запись слишком большая или пустая. Попробуй ещё раз.';return}const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});await sendRedserMedia(redserVoiceMode==='audio'?'audio':'video',data,redserVoiceMode==='audio'?'':'🔵 Видеокружок')}catch(error){notice.textContent='Не удалось подготовить запись.';console.error(error)}finally{resetRedserRecorder()}};
+  redserRecorder.onstop=async()=>{try{const blob=new Blob(redserChunks,{type:redserRecorder?.mimeType||(redserVoiceMode==='audio'?'audio/webm':'video/webm')});if(!blob.size||blob.size>480000){notice.textContent='Запись слишком большая или пустая для бесплатной отправки. Попробуй записать короче.';return}const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});await sendRedserMedia(redserVoiceMode==='audio'?'audio':'video',data,redserVoiceMode==='audio'?'':'🔵 Видеокружок')}catch(error){notice.textContent='Не удалось подготовить запись.';console.error(error)}finally{resetRedserRecorder()}};
   redserRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';redserVoiceTimer=setTimeout(()=>stopRedserCapture(true),8000);if(redserStopRequested)stopRedserCapture(false);notice.textContent=redserVoiceMode==='audio'?'Запись голосового… отпусти кнопку для отправки.':'Запись видеокружка… отпусти кнопку для отправки.';
  }catch(error){resetRedserRecorder();notice.textContent=redserVoiceMode==='audio'?'Разреши доступ к микрофону.':'Разреши доступ к камере и микрофону.';console.error(error)}finally{redserVoiceStarting=false}
 }
