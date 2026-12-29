@@ -1091,12 +1091,23 @@ window.redserOpenConversation = name => {
   if(isCurrent())subtitle.textContent='Нет соединения с беседой';
   console.error(error);
  });
- stopConversation=onSnapshot(query(collection(db,'conversations',openingConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
+ const stopMessageListener=onSnapshot(query(collection(db,'conversations',openingConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
   if(isCurrent())renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
  },error=>{
   if(isCurrent())notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';
   console.error(error);
  });
+ const stopConversationInfoListener=onSnapshot(doc(db,'conversations',openingConversationId),snap=>{
+  if(!isCurrent()||!snap.exists())return;
+  const data=snap.data();if(data.type!=='group')return;
+  const headerName=document.getElementById('headerName'),headerAvatar=document.getElementById('headerAvatar');
+  headerName.textContent=data.title||name;
+  if(data.photoData){headerAvatar.textContent='';headerAvatar.style.backgroundImage='url("'+data.photoData+'")'}
+  else{headerAvatar.style.backgroundImage='none';headerAvatar.textContent='♧'}
+  headerAvatar.style.backgroundSize='cover';headerAvatar.style.backgroundPosition='center';
+  document.getElementById('chatSubtitle').textContent='Группа · синхронизация';
+ },error=>{if(isCurrent())console.warn('Group metadata sync:',error)});
+ stopConversation=()=>{stopMessageListener();stopConversationInfoListener()};
 };
 async function restoreConversations(user){
  const restoreGeneration=redserAuthGeneration;
