@@ -106,7 +106,8 @@ async function showPublicProfile(uid){
   const addDetail=(label,value)=>{if(!value)return;const item=document.createElement('div');item.className='rs-public-detail';const small=document.createElement('small');small.textContent=label;const strong=document.createElement('strong');strong.textContent=value;item.append(small,strong);details.append(item)};
   addDetail('Имя',displayName);
   if(p.emailVisible===true)addDetail('Электронная почта',p.email||'');
-  addDetail('Статус','В Redser');
+  addDetail('Статус',p.status||'');
+  addDetail('О себе',p.about||'');
  }catch(error){nameEl.textContent='Не удалось загрузить профиль';sub.textContent='Проверь подключение и правила Firestore.';console.error('Redser public profile:',error)}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePublicProfile()});
