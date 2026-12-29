@@ -291,8 +291,9 @@ async function acceptRedserCall(callId,data){
   };
   const answer=await callPc.createAnswer();if(!isCurrent()||redserCallPc!==callPc)return;
   await callPc.setLocalDescription(answer);if(!isCurrent()||redserCallPc!==callPc)return;
-  await updateDoc(ref,{answer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
+  const accepted=await runTransaction(db,async tx=>{const latest=await tx.get(ref);if(!latest.exists()||latest.data().status!=='ringing')return false;tx.update(ref,{answer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});return true});
   if(!isCurrent()||redserCallPc!==callPc){if(redserCallRef===ref)redserCloseCallUi();return}
+  if(!accepted){redserCloseCallUi();return}
   redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
   redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added')callPc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)})});
   redserCallDocStop=onSnapshot(ref,d=>{if(!isCurrent()||redserCallPc!==callPc)return;if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
@@ -797,7 +798,7 @@ body.arg-blood:after{
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence, indexedDBLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where, getDocs, getDoc, doc, updateDoc, setDoc, deleteDoc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: 'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',
   authDomain: 'redser-messenger.firebaseapp.com',
