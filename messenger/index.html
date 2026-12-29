@@ -76,5 +76,67 @@ $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener
 saveChats(['Избранное']);
 Object.keys(readStore()).forEach(name=>{if(name!=='Избранное'){const all=readStore();delete all[name];saveStore(all)}});
 </script>
-</body>
+
+<style>
+body.arg-blood{background:#180006!important;color:#ffe1e5!important}
+body.arg-blood .sidebar,body.arg-blood .list,body.arg-blood .content{background:radial-gradient(ellipse at top,#570014,#160005 75%)!important}
+body.arg-blood .panel,body.arg-blood .chat-item.selected,body.arg-blood .bubble{background:linear-gradient(145deg,#6b0018,#29000b)!important;border:1px solid #a51d35}
+body.arg-blood .avatar,body.arg-blood .logo,body.arg-blood .welcome-mark{background:radial-gradient(circle,#ff536a,#760016)!important;color:#fff!important;animation:argBeat 1s infinite}
+body.arg-blood .avatar{font-size:0!important}body.arg-blood .avatar:after{content:'♥';font-size:22px}
+body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!important;color:#fff!important;box-shadow:inset 0 0 15px #ff9aa044;animation:argBeat 1.15s infinite}
+@keyframes argBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.045)}30%{transform:scale(1)}45%{transform:scale(1.02)}}
+#samOffer{margin:10px 14px;padding:12px;border:1px solid #80313d;border-radius:13px;background:#28151b;color:#f7dce0;font-size:13px}
+#samOffer button,#argHeart{margin-top:8px}
+#argHeart{display:none;position:fixed;right:18px;bottom:84px;z-index:10;border:0;border-radius:50%;width:58px;height:58px;font-size:25px}
+</style>
+<script>
+(function(){
+ const seen=localStorage.getItem('redser_arg_eye_visited')==='1';
+ const stageKey='redser_arg_sam_stage',countKey='redser_arg_sam_questions',bloodKey='redser_arg_blood';
+ let stage=Number(localStorage.getItem(stageKey)||0),count=Number(localStorage.getItem(countKey)||0);
+ const storeKey='redser_demo_messages_v1';
+ function all(){try{return JSON.parse(localStorage.getItem(storeKey)||'{}')}catch(e){return {}}}
+ function save(x){localStorage.setItem(storeKey,JSON.stringify(x))}
+ function addBubble(text,mine){
+  const b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=text;
+  if(!mine&&stage===1){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+   [['Да','yes'],['Нет','no']].forEach(function(v){const q=document.createElement('button');q.className='secondary';q.textContent=v[0];q.onclick=function(){if(v[1]==='yes'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();addBubble('Тогда смотри внимательнее. Я оставил тебе кое-что.',false)}else{stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Когда захочешь, просто напиши: да.',false)}};row.appendChild(q)});b.appendChild(row)}
+  document.getElementById('messages').appendChild(b);document.getElementById('messages').scrollTop=999999;
+ }
+ function applyBlood(){
+  document.body.classList.add('arg-blood');document.title='Blood';
+  document.querySelectorAll('.brand strong').forEach(x=>x.textContent='Blood');
+  document.querySelectorAll('.avatar').forEach(x=>x.textContent='♥');
+  let heart=document.getElementById('argHeart');if(!heart){heart=document.createElement('button');heart.id='argHeart';heart.textContent='♥';heart.title='Архив';heart.onclick=function(){location.href='../story.html'};document.body.appendChild(heart)}
+  heart.style.display='block';localStorage.setItem(bloodKey,'1');
+ }
+ function botReply(message){
+  const m=message.toLowerCase();count++;localStorage.setItem(countKey,String(count));
+  if(stage===3&&m.trim()==='да'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();return 'Ты всё-таки решился. Нажми на сердце, когда будешь готов.'}
+  if(count>=8)return 'Бьющееся сердце. Пульсирующее мясо. Текущая кровь по венам.';
+  if(stage===0){stage=1;localStorage.setItem(stageKey,'1');return 'Так ты нашёл это. Значит, ты хочешь узнать правду.'}
+  if(m.includes('кто')||m.includes('ты'))return 'Я — Сэм. Но это имя тебе ничего не объяснит.';
+  if(m.includes('redser')||m.includes('птич'))return 'Красная птица появилась здесь не случайно. Посмотри на архив.';
+  if(m.includes('vpn'))return 'Ты нажал на кнопку, хотя тебя предупреждали.';
+  if(m.includes('правда')||m.includes('почему'))return 'Ответ спрятан в старой газетной вырезке.';
+  if(m.includes('?'))return 'Не каждый вопрос приближает к ответу.';
+  return 'Я понял. Но пока рано говорить больше.';
+ }
+ if(seen){
+  if(typeof addChatToList==='function'){addChatToList('Сэм');const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');if(item){item.querySelector('.preview').textContent='Ты нашёл его.';item.querySelector('.time').textContent='…';item.addEventListener('click',function(){openChat('Сэм','♥')})}}
+  const offer=document.createElement('div');offer.id='samOffer';offer.innerHTML='Кажется, теперь можно написать Сэму.<br><button class="primary" id="askSam">Написать Сэму? Что?</button>';
+  const listHead=document.querySelector('.list-head');if(listHead)listHead.after(offer);
+  document.getElementById('askSam').onclick=function(){openChat('Сэм','♥');addBubble('Что?','');addBubble('Я слушаю.',false)};
+ }
+ if(localStorage.getItem(bloodKey)==='1')applyBlood();
+ const form=document.getElementById('composer');
+ form.addEventListener('submit',function(e){
+  if(typeof current==='undefined'||current!=='Сэм')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const input=document.getElementById('messageInput'),value=input.value.trim();if(!value)return;
+  addBubble(value,true);input.value='';
+  const reply=botReply(value);setTimeout(function(){addBubble(reply,false);const data=all();data['Сэм']=data['Сэм']||[];data['Сэм'].push({text:value,time:'сейчас',mine:true},{text:reply,time:'сейчас',mine:false});save(data)},450);
+ },true);
+})();
+</script></body>
 </html>
