@@ -8,6 +8,7 @@ function look(x,y){var r=eye.getBoundingClientRect(),dx=(x-(r.left+r.width/2))/r
 addEventListener('mousemove',function(e){look(e.clientX,e.clientY)});
 addEventListener('touchstart',function(e){var t=e.touches[0];if(t)look(t.clientX,t.clientY)},{passive:true});
 addEventListener('touchmove',function(e){var t=e.touches[0];if(t)look(t.clientX,t.clientY)},{passive:true});
-setTimeout(function(){var line=document.getElementById('line');line.textContent='Раз ты сюда зашёл, тогда не ищи в мессенджере Redser Сэма.';if('speechSynthesis'in window){var msg=new SpeechSynthesisUtterance(line.textContent);msg.lang='ru-RU';speechSynthesis.speak(msg)}},2500);
+var visits=Number(localStorage.getItem('redser_arg_eye_visits')||0)+1;localStorage.setItem('redser_arg_eye_visits',String(visits));
+setTimeout(function(){var line=document.getElementById('line');line.textContent=visits>1?'Ты плохо, похоже, расслышал, раз снова зашёл.':'Раз ты сюда зашёл, тогда не ищи в мессенджере Redser Сэма.';if('speechSynthesis'in window){var msg=new SpeechSynthesisUtterance(line.textContent);msg.lang='ru-RU';speechSynthesis.speak(msg)}},2500);
 localStorage.setItem('redser_arg_eye_visited','1');
 </script></body></html>
