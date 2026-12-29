@@ -162,7 +162,8 @@ service cloud.firestore {
 })
         && request.resource.data.createdAt is timestamp
         && request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'imageData', 'createdAt']);
-      allow update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
 
     match /chatRequests/{requestId} {
