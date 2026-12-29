@@ -1267,6 +1267,10 @@ function renderFavoriteMessages(items) {
 }
 onAuthStateChanged(auth, async user => {
   const authGeneration = ++redserAuthGeneration;
+  // Close any call belonging to the previous account before binding new listeners.
+  const previousCallRef=redserCallRef;
+  if(previousCallRef)updateDoc(previousCallRef,{status:'ended',updatedAt:serverTimestamp()}).catch(error=>console.warn('Previous account call cleanup:',error));
+  if(previousCallRef||redserCallPc||redserCallStream)redserCloseCallUi();
   if(stopProfileWatch){stopProfileWatch();stopProfileWatch=null}
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
