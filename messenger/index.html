@@ -458,8 +458,8 @@ async function startDirectChat(){
   if(found.empty){notice.textContent='Пользователь не найден. Он должен хотя бы раз войти в Redser.';return}
   const target=found.docs[0],targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
   if(p.chatConsent){
-   const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',activeUser.uid),where('toId','==',targetId),where('status','==','pending')));
-   if(pending.empty)await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
+   const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',activeUser.uid)));
+   if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending'))await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
    notice.textContent='Запрос отправлен. Чат появится, когда пользователь даст согласие.';return;
   }
   const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
@@ -504,11 +504,11 @@ onAuthStateChanged(auth, user => {
   notice.textContent = 'Аккаунт подключён. «Избранное» синхронизируется через Firebase между твоими устройствами.';
   getDoc(doc(db,'publicProfiles',user.uid)).then(profile=>{notificationsEnabled=profile.exists()&&profile.data().notificationsEnabled===true}).catch(()=>{});
   if(stopChatRequests)stopChatRequests();
-  stopChatRequests=onSnapshot(query(collection(db,'chatRequests'),where('toId','==',user.uid),where('status','==','pending')),async snap=>{
+  stopChatRequests=onSnapshot(query(collection(db,'chatRequests'),where('toId','==',user.uid)),async snap=>{
    for(const change of snap.docChanges()){
     if(change.type!=='added'||handledChatRequests.has(change.doc.id))continue;
+    const req=change.doc.data();if(req.status!=='pending')continue;
     handledChatRequests.add(change.doc.id);
-    const req=change.doc.data();
     const accept=window.confirm((req.fromName||'Пользователь')+' хочет начать с тобой чат. Принять запрос?');
     try{
      if(accept){
