@@ -1531,7 +1531,7 @@ document.getElementById('composer').addEventListener('submit', async event => {
       await addDoc(collection(db,'users',sendingUid,'favorites'),{
         ownerId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
       });
-      input.value='';
+      if(input.value.trim()===value)input.value='';
       notice.textContent='Сохранено в «Избранном».';
     }catch(error){
       notice.textContent='Не удалось сохранить заметку ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
