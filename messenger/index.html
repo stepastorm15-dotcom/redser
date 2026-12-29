@@ -91,6 +91,38 @@ body.arg-blood button{background:radial-gradient(ellipse,#f34b62,#7b0019)!import
 #argHeart{display:none;position:fixed;right:18px;bottom:84px;z-index:10;border:0;border-radius:50%;width:58px;height:58px;font-size:25px}
 
 /* Blood: tactile, organic horror styling without graphic imagery */
+/* Fibrous organic material across the whole Blood interface */
+body.arg-blood{
+ background-color:#090002!important;
+ background-image:
+ repeating-linear-gradient(17deg,transparent 0 7px,#ff87901a 8px,#3c000d66 10px,transparent 14px),
+ repeating-linear-gradient(103deg,#260008 0 4px,#8d1028 5px,#3a000d 8px,#b72c42 10px,#260008 14px),
+ radial-gradient(ellipse at 30% 20%,#b52a42 0,transparent 36%),
+ radial-gradient(ellipse at 75% 80%,#570014 0,transparent 42%)!important;
+}
+body.arg-blood .sidebar,body.arg-blood .list,body.arg-blood .content,
+body.arg-blood .panel,body.arg-blood .chat-item.selected,body.arg-blood .bubble,
+body.arg-blood .global-topbar,body.arg-blood .notice,body.arg-blood .composer{
+ background-color:#29000b!important;
+ background-image:
+ repeating-linear-gradient(24deg,transparent 0 5px,#ff9aa01c 6px,#56001688 8px,transparent 12px),
+ repeating-linear-gradient(112deg,#4b0718 0 5px,#9c2036 6px,#35000d 10px,#75162a 13px,#3a000d 17px),
+ radial-gradient(ellipse at 35% 20%,#bd435455,transparent 52%)!important;
+ border-color:#a92b43!important;
+ box-shadow:inset 0 0 24px #13000688;
+}
+body.arg-blood .chat-item,body.arg-blood .chat-header,body.arg-blood .profile-mini,
+body.arg-blood .search input,body.arg-blood .composer input,body.arg-blood .secondary{
+ background-color:#31000d!important;
+ background-image:repeating-linear-gradient(35deg,transparent 0 4px,#ffc0c022 5px,#480012 7px,transparent 10px),repeating-linear-gradient(120deg,#792039 0 4px,#4c0015 7px,#9c3048 10px,#5a0019 14px)!important;
+ border-color:#a83b50!important;
+}
+body.arg-blood button,body.arg-blood .primary,body.arg-blood .send{
+ background-color:#780d25!important;
+ background-image:repeating-linear-gradient(35deg,transparent 0 4px,#ffc0c022 5px,#480012 7px,transparent 10px),repeating-linear-gradient(120deg,#a92540 0 4px,#4c0015 7px,#c13b52 10px,#5a0019 14px)!important;
+ border:1px solid #d45b6d!important;
+ box-shadow:inset 0 0 15px #ffb0b044,0 0 18px #f0003b55!important;
+}
 body.arg-blood .avatar,
 body.arg-blood .logo,
 body.arg-blood .welcome-mark{
