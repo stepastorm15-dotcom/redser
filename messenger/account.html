@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111318"><title>Аккаунт — redser</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1015;--panel:#171a22;--line:#2b3040;--muted:#9299aa;--text:#f4f5f8;--red:#ed3d48;--red2:#ff626b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#38202a,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{height:68px;border-bottom:1px solid #292d39;background:#11141bdc;display:flex;align-items:center;padding:0 max(20px,calc((100% - 1040px)/2));gap:12px}
+.brand{font-size:22px;font-weight:850;letter-spacing:.2px}.bird{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#ff5962,#c71f32);display:grid;place-items:center;font-size:21px}
+a{color:#ff8790;text-decoration:none}.wrap{max-width:1040px;margin:48px auto;padding:0 20px;display:grid;grid-template-columns:1fr minmax(320px,440px);gap:44px;align-items:center}
+.intro h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0 0 16px}.intro p{color:var(--muted);font-size:17px;max-width:470px}.accent{color:#ff6b78}.points{display:grid;gap:12px;margin-top:28px;color:#c5c9d3}.point{display:flex;gap:10px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;background:#ff5968;box-shadow:0 0 14px #ff596866}
+.card{background:linear-gradient(160deg,#1d202a,#141720);border:1px solid #343847;border-radius:23px;padding:26px;box-shadow:0 24px 80px #0006}.card h2{margin:0 0 5px;font-size:24px}.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#10131a;padding:4px;border-radius:12px;margin-bottom:20px}.tabs button{border:0;background:transparent;color:var(--muted);padding:10px;border-radius:9px;font:inherit;cursor:pointer}.tabs button.active{background:#34303a;color:#fff}
+.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:12px;color:#c3c7d1}.field input{width:100%;padding:13px 14px;border:1px solid #383e4d;border-radius:11px;background:#10141c;color:#fff;font:inherit;outline:none}.field input:focus{border-color:#e34b5b;box-shadow:0 0 0 3px #e34b5b20}
+.primary,.google,.linkbtn{width:100%;border-radius:11px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer}.primary{border:0;background:linear-gradient(135deg,#ff6570,#c91f39);color:white;margin-top:8px}.google{background:#252a35;color:#f2f3f6;border:1px solid #3a4050;margin-top:10px}.linkbtn{background:transparent;color:#ff8790;border:0;margin-top:5px;font-size:13px}
+.divider{display:flex;align-items:center;gap:12px;color:#777f90;font-size:11px;margin:17px 0}.divider:before,.divider:after{content:'';height:1px;background:#333846;flex:1}
+.message{min-height:22px;margin-top:12px;color:#ff9ca4;font-size:12px}.message.ok{color:#7fe0ad}
+.account{display:none}.account.show{display:block}.auth.hide{display:none}.userpic{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#ff5962,#7f1228);display:grid;place-items:center;font-size:29px;font-weight:800;margin-bottom:16px}.muted{color:var(--muted);font-size:13px}.back{color:#c3c7d1;font-size:13px}
+@media(max-width:800px){.wrap{grid-template-columns:1fr;max-width:500px;margin:28px auto;gap:20px}.intro{text-align:center}.intro p{margin:0 auto}.points{display:none}.intro h1{font-size:34px}.card{padding:22px}}
+</style></head>
+<body>
+<header><div class="bird">r</div><div class="brand">redser <span class="muted">/ аккаунт</span></div><div style="margin-left:auto"><a href="./index.html">← Вернуться в мессенджер</a></div></header>
+<main class="wrap">
+<section class="intro"><h1>Твой redser.<br><span class="accent">Твой аккаунт.</span></h1><p>Войди, чтобы управлять профилем, или создай аккаунт. Здесь находится отдельная страница входа и регистрации Redser.</p><div class="points"><div class="point"><span class="dot"></span>Единый профиль Redser</div><div class="point"><span class="dot"></span>Вход по электронной почте</div><div class="point"><span class="dot"></span>Бесплатно, без подписок</div></div></section>
+<section class="card">
+<div class="auth" id="authPanel"><h2 id="formTitle">С возвращением</h2><p class="sub" id="formSub">Войди в свой аккаунт Redser</p>
+<div class="tabs"><button class="active" id="loginTab" type="button">Вход</button><button id="registerTab" type="button">Регистрация</button></div>
+<form id="authForm">
+<div class="field" id="nameField" hidden><label for="displayName">Как тебя называть?</label><input id="displayName" autocomplete="name" maxlength="40" placeholder="Имя в Redser"></div>
+<div class="field"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"></div>
+<div class="field"><label for="password">Пароль</label><input id="password" type="password" minlength="6" autocomplete="current-password" required placeholder="Не менее 6 символов"></div>
+<button class="primary" id="submitBtn" type="submit">Войти</button>
+</form>
+<button class="linkbtn" id="forgotBtn" type="button">Забыли пароль?</button>
+<div class="divider">или</div><button class="google" id="googleBtn" type="button">Продолжить с Google</button>
+<div class="message" id="message" role="status"></div>
+</div>
+<div class="account" id="accountPanel"><div class="userpic" id="userpic">R</div><h2 id="accountName">Мой профиль</h2><p class="sub" id="accountEmail"></p><div class="field"><label for="newName">Имя профиля</label><input id="newName" maxlength="40" placeholder="Твоё имя"></div><button class="primary" id="saveProfile" type="button">Сохранить профиль</button><button class="google" id="signOut" type="button">Выйти из аккаунта</button><div class="message" id="accountMessage" role="status"></div></div>
+<p class="muted" style="margin:18px 0 0;font-size:11px">Не вводи здесь пароль от других сайтов. Данные авторизации обрабатываются Firebase.</p>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,onAuthStateChanged,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+const firebaseConfig={apiKey:'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',authDomain:'redser-messenger.firebaseapp.com',projectId:'redser-messenger',storageBucket:'redser-messenger.firebasestorage.app',messagingSenderId:'346636740698',appId:'1:346636740698:web:d5b05c5f62e5896fde9063'};
+const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
+let mode='login';
+const $=id=>document.getElementById(id);
+function message(text,ok=false){$('message').textContent=text;$('message').className='message'+(ok?' ok':'')}
+function setMode(next){mode=next;const reg=mode==='register';$('loginTab').classList.toggle('active',!reg);$('registerTab').classList.toggle('active',reg);$('nameField').hidden=!reg;$('formTitle').textContent=reg?'Создать аккаунт':'С возвращением';$('formSub').textContent=reg?'Зарегистрируй свой Redser ID':'Войди в свой аккаунт Redser';$('submitBtn').textContent=reg?'Зарегистрироваться':'Войти';$('forgotBtn').hidden=reg;$('password').autocomplete=reg?'new-password':'current-password';message('')}
+$('loginTab').onclick=()=>setMode('login');$('registerTab').onclick=()=>setMode('register');
+function readableError(e){const map={'auth/email-already-in-use':'Этот адрес уже зарегистрирован. Попробуй войти.','auth/invalid-email':'Проверь адрес электронной почты.','auth/weak-password':'Пароль слишком простой. Используй не менее 6 символов.','auth/invalid-credential':'Неверная почта или пароль.','auth/popup-closed-by-user':'Окно входа было закрыто.','auth/unauthorized-domain':'Домен сайта не добавлен в разрешённые домены Firebase.','auth/network-request-failed':'Нет соединения. Проверь интернет.'};return map[e.code]||'Не удалось выполнить действие. Попробуй ещё раз.'}
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();message('');const email=$('email').value.trim(),password=$('password').value;const btn=$('submitBtn');btn.disabled=true;try{if(mode==='register'){const cred=await createUserWithEmailAndPassword(auth,email,password);const name=$('displayName').value.trim();if(name)await updateProfile(cred.user,{displayName:name})}else await signInWithEmailAndPassword(auth,email,password)}catch(err){message(readableError(err))}finally{btn.disabled=false}});
+$('googleBtn').onclick=async()=>{message('');try{await signInWithPopup(auth,provider)}catch(e){message(readableError(e))}};
+$('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('Сначала введи электронную почту.');return}try{await sendPasswordResetEmail(auth,email);message('Письмо для восстановления отправлено, если такой аккаунт существует.',true)}catch(e){message(readableError(e))}};
+onAuthStateChanged(auth,user=>{if(user){$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
+$('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName').value.trim();if(!name){$('accountMessage').textContent='Введи имя профиля.';return}try{await updateProfile(user,{displayName:name});$('accountName').textContent=name;$('userpic').textContent=name[0].toUpperCase();$('accountMessage').textContent='Профиль обновлён.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent=readableError(e)}};
+$('signOut').onclick=()=>signOut(auth);
+</script></body></html>
