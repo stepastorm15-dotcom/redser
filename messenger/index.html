@@ -280,4 +280,70 @@ body.arg-blood .composer input{border-color:#873047;background:#1e0009}
   setTimeout(function(){addBubble(reply,false)},350);
  },true);
 })();
-</script></body>
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const firebaseConfig = {
+  apiKey: 'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',
+  authDomain: 'redser-messenger.firebaseapp.com',
+  projectId: 'redser-messenger',
+  storageBucket: 'redser-messenger.firebasestorage.app',
+  messagingSenderId: '346636740698',
+  appId: '1:346636740698:web:d5b05c5f62e5896fde9063'
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const profileButton = document.getElementById('profileTop');
+const notice = document.querySelector('.notice');
+let stopFavorites = null, activeUser = null, sending = false;
+function renderFavoriteMessages(items) {
+  const box = document.getElementById('messages');
+  if (window.current !== 'Избранное') return;
+  box.innerHTML = '<div class="day">Избранное · синхронизация Firebase</div>';
+  for (const item of items) {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble mine';
+    bubble.textContent = item.text;
+    const meta = document.createElement('small');
+    meta.textContent = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ru-RU') : 'синхронизируется';
+    bubble.append(meta); box.append(bubble);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+onAuthStateChanged(auth, user => {
+  activeUser = user;
+  profileButton.querySelector('span:last-child').textContent = user ? (user.displayName || 'Аккаунт') : 'Войти';
+  if (stopFavorites) { stopFavorites(); stopFavorites = null; }
+  if (!user) {
+    notice.textContent = 'Гостевой режим: заметки хранятся только в этом браузере. Войди в профиль, чтобы включить синхронизацию «Избранного».';
+    return;
+  }
+  notice.textContent = 'Аккаунт подключён. «Избранное» синхронизируется через Firebase между твоими устройствами.';
+  const ref = collection(db, 'users', user.uid, 'favorites');
+  stopFavorites = onSnapshot(query(ref, orderBy('createdAt', 'asc')), snap => {
+    renderFavoriteMessages(snap.docs.map(d => d.data()));
+  }, error => {
+    notice.textContent = 'Firebase не разрешил синхронизацию. Проверь публикацию firestore.rules в консоли Firebase.';
+    console.error('Redser Favorites sync:', error);
+  });
+});
+document.getElementById('composer').addEventListener('submit', async event => {
+  if (!activeUser || window.current !== 'Избранное') return;
+  const input = document.getElementById('messageInput'), value = input.value.trim();
+  if (!value || sending) return;
+  event.preventDefault(); event.stopImmediatePropagation(); sending = true;
+  try {
+    await addDoc(collection(db, 'users', activeUser.uid, 'favorites'), {
+      ownerId: activeUser.uid, text: value, createdAt: serverTimestamp()
+    });
+    input.value = '';
+  } catch (error) {
+    notice.textContent = 'Не удалось сохранить заметку в Firebase. Проверь правила Firestore и интернет.';
+    console.error('Redser Favorites send:', error);
+  } finally { sending = false; }
+}, true);
+</script>
+</body>
