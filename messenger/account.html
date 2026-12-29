@@ -43,8 +43,9 @@ a{color:#ff8790;text-decoration:none}.wrap{max-width:1040px;margin:48px auto;pad
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,onAuthStateChanged,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyCeWKpKPiAX9kI4PoGk2rMT3jPwqnMHoX0',authDomain:'redser-messenger.firebaseapp.com',projectId:'redser-messenger',storageBucket:'redser-messenger.firebasestorage.app',messagingSenderId:'346636740698',appId:'1:346636740698:web:d5b05c5f62e5896fde9063'};
-const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
 let mode='login';
 const $=id=>document.getElementById(id);
 function message(text,ok=false){$('message').textContent=text;$('message').className='message'+(ok?' ok':'')}
@@ -54,7 +55,7 @@ function readableError(e){const map={'auth/email-already-in-use':'Этот ад�
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();message('');const email=$('email').value.trim(),password=$('password').value;const btn=$('submitBtn');btn.disabled=true;try{if(mode==='register'){const cred=await createUserWithEmailAndPassword(auth,email,password);const name=$('displayName').value.trim();if(name)await updateProfile(cred.user,{displayName:name})}else await signInWithEmailAndPassword(auth,email,password)}catch(err){message(readableError(err))}finally{btn.disabled=false}});
 $('googleBtn').onclick=async()=>{message('');try{await signInWithPopup(auth,provider)}catch(e){message(readableError(e))}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('Сначала введи электронную почту.');return}try{await sendPasswordResetEmail(auth,email);message('Письмо для восстановления отправлено, если такой аккаунт существует.',true)}catch(e){message(readableError(e))}};
-onAuthStateChanged(auth,user=>{if(user){$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
+onAuthStateChanged(auth,async user=>{if(user){try{await setDoc(doc(db,'publicProfiles',user.uid),{email:(user.email||'').toLowerCase(),displayName:user.displayName||'',updatedAt:serverTimestamp()},{merge:true})}catch(e){console.error('Redser public profile sync:',e)}$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
 $('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName').value.trim();if(!name){$('accountMessage').textContent='Введи имя профиля.';return}try{await updateProfile(user,{displayName:name});$('accountName').textContent=name;$('userpic').textContent=name[0].toUpperCase();$('accountMessage').textContent='Профиль обновлён.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent=readableError(e)}};
 $('signOut').onclick=()=>signOut(auth);
 </script></body></html>
