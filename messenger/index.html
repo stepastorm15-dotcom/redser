@@ -302,7 +302,7 @@ async function acceptRedserCall(callId,data){
   redserCallDocStop=onSnapshot(ref,d=>{if(!isCurrent()||redserCallPc!==callPc)return;if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
  }catch(error){
   if(!isCurrent())return;
-  try{await updateDoc(ref,{status:'rejected',updatedAt:serverTimestamp()})}catch{}
+  try{await redserRejectRingingCall(ref)}catch{}
   if(!isCurrent())return;
   redserCloseCallUi();notice.textContent='Не удалось принять звонок. Проверь разрешения камеры и микрофона.';console.error('Redser call accept:',error)
  }finally{if(callAttempt===redserCallAttempt)redserCallStarting=false}
