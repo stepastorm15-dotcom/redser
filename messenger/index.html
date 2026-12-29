@@ -89,7 +89,7 @@ $('#composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#
 $('#search').addEventListener('input',e=>$$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(e.target.value.toLowerCase())?'flex':'none'));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';const empty=document.createElement('div');empty.style.cssText='padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6';empty.textContent=section==='contacts'?'Пока нет контактов. Здесь будут отображаться люди, которых ты добавишь.':'Пока нет групп. Здесь будут отображаться созданные тобой группы.';$('#chatList').append(empty)}
-$$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',settings:'Настройки'})[s];$('#profileTop').style.visibility=s==='settings'?'hidden':'visible';if(s==='contacts'||s==='groups'){renderDirectory(s)}else if(s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">Настройки приватности и уведомлений появятся после подключения аккаунта.</div>'}else location.reload();showList()}));
+$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{const s=btn.dataset.section;if(s==='settings'){location.href='account.html';return}$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s];$('#profileTop').style.visibility='visible';if(s==='contacts'||s==='groups')renderDirectory(s);else location.reload();showList()}));
 function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const clean=name.trim();const chats=readChats();if(!chats.includes(clean)){chats.push(clean);saveChats(chats)}addChatToList(clean);$('.chat-item').forEach(x=>x.classList.toggle('selected',x.dataset.name===clean));openChat(clean,clean[0].toUpperCase())}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
 saveChats(['Избранное']);
@@ -308,7 +308,7 @@ body.arg-blood:after{
   {keys:['как добавить контакт','добавить человека','добавить друга','добавить пользователя','как найти контакт'],answer:'Открой раздел «Контакты». В этой демо-версии там показаны примеры контактов; поиск реальных пользователей ещё не подключён.'},
   {keys:['как создать группу','создать групповои чат','групповой чат','добавить в группу','как сделать группу'],answer:'Раздел «Группы» пока демонстрационный. Создание настоящих групп и приглашения участников ещё разрабатываются.'},
   {keys:['как изменить имя','поменять имя','изменить профиль','настроить профиль','редактировать профиль','как поменять аватар','сменить аватар'],answer:'Открой «Профиль». Настоящее редактирование имени и аватара пока не подключено в этой версии.'},
-  {keys:['уведомления','настроить уведомления','отключить уведомления','настройки приватности','безопасность аккаунта','настройки приложения'],answer:'Открой раздел «Настройки». Сейчас он показывает заглушку: уведомления и настройки приватности ещё не подключены.'},
+  {keys:['уведомления','настроить уведомления','отключить уведомления','настройки приватности','безопасность аккаунта','настройки приложения','как сменить тему','поменять тему','цвет приложения'],answer:'Нажми на кнопку профиля вверху, открой «Настройки аккаунта» и выбери одну из готовых цветовых тем или настрой свои два цвета.'},
   {keys:['сообщения сохраняются','где хранятся сообщения','сохраняется ли переписка','синхронизация','почему сообщения не отправляются'],answer:'Сейчас сообщения сохраняются только в локальном хранилище этого браузера. Они не синхронизируются и не доставляются другим людям.'},
   {keys:['как удалить чат','удалить переписку','очистить чат','удалить сообщения'],answer:'Удаление переписки пока не реализовано. Не сохраняй в демо-чате секретные или личные данные.'},
   {keys:['как сохранить в избранное','сохранить сообщение','добавить в избранное','что такое избранное','как пользоваться избранным'],answer:'«Избранное» — личный демонстрационный чат для заметок. Открой его в списке и отправь туда текст, который хочешь сохранить. Пока данные остаются только в этом браузере.'},
@@ -602,4 +602,63 @@ body.arg-blood .global-profile .ico:after{content:"🫀";font-size:20px!importan
 }
 </style>
 
+
+<style id="redser-theme-system">
+body:not(.arg-blood){background:var(--rs-bg,#0e1015)!important;color:var(--rs-text,#f4f5f8)!important}
+body:not(.arg-blood) .global-topbar,
+body:not(.arg-blood) .sidebar,
+body:not(.arg-blood) .list,
+body:not(.arg-blood) .content,
+body:not(.arg-blood) .chat-view{background:var(--rs-bg,#0e1015)!important;color:var(--rs-text,#f4f5f8)!important}
+body:not(.arg-blood) .global-topbar,
+body:not(.arg-blood) .sidebar,
+body:not(.arg-blood) .list,
+body:not(.arg-blood) .chat-header,
+body:not(.arg-blood) .composer,
+body:not(.arg-blood) .notice{border-color:var(--rs-accent,#ed3d48)!important}
+body:not(.arg-blood) .profile-mini,
+body:not(.arg-blood) .chat-item,
+body:not(.arg-blood) .search input,
+body:not(.arg-blood) .composer input,
+body:not(.arg-blood) .bubble,
+body:not(.arg-blood) .notice,
+body:not(.arg-blood) .nav button.active{background:var(--rs-panel,#171a22)!important;color:var(--rs-text,#f4f5f8)!important}
+body:not(.arg-blood) .primary,
+body:not(.arg-blood) .send,
+body:not(.arg-blood) .global-profile,
+body:not(.arg-blood) .chip.active,
+body:not(.arg-blood) .nav button.active .ico{background:var(--rs-accent,#ed3d48)!important;border-color:var(--rs-accent,#ed3d48)!important;color:white!important}
+body:not(.arg-blood) .round,
+body:not(.arg-blood) .secondary,
+body:not(.arg-blood) .header-actions button{border-color:var(--rs-accent,#ed3d48)!important}
+body:not(.arg-blood) .bubble.mine{background:color-mix(in srgb,var(--rs-accent,#ed3d48) 28%,var(--rs-bg,#0e1015))!important}
+body:not(.arg-blood) .chat-item:hover,
+body:not(.arg-blood) .chat-item.selected{outline:1px solid var(--rs-accent,#ed3d48)}
+body:not(.arg-blood) .chat-top strong,
+body:not(.arg-blood) .chat-header strong,
+body:not(.arg-blood) .list-head h1{color:var(--rs-text,#f4f5f8)!important}
+body:not(.arg-blood) .chat-copy .preview,
+body:not(.arg-blood) .time,
+body:not(.arg-blood) .profile-mini small,
+body:not(.arg-blood) .notice{color:var(--rs-muted,#9299aa)!important}
+body:not(.arg-blood) .logo,
+body:not(.arg-blood) .welcome-mark{background:linear-gradient(145deg,var(--rs-accent,#ed3d48),color-mix(in srgb,var(--rs-accent,#ed3d48) 55%,#111))!important}
+body:not(.arg-blood) .avatar{background:color-mix(in srgb,var(--rs-accent,#ed3d48) 24%,var(--rs-panel,#171a22))!important}
+</style>
+<script id="redser-theme-loader">
+(function(){
+ const key='redser_theme_v1';
+ const presets={'red-black':{accent:'#ed3d48',bg:'#0e1015'},'green-black':{accent:'#26b879',bg:'#0e1015'},'blue-white':{accent:'#39a9ef',bg:'#ffffff'},'red-white':{accent:'#ed3d48',bg:'#ffffff'},'green-white':{accent:'#26b879',bg:'#ffffff'}};
+ let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+ const value=saved||{mode:'red-black',...presets['red-black']};
+ const hex=value.bg||'#0e1015';const n=parseInt(hex.replace('#',''),16);const light=((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)>160;
+ const root=document.documentElement;
+ root.style.setProperty('--rs-accent',value.accent||'#ed3d48');
+ root.style.setProperty('--rs-bg',hex);
+ root.style.setProperty('--rs-panel',light?'#f2f5f9':'#171a22');
+ root.style.setProperty('--rs-text',light?'#17202b':'#f4f5f8');
+ root.style.setProperty('--rs-muted',light?'#596575':'#9299aa');
+ document.body.dataset.rsTheme=value.mode||'custom';
+})();
+</script>
 </body>
