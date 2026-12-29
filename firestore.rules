@@ -38,7 +38,7 @@ service cloud.firestore {
           || (request.resource.data.type == 'audio'
             && request.resource.data.mediaData is string
             && request.resource.data.mediaData.size() <= 110000
-            && request.resource.data.mediaType == 'audio/webm')
+            && request.resource.data.mediaType in ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'])
           || (request.resource.data.type == 'video'
             && request.resource.data.mediaData is string
             && request.resource.data.mediaData.size() <= 650000
@@ -174,7 +174,7 @@ service cloud.firestore {
             || ((request.resource.data.type in ['image', 'audio']
               && request.resource.data.mediaData is string
               && request.resource.data.mediaData.size() <= 110000
-              && request.resource.data.mediaType in ['image/jpeg', 'audio/webm'])
+              && request.resource.data.mediaType in ['image/jpeg', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'])
             || (request.resource.data.type == 'video'
               && request.resource.data.mediaData is string
               && request.resource.data.mediaData.size() <= 650000
