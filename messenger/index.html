@@ -953,10 +953,10 @@ async function sendRedserVideo(file){
  if(!file||!file.type.startsWith('video/'))return;
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Видео доступны в подключённых личных и групповых чатах.';return}
  if(file.size>480000){notice.textContent='Видео слишком большое. Выбери короткий ролик до 8 секунд и размером до 480 КБ.';return}
- let url='';
+ let url='',video=null;
  try{
   url=URL.createObjectURL(file);
-  const video=document.createElement('video');video.preload='metadata';video.muted=true;video.src=url;
+  video=document.createElement('video');video.preload='metadata';video.muted=true;video.src=url;
   await new Promise((resolve,reject)=>{
    let settled=false;const timer=setTimeout(()=>finish(new Error('Время ожидания видео истекло')),10000);
    const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);video.onloadedmetadata=null;video.onerror=null;error?reject(error):resolve()};
@@ -967,7 +967,7 @@ async function sendRedserVideo(file){
   if(data.length>650000){notice.textContent='После кодирования видео слишком большое для отправки.';return}
   await sendRedserMedia('video',data);
  }catch(error){notice.textContent='Не удалось подготовить видео. Попробуй другой короткий ролик.';console.error('Redser video:',error)}
- finally{if(url)URL.revokeObjectURL(url);if(typeof video!=='undefined'){video.removeAttribute('src');video.load()}}
+ finally{if(url)URL.revokeObjectURL(url);if(video){video.removeAttribute('src');video.load()}}
 }
 document.getElementById('attachVideo').addEventListener('click',()=>document.getElementById('videoPicker').click());
 document.getElementById('takeVideo').addEventListener('click',()=>document.getElementById('videoCameraPicker').click());
