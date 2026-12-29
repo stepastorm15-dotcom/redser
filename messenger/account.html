@@ -16,7 +16,7 @@ a{color:#ff8790;text-decoration:none}.wrap{max-width:1040px;margin:48px auto;pad
 .primary,.google,.linkbtn{width:100%;border-radius:11px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer}.primary{border:0;background:linear-gradient(135deg,#ff6570,#c91f39);color:white;margin-top:8px}.google{background:#252a35;color:#f2f3f6;border:1px solid #3a4050;margin-top:10px}.linkbtn{background:transparent;color:#ff8790;border:0;margin-top:5px;font-size:13px}
 .divider{display:flex;align-items:center;gap:12px;color:#777f90;font-size:11px;margin:17px 0}.divider:before,.divider:after{content:'';height:1px;background:#333846;flex:1}
 .message{min-height:22px;margin-top:12px;color:#ff9ca4;font-size:12px}.message.ok{color:#7fe0ad}
-.account{display:none}.account.show{display:block}.auth.hide{display:none}.userpic{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#ff5962,#7f1228);display:grid;place-items:center;font-size:29px;font-weight:800;margin-bottom:16px}.muted{color:var(--muted);font-size:13px}
+.account{display:none}.account.show{display:block}.settings-panel{display:none}#accountPanel.show~.settings-panel{display:block}.auth.hide{display:none}.userpic{width:84px;height:84px;border-radius:50%;background:linear-gradient(145deg,#ff5962,#7f1228);display:grid;place-items:center;font-size:29px;font-weight:800;margin-bottom:16px;background-size:cover;background-position:center;border:2px solid #ffffff33}.userpic.has-image{color:transparent}.muted{color:var(--muted);font-size:13px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}.setting-row span{display:grid;gap:4px}.setting-row strong{font-size:13px}.setting-row small{font-size:11px;color:var(--muted);max-width:290px}.setting-row input{width:20px;height:20px;accent-color:var(--red);flex:none}
 .settings-panel{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}.settings-panel h3{margin:0 0 5px;font-size:18px}.settings-panel .sub{margin-bottom:15px}.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.theme-choice{border:1px solid #3a4050;border-radius:12px;background:#11151d;color:#f4f5f8;padding:11px;text-align:left;font:inherit;cursor:pointer}.theme-choice[aria-pressed=true]{outline:2px solid var(--rs-accent,#ed3d48);border-color:var(--rs-accent,#ed3d48)}.swatches{display:flex;gap:5px;margin-bottom:7px}.swatches i{width:17px;height:17px;border-radius:50%;display:block;border:1px solid #ffffff44}.theme-custom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.theme-custom label{display:grid;gap:7px;color:var(--muted);font-size:12px}.theme-custom input{width:100%;height:42px;border:1px solid #454b59;border-radius:9px;background:#11151d;padding:4px}.theme-note{font-size:11px;color:var(--muted);margin:12px 0 0}.back{color:#c3c7d1;font-size:13px}
 @media(max-width:800px){.wrap{grid-template-columns:1fr;max-width:500px;margin:28px auto;gap:20px}.intro{text-align:center}.intro p{margin:0 auto}.points{display:none}.intro h1{font-size:34px}.card{padding:22px}}
@@ -48,7 +48,9 @@ body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[
 <div class="divider">или</div><button class="google" id="googleBtn" type="button">Продолжить с Google</button>
 <div class="message" id="message" role="status"></div>
 </div>
-<div class="account" id="accountPanel"><div class="userpic" id="userpic">R</div><h2 id="accountName">Мой профиль</h2><p class="sub" id="accountEmail"></p><div class="field"><label for="newName">Имя профиля</label><input id="newName" maxlength="40" placeholder="Твоё имя"></div><button class="primary" id="saveProfile" type="button">Сохранить профиль</button><button class="google" id="signOut" type="button">Выйти из аккаунта</button><div class="message" id="accountMessage" role="status"></div></div>
+<div class="account" id="accountPanel"><div class="userpic" id="userpic">R</div>
+<div class="field"><label for="avatarFile">Аватар профиля</label><input id="avatarFile" type="file" accept="image/*"><small class="muted">Изображение автоматически уменьшится перед сохранением.</small><button class="google" id="removeAvatar" type="button">Убрать аватар</button></div>
+<h2 id="accountName">Мой профиль</h2><p class="sub" id="accountEmail"></p><div class="field"><label for="newName">Имя профиля</label><input id="newName" maxlength="40" placeholder="Твоё имя"></div><button class="primary" id="saveProfile" type="button">Сохранить профиль</button><button class="google" id="signOut" type="button">Выйти из аккаунта</button><div class="message" id="accountMessage" role="status"></div></div>
 <div class="settings-panel" id="themeSettings">
 <h3>Настройки аккаунта</h3><p class="sub">Выбери оформление Redser. Настройка сохранится в этом браузере.</p>
 <div class="theme-grid">
@@ -69,6 +71,12 @@ body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[
 <label class="setting-row"><span><strong>Показывать электронную почту</strong><small>Если выключить, email не будет публиковаться в профиле. Поиск по email для тебя станет недоступен другим пользователям.</small></span><input id="emailVisible" type="checkbox" checked></label>
 <div class="message" id="privacyMessage" role="status"></div>
 </div>
+<div class="settings-panel" id="appSettings">
+<h3>Настройки приложения</h3><p class="sub">Эти параметры действуют в Redser на этом устройстве.</p>
+<label class="setting-row"><span><strong>Компактный список чатов</strong><small>Показывать больше диалогов на экране.</small></span><input id="compactChats" type="checkbox"></label>
+<label class="setting-row"><span><strong>Подтверждать выход из аккаунта</strong><small>Показывать дополнительный вопрос перед выходом.</small></span><input id="confirmSignOut" type="checkbox" checked></label>
+<div class="message" id="appSettingsMessage" role="status"></div>
+</div>
 <p class="muted" style="margin:18px 0 0;font-size:11px">Не вводи здесь пароль от других сайтов. Данные авторизации обрабатываются Firebase.</p>
 </section>
 </main>
@@ -88,11 +96,37 @@ function readableError(e){const map={'auth/email-already-in-use':'Этот ад�
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();message('');const email=$('email').value.trim(),password=$('password').value;const btn=$('submitBtn');btn.disabled=true;try{if(mode==='register'){const cred=await createUserWithEmailAndPassword(auth,email,password);const name=$('displayName').value.trim();if(name)await updateProfile(cred.user,{displayName:name})}else await signInWithEmailAndPassword(auth,email,password)}catch(err){message(readableError(err))}finally{btn.disabled=false}});
 $('googleBtn').onclick=async()=>{message('');try{await signInWithPopup(auth,provider)}catch(e){message(readableError(e))}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('Сначала введи электронную почту.');return}try{await sendPasswordResetEmail(auth,email);message('Письмо для восстановления отправлено, если такой аккаунт существует.',true)}catch(e){message(readableError(e))}};
-onAuthStateChanged(auth,async user=>{if(user){try{const profileRef=doc(db,'publicProfiles',user.uid);const old=await getDoc(profileRef);const data=old.exists()?old.data():{};profilePrefs={chatConsent:!!data.chatConsent,emailVisible:data.emailVisible!==false};$('chatConsent').checked=profilePrefs.chatConsent;$('emailVisible').checked=profilePrefs.emailVisible;await setDoc(profileRef,{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',displayName:user.displayName||'',...profilePrefs,updatedAt:serverTimestamp()},{merge:true})}catch(e){console.error('Redser public profile sync:',e)}$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
-$('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName').value.trim();if(!name){$('accountMessage').textContent='Введи имя профиля.';return}try{await updateProfile(user,{displayName:name});await setDoc(doc(db,'publicProfiles',user.uid),{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',displayName:name,updatedAt:serverTimestamp()},{merge:true});$('accountName').textContent=name;$('userpic').textContent=name[0].toUpperCase();$('accountMessage').textContent='Профиль обновлён.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent=readableError(e)}};
-$('signOut').onclick=()=>signOut(auth);
+let currentAvatarData='';
+function setAvatarPreview(data){currentAvatarData=data||'';$('userpic').classList.toggle('has-image',!!data);$('userpic').style.backgroundImage=data?'url("'+data+'")':'none';if(!data){const user=auth.currentUser;$('userpic').textContent=(user?.displayName||user?.email||'R').trim()[0].toUpperCase()}}
+$('avatarFile').addEventListener('change',async()=>{
+ const file=$('avatarFile').files?.[0];if(!file)return;
+ if(!file.type.startsWith('image/')){$('accountMessage').textContent='Выбери файл изображения.';return}
+ try{
+  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=source});
+  const canvas=document.createElement('canvas'),side=256;canvas.width=side;canvas.height=side;
+  const ctx=canvas.getContext('2d'),scale=Math.max(side/img.width,side/img.height),w=img.width*scale,h=img.height*scale;
+  ctx.drawImage(img,(side-w)/2,(side-h)/2,w,h);
+  const data=canvas.toDataURL('image/jpeg',.68);
+  if(data.length>180000){$('accountMessage').textContent='Изображение слишком большое. Попробуй другое фото.';return}
+  const user=auth.currentUser;if(!user)return;
+  await setDoc(doc(db,'publicProfiles',user.uid),{avatarData:data,updatedAt:serverTimestamp()},{merge:true});
+  setAvatarPreview(data);$('accountMessage').textContent='Аватар сохранён.';$('accountMessage').className='message ok';
+ }catch(e){$('accountMessage').textContent='Не удалось обработать или сохранить изображение.';console.error(e)}
+});
+$('removeAvatar').onclick=async()=>{const user=auth.currentUser;if(!user)return;try{await setDoc(doc(db,'publicProfiles',user.uid),{avatarData:'',updatedAt:serverTimestamp()},{merge:true});setAvatarPreview('');$('accountMessage').textContent='Аватар убран.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent='Не удалось убрать аватар. Проверь правила Firestore.'}};
+onAuthStateChanged(auth,async user=>{if(user){try{const profileRef=doc(db,'publicProfiles',user.uid);const old=await getDoc(profileRef);const data=old.exists()?old.data():{};profilePrefs={chatConsent:!!data.chatConsent,emailVisible:data.emailVisible!==false};$('chatConsent').checked=profilePrefs.chatConsent;$('emailVisible').checked=profilePrefs.emailVisible;await setDoc(profileRef,{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',displayName:user.displayName||'',...profilePrefs,updatedAt:serverTimestamp()},{merge:true});setAvatarPreview(data.avatarData||'')}catch(e){console.error('Redser public profile sync:',e)}$('authPanel').classList.add('hide');$('accountPanel').classList.add('show');$('accountName').textContent=user.displayName||'Мой профиль';$('accountEmail').textContent=user.email||'';$('newName').value=user.displayName||'';if(!$('userpic').classList.contains('has-image'))$('userpic').textContent=(user.displayName||user.email||'R').trim()[0].toUpperCase()}else{$('accountPanel').classList.remove('show');$('authPanel').classList.remove('hide')}});
+$('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName').value.trim();if(!name){$('accountMessage').textContent='Введи имя профиля.';return}try{await updateProfile(user,{displayName:name});await setDoc(doc(db,'publicProfiles',user.uid),{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',displayName:name,updatedAt:serverTimestamp()},{merge:true});$('accountName').textContent=name;if(!currentAvatarData)$('userpic').textContent=name[0].toUpperCase();$('accountMessage').textContent='Профиль обновлён.';$('accountMessage').className='message ok'}catch(e){$('accountMessage').textContent=readableError(e)}};
+
 async function savePrivacyPrefs(){const user=auth.currentUser;if(!user)return;profilePrefs={chatConsent:$('chatConsent').checked,emailVisible:$('emailVisible').checked};try{await setDoc(doc(db,'publicProfiles',user.uid),{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',...profilePrefs,updatedAt:serverTimestamp()},{merge:true});$('privacyMessage').textContent='Настройки приватности сохранены.';$('privacyMessage').className='message ok'}catch(e){$('privacyMessage').textContent='Не удалось сохранить настройки. Проверь правила Firestore.';$('privacyMessage').className='message'}}
 ['chatConsent','emailVisible'].forEach(id=>$(id).addEventListener('change',savePrivacyPrefs));
+const appPrefsKey='redser_app_prefs_v1';
+let appPrefs={compactChats:false,confirmSignOut:true};
+try{appPrefs={...appPrefs,...JSON.parse(localStorage.getItem(appPrefsKey)||'{}')}}catch(e){}
+$('compactChats').checked=!!appPrefs.compactChats;$('confirmSignOut').checked=appPrefs.confirmSignOut!==false;
+function saveAppPrefs(){appPrefs={compactChats:$('compactChats').checked,confirmSignOut:$('confirmSignOut').checked};localStorage.setItem(appPrefsKey,JSON.stringify(appPrefs));$('appSettingsMessage').textContent='Настройки приложения сохранены.';$('appSettingsMessage').className='message ok'}
+['compactChats','confirmSignOut'].forEach(id=>$(id).addEventListener('change',saveAppPrefs));
+$('signOut').onclick=()=>{if(appPrefs.confirmSignOut&&!confirm('Выйти из аккаунта Redser?'))return;signOut(auth)};
 const themeKey='redser_theme_v1';
 const themePresets={
  'red-black':{accent:'#ed3d48',bg:'#0e1015'},
