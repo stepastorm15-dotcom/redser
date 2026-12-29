@@ -426,7 +426,7 @@ function watchRedserUnread(name,conversationId,userId){
   renderRedserUnread(name);
   const last=incoming[incoming.length-1].doc.data();
   if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
-   try{new Notification('Новое сообщение · '+name,{body:String(last.text||'Вам отправили вложение').slice(0,120),tag:'redser-'+conversationId})}catch{}
+   try{new Notification('Новое сообщение · '+name,{body:String(last.text||({image:'📷 Фото',audio:'🎤 Голосовое сообщение',video:'🎬 Видео',sticker:'🎨 Стикер'}[last.type]||'Вам отправили вложение')).slice(0,120),tag:'redser-'+conversationId})}catch{}
   }
  },error=>{if(isListenerCurrent())console.error('Redser unread listener:',error)});
  window.redserUnreadStops[key]=stop;
