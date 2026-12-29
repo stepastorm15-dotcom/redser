@@ -215,6 +215,7 @@ function redserCloseCallUi(){
  ['redserRemoteCallMedia','redserLocalCallMedia'].forEach(id=>{const el=document.getElementById(id);el.pause();el.srcObject=null});
  document.getElementById('redserCallModal').hidden=true;redserCallRef=null;
 }
+function redserCallContextCurrent(user,generation){return generation===redserAuthGeneration&&activeUser?.uid===user?.uid}
 async function redserEndCall(){
  const ref=redserCallRef;
  try{if(ref&&activeUser)await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()})}catch(e){console.warn('Call end signal:',e)}
@@ -229,12 +230,14 @@ function redserCreatePeer(type,localStream){
 }
 async function startRedserCall(type){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Чтобы позвонить, открой личный чат с пользователем.';return}
+ const callUser=activeUser,callGeneration=redserAuthGeneration,callConversationId=activeConversationId;
+ const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration)&&activeConversationId===callConversationId;
  try{
-  const snap=await getDoc(doc(db,'conversations',activeConversationId));if(!snap.exists())throw new Error('Беседа не найдена');
+  const snap=await getDoc(doc(db,'conversations',callConversationId));if(!isCurrent())return;if(!snap.exists())throw new Error('Беседа не найдена');
   const members=snap.data().members||[],peerId=members.find(id=>id!==activeUser.uid);
   if(!peerId||members.length!==2){notice.textContent='Пока звонки доступны в личных чатах один на один.';return}
-  const profile=await getDoc(doc(db,'publicProfiles',peerId)),peerName=profile.exists()?(profile.data().displayName||'Собеседник'):'Собеседник';
-  redserCallMode=type;redserCallStream=await navigator.mediaDevices.getUserMedia(type==='video'?{audio:true,video:true}:{audio:true});
+  const profile=await getDoc(doc(db,'publicProfiles',peerId));if(!isCurrent())return;const peerName=profile.exists()?(profile.data().displayName||'Собеседник'):'Собеседник';
+  redserCallMode=type;redserCallStream=await navigator.mediaDevices.getUserMedia(type==='video'?{audio:true,video:true}:{audio:true});if(!isCurrent()){redserCallStream.getTracks().forEach(track=>track.stop());redserCallStream=null;return}
   redserCallPc=redserCreatePeer(type,redserCallStream);
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=type==='video'?'block':'none';local.play().catch(()=>{});
   let earlyCallerCandidates=[];
@@ -244,8 +247,9 @@ async function startRedserCall(type){
    if(redserCallRef)addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),candidate).catch(console.error);
    else earlyCallerCandidates.push(candidate);
   };
-  const offer=await redserCallPc.createOffer();await redserCallPc.setLocalDescription(offer);
-  redserCallRef=await addDoc(collection(db,'calls'),{callerId:activeUser.uid,calleeId:peerId,callerName:activeUser.displayName||activeUser.email||'Пользователь',type,status:'ringing',conversationId:activeConversationId,offer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},createdAt:serverTimestamp()});
+  const offer=await redserCallPc.createOffer();if(!isCurrent())return;await redserCallPc.setLocalDescription(offer);if(!isCurrent())return;
+  redserCallRef=await addDoc(collection(db,'calls'),{callerId:callUser.uid,calleeId:peerId,callerName:callUser.displayName||callUser.email||'Пользователь',type,status:'ringing',conversationId:callConversationId,offer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},createdAt:serverTimestamp()});
+  if(!isCurrent()){await updateDoc(redserCallRef,{status:'ended',updatedAt:serverTimestamp()});redserCloseCallUi();return}
   redserCallUi(peerName,'Вызов…',type);
   for(const candidate of earlyCallerCandidates){
    await addDoc(collection(db,'calls',redserCallRef.id,'callerCandidates'),candidate);
@@ -257,17 +261,20 @@ async function startRedserCall(type){
  }catch(error){redserCloseCallUi();notice.textContent=error.name==='NotAllowedError'?'Разреши доступ к микрофону и камере для звонка.':'Не удалось начать звонок. Проверь подключение и разрешения.';console.error('Redser call start:',error)}
 }
 async function acceptRedserCall(callId,data){
+ const callUser=activeUser,callGeneration=redserAuthGeneration;
+ const isCurrent=()=>redserCallContextCurrent(callUser,callGeneration);
  try{
   const ref=doc(db,'calls',callId);redserCallRef=ref;redserCallMode=data.type||'audio';
-  redserCallStream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});
+  redserCallStream=await navigator.mediaDevices.getUserMedia(redserCallMode==='video'?{audio:true,video:true}:{audio:true});if(!isCurrent()){redserCallStream.getTracks().forEach(track=>track.stop());redserCallStream=null;return}
   redserCallPc=redserCreatePeer(redserCallMode,redserCallStream);
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
-  await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.offer));
+  await redserCallPc.setRemoteDescription(new RTCSessionDescription(data.offer));if(!isCurrent())return;
   redserCallPc.onicecandidate=e=>{
    if(e.candidate)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error);
   };
-  const answer=await redserCallPc.createAnswer();await redserCallPc.setLocalDescription(answer);
+  const answer=await redserCallPc.createAnswer();if(!isCurrent())return;await redserCallPc.setLocalDescription(answer);if(!isCurrent())return;
   await updateDoc(ref,{answer:{type:redserCallPc.localDescription.type,sdp:redserCallPc.localDescription.sdp},status:'active',updatedAt:serverTimestamp()});
+  if(!isCurrent()){await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()});redserCloseCallUi();return}
   redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
   redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>snap.docChanges().forEach(ch=>{if(ch.type==='added')redserCallPc?.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)}));
   redserCallDocStop=onSnapshot(ref,d=>{if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
