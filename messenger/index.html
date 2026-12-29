@@ -32,16 +32,14 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
  <div class="search"><input id="search" placeholder="Поиск" autocomplete="off"></div>
  <div class="filters"><button class="chip active" data-filter="all">Все</button><button class="chip" data-filter="unread">Непрочитанные</button><button class="chip" data-filter="groups">Группы</button></div>
  <div class="chat-list" id="chatList">
-  <div class="chat-item selected" data-name="Алексей" data-group="false"><div class="avatar">А</div><div class="chat-copy"><div class="chat-top"><strong>Алексей</strong><span class="time">12:40</span></div><div class="preview">Привет! Как дела?</div></div><span class="unread">2</span></div>
-  <div class="chat-item" data-name="Друзья" data-group="true"><div class="avatar">♧</div><div class="chat-copy"><div class="chat-top"><strong>Друзья</strong><span class="time">Вчера</span></div><div class="preview">Мария: Всем привет!</div></div></div>
-  <div class="chat-item" data-name="Мария" data-group="false"><div class="avatar">М</div><div class="chat-copy"><div class="chat-top"><strong>Мария</strong><span class="time">Пн</span></div><div class="preview">Отправила фотографию</div></div></div>
+  <div class="chat-item selected" data-name="Избранное" data-group="false"><div class="avatar">★</div><div class="chat-copy"><div class="chat-top"><strong>Избранное</strong><span class="time">личное</span></div><div class="preview">Сохраняй здесь важные сообщения</div></div></div>
  </div>
 </section>
 <main class="content" id="contentPanel">
- <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои переписки, контакты и группы — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
+ <div class="welcome" id="welcome"><div class="welcome-mark">r</div><h2>Добро пожаловать в redser</h2><p>Твои важные сообщения и заметки — в одном месте.</p><button class="primary" id="startChat">Начать общение</button></div>
  <section class="chat-view show" id="chatView">
-  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">А</div><div><strong id="headerName">Алексей</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск">⌕</button><button title="Информация">⋯</button></div></header>
-  <div class="messages" id="messages"><div class="day">Сегодня</div><div class="bubble">Привет! Это демонстрационный чат redser.<small>12:38</small></div><div class="bubble mine">Привет! Проверяю веб-версию.<small>12:39</small></div><div class="bubble">Отлично! Интерфейс уже можно посмотреть.<small>12:40</small></div></div>
+  <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск">⌕</button><button title="Информация">⋯</button></div></header>
+  <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
   <form class="composer" id="composer"><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
@@ -49,7 +47,7 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:gr
 </div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-let current='Алексей',filter='all';
+let current='Избранное',filter='all';
 const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
@@ -59,7 +57,7 @@ function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}'
 function saveStore(data){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}
 function renderMessages(name){
  const all=readStore();let saved=all[name];
- if(!saved&&name==='Алексей'){saved=[{text:'Привет! Это демонстрационный чат redser.',time:'12:38',mine:false},{text:'Привет! Проверяю веб-версию.',time:'12:39',mine:true},{text:'Отлично! Интерфейс уже можно посмотреть.',time:'12:40',mine:false}];all[name]=saved;saveStore(all)}
+ if(!saved&&name==='Избранное'){saved=[{text:'Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.',time:'сейчас',mine:false}];all[name]=saved;saveStore(all)}
  if(!saved)saved=[];
  $('#messages').innerHTML='<div class="day">История этого демо-чата</div>';
  for(const item of saved){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
@@ -75,7 +73,8 @@ function renderDirectory(section){const entries=section==='contacts'?[{name:'А�
 $$('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{ $$('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));const s=btn.dataset.section;$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы',profile:'Профиль',settings:'Настройки'})[s];if(s==='contacts'||s==='groups'){renderDirectory(s)}else if(s==='profile'||s==='settings'){$('#chatList').innerHTML='<div style="padding:18px;color:#9299aa;font-size:13px">'+(s==='profile'?'Профиль: управление аккаунтом появится после подключения авторизации.':'Настройки приватности и уведомлений появятся после подключения аккаунта.')+'</div>'}else location.reload();showList()}));
 function newChat(){const name=prompt('Имя контакта (демо):');if(!name||!name.trim())return;const clean=name.trim();const chats=readChats();if(!chats.includes(clean)){chats.push(clean);saveChats(chats)}addChatToList(clean);$('.chat-item').forEach(x=>x.classList.toggle('selected',x.dataset.name===clean));openChat(clean,clean[0].toUpperCase())}
 $('#newChat').addEventListener('click',newChat);$('#startChat').addEventListener('click',newChat);
-readChats().forEach(addChatToList);
+saveChats(['Избранное']);
+Object.keys(readStore()).forEach(name=>{if(name!=='Избранное'){const all=readStore();delete all[name];saveStore(all)}});
 </script>
 </body>
 </html>
