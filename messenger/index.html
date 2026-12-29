@@ -938,22 +938,27 @@ async function toggleMessageReaction(messageId,emoji,renderContext=null){
  }catch(error){if(isCurrent())notice.textContent='Не удалось сохранить реакцию.';console.error('Redser reaction:',error)}
 }
 window.redserShowConversationInfo = async name => {
+ const infoOwnerId=activeUser?.uid||null,infoGeneration=redserAuthGeneration,infoConversationId=readChatMeta()[name]||null;
+ const isInfoCurrent=()=>window.current===name&&activeUser?.uid===infoOwnerId&&redserAuthGeneration===infoGeneration&&readChatMeta()[name]===infoConversationId;
  const modal=document.getElementById('conversationInfoModal'),title=document.getElementById('conversationInfoTitle'),subtitle=document.getElementById('conversationInfoSubtitle'),membersBox=document.getElementById('conversationInfoMembers'),avatar=document.getElementById('conversationInfoAvatar');
  modal.hidden=false;title.textContent=name;subtitle.textContent='Загружаем информацию…';membersBox.innerHTML='';avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none';
  const savedGroupMeta=readChatMeta()[name];
- if(savedGroupMeta){try{const groupSnap=await getDoc(doc(db,'conversations',savedGroupMeta));const groupData=groupSnap.exists()?groupSnap.data():{};if(groupData.photoData){avatar.textContent='';avatar.style.backgroundImage='url("'+groupData.photoData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}else{avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none'}}catch{}}
+ if(savedGroupMeta){try{const groupSnap=await getDoc(doc(db,'conversations',savedGroupMeta));if(!isInfoCurrent())return;const groupData=groupSnap.exists()?groupSnap.data():{};if(groupData.photoData){avatar.textContent='';avatar.style.backgroundImage='url("'+groupData.photoData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}else{avatar.textContent=(name||'R').slice(0,1).toUpperCase();avatar.style.backgroundImage='none'}}catch{}}
  if(!activeUser){subtitle.textContent='Войди в аккаунт, чтобы просмотреть информацию.';return}
- const conversationId=readChatMeta()[name];
+ const conversationId=infoConversationId;
  if(!conversationId){subtitle.textContent=name==='Избранное'?'Личные заметки':'Для этой беседы пока нет сохранённой информации.';return}
  try{
   const snap=await getDoc(doc(db,'conversations',conversationId));
+  if(!isInfoCurrent())return;
   if(!snap.exists()){subtitle.textContent='Беседа не найдена.';return}
   const data=snap.data(),ids=data.members||[],isGroup=data.type==='group';
   title.textContent=data.title||name;
   const adminIds=Array.isArray(data.admins)?data.admins:[];
    subtitle.textContent=isGroup?'Группа · '+ids.length+' участников':'Личная беседа';
   const displayMember=async uid=>{
-   const pSnap=await getDoc(doc(db,'publicProfiles',uid)),p=pSnap.exists()?pSnap.data():{};
+   const pSnap=await getDoc(doc(db,'publicProfiles',uid));
+   if(!isInfoCurrent())return;
+   const p=pSnap.exists()?pSnap.data():{};
    const row=document.createElement('div');row.className='rs-info-member';
    const icon=document.createElement('span');icon.className='rs-info-member-avatar';icon.textContent=(p.displayName||p.email||'У').slice(0,1).toUpperCase();
    if(p.avatarData){icon.textContent='';icon.style.backgroundImage='url("'+p.avatarData+'")';icon.style.backgroundSize='cover';icon.style.backgroundPosition='center';icon.style.color='transparent'}
