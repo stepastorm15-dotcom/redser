@@ -1288,7 +1288,9 @@ onAuthStateChanged(auth, async user => {
   notice.textContent = 'Аккаунт подключён. «Избранное» синхронизируется через Firebase между твоими устройствами.';
   if(stopChatRequests)stopChatRequests();
   stopChatRequests=onSnapshot(query(collection(db,'chatRequests'),where('toId','==',user.uid)),async snap=>{
+   if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
    for(const change of snap.docChanges()){
+    if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
     if(change.type!=='added'||handledChatRequests.has(change.doc.id))continue;
     const req=change.doc.data();if(req.status!=='pending')continue;
     handledChatRequests.add(change.doc.id);
@@ -1296,6 +1298,7 @@ onAuthStateChanged(auth, async user => {
     try{
      if(accept){
       const conversationId=await ensureDirectConversation(user.uid,req.fromId,req.fromName||'Новый чат');
+      if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
       const meta=readChatMeta();meta[req.fromName||'Новый чат']=conversationId;saveChatMeta(meta);window.redserAddChat?.(req.fromName||'Новый чат');
       await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'accepted',conversationId,updatedAt:serverTimestamp()});
       notice.textContent='Запрос принят. Новый чат создан.';
@@ -1308,13 +1311,16 @@ onAuthStateChanged(auth, async user => {
   },error=>{console.error('Redser chat requests:',error)});
   stopOutgoingRequests?.();
   stopOutgoingRequests=onSnapshot(query(collection(db,'chatRequests'),where('fromId','==',user.uid)),async snap=>{
+   if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
    for(const change of snap.docChanges()){
+    if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
     if(change.type!=='modified')continue;
     const req=change.doc.data();
     if(req.status!=='accepted'||!req.conversationId||handledOutgoingRequests.has(change.doc.id))continue;
     handledOutgoingRequests.add(change.doc.id);
     try{
      const profile=await getDoc(doc(db,'publicProfiles',req.toId));
+     if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
      const name=profile.exists()?(profile.data().displayName||'Новый чат'):'Новый чат';
      const meta=readChatMeta();meta[name]=req.conversationId;saveChatMeta(meta);window.redserAddChat?.(name);
      notice.textContent='Запрос принят. Теперь можно переписываться.';
