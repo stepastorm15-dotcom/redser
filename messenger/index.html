@@ -642,6 +642,19 @@ window.redserRenderContacts = async function(){
   if(!seen.size){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(empty)}
  }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить контакты. Проверь правила Firestore.';list.append(empty);console.error('Redser contacts:',error)}
 };
+async function ensureDirectConversation(userA,userB,titleA){
+ const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',userA)));
+ const found=existing.docs.find(d=>{const members=d.data().members||[];return d.data().type!=='group'&&members.includes(userB)});
+ if(found)return found.id;
+ const pair=[userA,userB].sort();
+ const conversationId='direct_'+pair.join('_');
+ const ref=doc(db,'conversations',conversationId);
+ const current=await getDoc(ref);
+ if(current.exists())return conversationId;
+ const payload={members:pair,title:titleA||'Новый чат',type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''};
+ try{await setDoc(ref,payload);}catch(error){const raced=await getDoc(ref);if(!raced.exists())throw error;}
+ return conversationId;
+}
 async function startDirectChat(searchValue){
  if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
  const searchText=searchValue||prompt('Введи имя или электронную почту пользователя Redser:');
@@ -662,13 +675,8 @@ async function startDirectChat(searchValue){
    if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending'))await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
    notice.textContent='Запрос отправлен. Чат появится, когда пользователь даст согласие.';return;
   }
-  const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
-  let conversation=existing.docs.find(d=>(d.data().members||[]).includes(targetId));
-  if(!conversation){
-   const ref=await addDoc(collection(db,'conversations'),{members:[activeUser.uid,targetId],title:name,type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
-   conversation={id:ref.id};
-  }
-  const meta=readChatMeta();meta[name]=conversation.id;saveChatMeta(meta);
+  const conversationId=await ensureDirectConversation(activeUser.uid,targetId,name);
+  const meta=readChatMeta();meta[name]=conversationId;saveChatMeta(meta);
   window.redserAddChat?.(name);
   const item=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
   if(item)item.click();
@@ -715,9 +723,9 @@ onAuthStateChanged(auth, async user => {
     const accept=window.confirm((req.fromName||'Пользователь')+' хочет начать с тобой чат. Принять запрос?');
     try{
      if(accept){
-      const ref=await addDoc(collection(db,'conversations'),{members:[req.fromId,user.uid],title:req.fromName||'Новый чат',type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
-      const meta=readChatMeta();meta[req.fromName||'Новый чат']=ref.id;saveChatMeta(meta);window.redserAddChat?.(req.fromName||'Новый чат');
-      await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'accepted',conversationId:ref.id,updatedAt:serverTimestamp()});
+      const conversationId=await ensureDirectConversation(user.uid,req.fromId,req.fromName||'Новый чат');
+      const meta=readChatMeta();meta[req.fromName||'Новый чат']=conversationId;saveChatMeta(meta);window.redserAddChat?.(req.fromName||'Новый чат');
+      await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'accepted',conversationId,updatedAt:serverTimestamp()});
       notice.textContent='Запрос принят. Новый чат создан.';
      }else{
       await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()});
