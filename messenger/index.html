@@ -10,7 +10,7 @@
 :root{color-scheme:dark;--bg:#0e1015;--panel:#171a22;--panel2:#202430;--line:#2b3040;--muted:#9299aa;--text:#f4f5f8;--red:#ed3d48;--red2:#ff626b;--green:#57c995}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
 button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(280px,390px) 1fr;max-width:1500px;margin:auto;border-left:1px solid #222630;border-right:1px solid #222630}
-.sidebar{background:#12151c;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ff5962,#c71f32);display:grid;place-items:center;font-weight:900;font-size:23px;box-shadow:0 8px 25px #e7334430}.brand strong{font-size:21px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}.nav{display:grid;gap:7px}.nav button{background:transparent;color:#aeb4c2;border:0;text-align:left;padding:12px 13px;border-radius:12px;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:#29202a;color:#fff}.nav button.active .ico{color:var(--red2)}.ico{width:21px;text-align:center;font-size:18px}.side-bottom{margin-top:auto}.profile-mini{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:14px;display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5b688c,#313a54);font-weight:700}.profile-mini small{display:block;color:var(--muted);font-size:11px}.list{background:#151820;border-right:1px solid var(--line);min-height:100vh}.list-head{padding:25px 20px 16px;display:flex;justify-content:space-between;align-items:center}.list-head h1{font-size:22px;margin:0}.round{border:1px solid var(--line);background:var(--panel2);color:white;width:36px;height:36px;border-radius:12px;font-size:20px}.search{margin:0 16px 14px;position:relative}.search input{width:100%;background:#202430;border:1px solid #303646;border-radius:12px;padding:12px 14px 12px 39px;color:white;outline:none}.search:before{content:'⌕';position:absolute;left:14px;top:7px;color:var(--muted);font-size:23px}.filters{display:flex;gap:7px;padding:0 16px 13px;overflow:auto}.chip{white-space:nowrap;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--muted);padding:6px 12px;font-size:12px}.chip.active{background:#40232b;border-color:#70303b;color:#ff9aa1}.chat-list{padding:0 9px}.directory-empty{padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6}.chat-list>.chat-item{font-family:inherit;background:transparent}.chat-list>.chat-item:hover{background:#242936}.chat-item{display:flex;gap:12px;padding:12px;border-radius:13px;cursor:pointer}.chat-item:hover,.chat-item.selected{background:#242936}.chat-item .avatar{width:46px;height:46px}.chat-copy{min-width:0;flex:1}.chat-top{display:flex;justify-content:space-between;gap:8px}.chat-top strong{font-size:14px}.time{font-size:11px;color:var(--muted)}.preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.unread{background:var(--red);color:white;border-radius:20px;padding:1px 7px;font-size:10px}.content{display:flex;flex-direction:column;min-width:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#20212b 0,transparent 45%),#101319}.welcome{margin:auto;text-align:center;max-width:440px;padding:30px}.welcome-mark{width:82px;height:82px;margin:0 auto 20px;border-radius:27px;background:linear-gradient(145deg,#ff5962,#c71f32);display:grid;place-items:center;font-size:40px;font-weight:900;box-shadow:0 15px 40px #ed3d4830}.welcome h2{font-size:25px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0 0 20px}.primary{background:linear-gradient(135deg,var(--red2),#d9283c);color:white;border:0;border-radius:12px;padding:11px 17px;font-weight:700}.secondary{background:var(--panel2);color:#e8eaf0;border:1px solid var(--line);border-radius:12px;padding:10px 15px}.chat-view{display:none;flex-direction:column;height:100vh;max-height:100vh}.chat-view.show{display:flex}.chat-header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}.chat-header .avatar{width:42px;height:42px}.chat-header small{display:block;color:var(--green);font-size:11px}.header-actions{margin-left:auto;display:flex;gap:8px}.header-actions button{background:var(--panel2);border:1px solid var(--line);color:white;border-radius:10px;padding:8px 11px}.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px}.day{text-align:center;color:var(--muted);font-size:11px;margin:4px 0 8px}.bubble{max-width:min(75%,480px);padding:11px 14px;border-radius:15px;background:#252a37;align-self:flex-start}.bubble.mine{background:#692b38;align-self:flex-end;border-bottom-right-radius:5px}.bubble small{display:block;color:#c2c6d1;font-size:10px;text-align:right;margin-top:4px}.composer{padding:15px 20px 20px;border-top:1px solid var(--line);display:flex;gap:10px}.composer input{flex:1;min-width:0;background:#202430;border:1px solid #343a49;border-radius:13px;padding:13px;color:white;outline:none}.send{width:46px;border:0;border-radius:13px;background:var(--red);color:white;font-size:19px}.notice{font-size:11px;color:#aeb4c2;text-align:center;padding:8px 14px;background:#1b202b;border-top:1px solid var(--line)}.mobile-top{display:none}
+.sidebar{background:#12151c;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:24px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ff5962,#c71f32);display:grid;place-items:center;font-weight:900;font-size:23px;box-shadow:0 8px 25px #e7334430}.brand strong{font-size:21px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}.nav{display:grid;gap:7px}.nav button{background:transparent;color:#aeb4c2;border:0;text-align:left;padding:12px 13px;border-radius:12px;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:#29202a;color:#fff}.nav button.active .ico{color:var(--red2)}.ico{width:21px;text-align:center;font-size:18px}.side-bottom{margin-top:auto}.profile-mini{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:14px;display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5b688c,#313a54);font-weight:700}.profile-mini small{display:block;color:var(--muted);font-size:11px}.list{background:#151820;border-right:1px solid var(--line);min-height:100vh}.list-head{padding:25px 20px 16px;display:flex;justify-content:space-between;align-items:center}.list-head h1{font-size:22px;margin:0}.round{border:1px solid var(--line);background:var(--panel2);color:white;width:36px;height:36px;border-radius:12px;font-size:20px}.search{margin:0 16px 14px;position:relative}.search input{width:100%;background:#202430;border:1px solid #303646;border-radius:12px;padding:12px 14px 12px 39px;color:white;outline:none}.search:before{content:'⌕';position:absolute;left:14px;top:7px;color:var(--muted);font-size:23px}.filters{display:flex;gap:7px;padding:0 16px 13px;overflow:auto}.chip{white-space:nowrap;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--muted);padding:6px 12px;font-size:12px}.chip.active{background:#40232b;border-color:#70303b;color:#ff9aa1}.chat-list{padding:0 9px}.directory-empty{padding:22px 18px;color:#9299aa;font-size:13px;line-height:1.6}.chat-list>.chat-item{font-family:inherit;background:transparent}.chat-list>.chat-item:hover{background:#242936}.chat-item{display:flex;gap:12px;padding:12px;border-radius:13px;cursor:pointer}.chat-item:hover,.chat-item.selected{background:#242936}.chat-item .avatar{width:46px;height:46px}.chat-copy{min-width:0;flex:1}.chat-top{display:flex;justify-content:space-between;gap:8px}.chat-top strong{font-size:14px}.time{font-size:11px;color:var(--muted)}.preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.unread{background:var(--red);color:white;border-radius:20px;padding:1px 7px;font-size:10px}.content{display:flex;flex-direction:column;min-width:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#20212b 0,transparent 45%),#101319}.welcome{margin:auto;text-align:center;max-width:440px;padding:30px}.welcome-mark{width:82px;height:82px;margin:0 auto 20px;border-radius:27px;background:linear-gradient(145deg,#ff5962,#c71f32);display:grid;place-items:center;font-size:40px;font-weight:900;box-shadow:0 15px 40px #ed3d4830}.welcome h2{font-size:25px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0 0 20px}.primary{background:linear-gradient(135deg,var(--red2),#d9283c);color:white;border:0;border-radius:12px;padding:11px 17px;font-weight:700}.secondary{background:var(--panel2);color:#e8eaf0;border:1px solid var(--line);border-radius:12px;padding:10px 15px}.chat-view{display:none;flex-direction:column;height:100vh;max-height:100vh}.chat-view.show{display:flex}.chat-header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}.chat-header .avatar{width:42px;height:42px}.chat-header small{display:block;color:var(--green);font-size:11px}.header-actions{margin-left:auto;display:flex;gap:8px}.header-actions button{background:var(--panel2);border:1px solid var(--line);color:white;border-radius:10px;padding:8px 11px}.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px}.day{text-align:center;color:var(--muted);font-size:11px;margin:4px 0 8px}.bubble{max-width:min(75%,480px);padding:11px 14px;border-radius:15px;background:#252a37;align-self:flex-start}.bubble.mine{background:#692b38;align-self:flex-end;border-bottom-right-radius:5px}.bubble small{display:block;color:#c2c6d1;font-size:10px;text-align:right;margin-top:4px}.composer{padding:15px 20px 20px;border-top:1px solid var(--line);display:flex;gap:10px}.media-tool{width:42px;flex:none;border:1px solid var(--line);border-radius:12px;background:#202430;color:#fff;font-size:17px}.media-tool.recording{background:#7d1d2b;border-color:#ff5968;animation:recordPulse 1s infinite}@keyframes recordPulse{50%{box-shadow:0 0 0 5px #ed3d4833}}.bubble img{display:block;max-width:min(100%,360px);max-height:360px;object-fit:contain;border-radius:10px}.bubble audio{display:block;max-width:260px;width:100%;margin-top:5px}.reaction-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.reaction-btn{border:1px solid #ffffff22;background:#171b25;color:#fff;border-radius:14px;padding:3px 7px;font-size:12px}.reaction-btn.mine{border-color:#ff7b86;background:#57232e}.composer input{flex:1;min-width:0;background:#202430;border:1px solid #343a49;border-radius:13px;padding:13px;color:white;outline:none}.send{width:46px;border:0;border-radius:13px;background:var(--red);color:white;font-size:19px}.notice{font-size:11px;color:#aeb4c2;text-align:center;padding:8px 14px;background:#1b202b;border-top:1px solid var(--line)}.mobile-top{display:none}
 @media(max-width:850px){.app{grid-template-columns:72px minmax(240px,330px) 1fr}.sidebar{padding:18px 9px;align-items:center}.brand{padding:0}.brand>div:last-child,.nav button span:last-child,.profile-mini .user-meta{display:none}.nav button{width:50px;justify-content:center;padding:12px}.profile-mini{padding:7px;border:0;background:transparent}.list-head{padding:20px 14px 14px}.list-head h1{font-size:19px}}
 @media(max-width:620px){.app{display:block}.sidebar{position:fixed;z-index:5;bottom:0;left:0;right:0;height:65px;padding:7px 10px;background:#151820;border-top:1px solid var(--line);border-right:0;display:flex;flex-direction:row;justify-content:space-around;gap:0}.brand,.side-bottom{display:none}.nav{display:flex;width:100%;justify-content:space-around;gap:0}.nav button{width:auto;min-width:52px;padding:7px 13px}.nav button span:last-child{display:none}.list{min-height:calc(100vh - 65px);border:0}.content{display:none}.list.hidden{display:none}.content.mobile-show{display:flex;position:fixed;inset:0 0 65px;z-index:3;min-height:0}.chat-view{height:100%;max-height:100%}.mobile-top{display:block}.back{background:transparent;border:0;color:white;font-size:23px;padding:0 5px}.chat-header{padding:12px}.messages{padding:15px}.composer{padding:12px}.notice{font-size:10px}}
 
@@ -56,7 +56,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
  <section class="chat-view show" id="chatView">
   <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
-  <form class="composer" id="composer"><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form>
+  <form class="composer" id="composer"><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
 <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
@@ -444,12 +444,36 @@ function renderConversationMessages(items){
  for(const item of items){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
-  bubble.textContent=item.text;
+  if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';bubble.append(img)}
+  else if(item.type==='audio'&&item.mediaData){const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=item.mediaData;bubble.append(audio)}
+  else if(item.text){bubble.append(document.createTextNode(item.text))}
   const meta=document.createElement('small');
   meta.textContent=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString('ru-RU'):'синхронизируется';
-  bubble.append(meta);box.append(bubble);
+  bubble.append(meta);
+  if(item.id){
+   const reactions=document.createElement('div');reactions.className='reaction-row';
+   for(const emoji of ['❤️','👍','😂','😮','🔥']){
+    const users=Array.isArray(item.reactions?.[emoji])?item.reactions[emoji]:[];
+    const btn=document.createElement('button');btn.type='button';btn.className='reaction-btn'+(users.includes(activeUser?.uid)?' mine':'');
+    btn.textContent=emoji+(users.length?' '+users.length:'');btn.title='Добавить реакцию';
+    btn.addEventListener('click',()=>toggleMessageReaction(item.id,emoji));reactions.append(btn);
+   }
+   bubble.append(reactions);
+  }
+  box.append(bubble);
  }
  box.scrollTop=box.scrollHeight;
+}
+async function toggleMessageReaction(messageId,emoji){
+ if(!activeUser||!activeConversationId)return;
+ try{
+  const ref=doc(db,'conversations',activeConversationId,'messages',messageId),snap=await getDoc(ref);
+  if(!snap.exists())return;
+  const reactions={...(snap.data().reactions||{})},users=Array.isArray(reactions[emoji])?[...reactions[emoji]]:[];
+  reactions[emoji]=users.includes(activeUser.uid)?users.filter(id=>id!==activeUser.uid):[...users,activeUser.uid];
+  if(!reactions[emoji].length)delete reactions[emoji];
+  await updateDoc(ref,{reactions});
+ }catch(error){notice.textContent='Не удалось сохранить реакцию.';console.error('Redser reaction:',error)}
 }
 window.redserShowConversationInfo = async name => {
  const modal=document.getElementById('conversationInfoModal'),title=document.getElementById('conversationInfoTitle'),subtitle=document.getElementById('conversationInfoSubtitle'),membersBox=document.getElementById('conversationInfoMembers'),avatar=document.getElementById('conversationInfoAvatar');
@@ -549,7 +573,7 @@ window.redserOpenConversation = name => {
  if(!activeUser||!activeConversationId)return;
  getDoc(doc(db,'conversations',activeConversationId)).then(snap=>{if(window.current!==name||!snap.exists())return;const data=snap.data(),el=document.getElementById('headerAvatar');if(data.type==='group'&&data.photoData){el.textContent='';el.style.backgroundImage='url("'+data.photoData+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}else if(data.type==='group'){el.style.backgroundImage='none';el.textContent='♧'}}).catch(console.error);
  stopConversation=onSnapshot(query(collection(db,'conversations',activeConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
-  if(window.current===name)renderConversationMessages(snap.docs.map(d=>d.data()));
+  if(window.current===name)renderConversationMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
  },error=>{notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';console.error(error)});
 };
 async function restoreConversations(user){
@@ -769,6 +793,53 @@ onAuthStateChanged(auth, async user => {
     notice.textContent = 'Firebase не разрешил синхронизацию. Проверь публикацию firestore.rules в консоли Firebase.';
     console.error('Redser Favorites sync:', error);
   });
+});
+async function sendRedserMedia(type,data){
+ if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Фото и голосовые доступны в подключённых личных и групповых чатах.';return}
+ try{
+  await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType:type==='image'?'image/jpeg':'audio/webm',createdAt:serverTimestamp(),type});
+  await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage:type==='image'?'📷 Фото':'🎤 Голосовое сообщение'});
+ }catch(error){notice.textContent='Не удалось отправить вложение. Проверь публикацию новых правил Firestore.';console.error('Redser media:',error)}
+}
+async function compressRedserImage(file){
+ const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=source});
+ const canvas=document.createElement('canvas'),scale=Math.min(1,480/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ let quality=.62,data=canvas.toDataURL('image/jpeg',quality);
+ while(data.length>108000&&quality>.25){quality-=.08;data=canvas.toDataURL('image/jpeg',quality)}
+ if(data.length>110000)throw new Error('Файл слишком большой после сжатия');
+ return data;
+}
+async function handleRedserPhoto(file){
+ if(!file||!file.type.startsWith('image/'))return;
+ try{const data=await compressRedserImage(file);await sendRedserMedia('image',data)}
+ catch(error){notice.textContent='Не удалось подготовить фото. Выбери изображение поменьше.';console.error(error)}
+}
+document.getElementById('attachPhoto').addEventListener('click',()=>document.getElementById('photoPicker').click());
+document.getElementById('takePhoto').addEventListener('click',()=>document.getElementById('cameraPicker').click());
+document.getElementById('photoPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
+document.getElementById('cameraPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
+let redserRecorder=null,redserStream=null,redserChunks=[];
+const voiceButton=document.getElementById('voiceMessage');
+voiceButton.addEventListener('click',async()=>{
+ if(redserRecorder?.state==='recording'){redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice.textContent='Запись голоса не поддерживается этим браузером.';return}
+ try{
+  redserStream=await navigator.mediaDevices.getUserMedia({audio:true});redserChunks=[];
+  const options=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000}:{audioBitsPerSecond:16000};
+  redserRecorder=new MediaRecorder(redserStream,options);
+  redserRecorder.ondataavailable=e=>{if(e.data.size)redserChunks.push(e.data)};
+  redserRecorder.onstop=async()=>{
+   try{const blob=new Blob(redserChunks,{type:'audio/webm'});if(blob.size>85000){notice.textContent='Запись получилась слишком большой. Запиши короткое голосовое сообщение.';return}
+    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
+    if(data.length>110000){notice.textContent='Голосовое сообщение слишком большое.';return}await sendRedserMedia('audio',data)
+   }catch(error){notice.textContent='Не удалось обработать запись.';console.error(error)}
+   finally{redserStream?.getTracks().forEach(track=>track.stop());redserStream=null;redserRecorder=null;redserChunks=[]}
+  };
+  redserRecorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';
+  setTimeout(()=>{if(redserRecorder?.state==='recording'){redserRecorder.stop();voiceButton.classList.remove('recording');voiceButton.textContent='🎙';notice.textContent='Запись остановлена: максимум 8 секунд.'}},8000);
+ }catch(error){notice.textContent='Разреши доступ к микрофону, чтобы записать голос.';console.error(error)}
 });
 document.getElementById('composer').addEventListener('submit', async event => {
   if(activeUser && window.current!=='Избранное' && !activeConversationId){
