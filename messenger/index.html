@@ -1401,9 +1401,10 @@ function makeRedserStickerCard(data,label,canSave){
  const wrap=document.createElement('div');wrap.className='rs-sticker-item';
  const send=document.createElement('button');send.type='button';send.className='rs-sticker-choice';send.title='Отправить стикер';const img=document.createElement('img');img.src=data;img.alt=label;send.append(img);
  send.addEventListener('click',async()=>{
+  const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
   try{
    const normalized=await normalizeRedserSticker(data);
-   await sendRedserMedia('image',normalized,'🧩 Стикер');
+   await sendRedserMedia('image',normalized,'🧩 Стикер',sendContext);
    document.getElementById('stickerPanel').hidden=true;
   }catch(error){notice.textContent='Не удалось подготовить стикер: '+(error?.message||'попробуй другой стикер');console.error('Redser sticker send:',error)}
  });
