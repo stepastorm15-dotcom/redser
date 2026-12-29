@@ -56,7 +56,7 @@ body.arg-blood #argHeart{animation:argHeartBeatFixed .82s ease-in-out infinite!i
  <section class="chat-view show" id="chatView">
   <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar">★</div><div><strong id="headerName">Избранное</strong><small>Демонстрационный чат</small></div><div class="header-actions"><button title="Поиск" type="button">⌕</button><button title="Информация о беседе" id="conversationInfoButton" type="button">⋯</button></div></header>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
-  <form class="composer" id="composer"><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden>
+  <form class="composer" id="composer"><button class="media-tool" id="attachPhoto" type="button" title="Прикрепить фото" aria-label="Прикрепить фото">＋</button><button class="media-tool" id="takePhoto" type="button" title="Сделать фото" aria-label="Сделать фото">📷</button><button class="media-tool" id="attachVideo" type="button" title="Прикрепить видео" aria-label="Прикрепить видео">🎬</button><button class="media-tool" id="takeVideo" type="button" title="Снять видео" aria-label="Снять видео">📹</button><button class="media-tool" id="voiceMessage" type="button" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">🎙</button><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off"><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden>
   <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
  </section>
 <div id="conversationInfoModal" class="rs-info-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="conversationInfoTitle"><section class="rs-info-card"><button type="button" class="rs-info-close" id="conversationInfoClose" aria-label="Закрыть">×</button><div class="rs-info-avatar" id="conversationInfoAvatar">R</div><h2 id="conversationInfoTitle">Информация</h2><p id="conversationInfoSubtitle">Загружаем данные…</p><div id="conversationInfoMembers" class="rs-info-members"></div></section></div>
@@ -445,6 +445,7 @@ function renderConversationMessages(items){
   const bubble=document.createElement('div');
   bubble.className='bubble'+(item.senderId===activeUser?.uid?' mine':'');
   if(item.type==='image'&&item.mediaData){const img=document.createElement('img');img.src=item.mediaData;img.alt='Прикреплённое фото';bubble.append(img)}
+  else if(item.type==='video'&&item.mediaData){const video=document.createElement('video');video.src=item.mediaData;video.controls=true;video.playsInline=true;video.preload='metadata';video.style.maxWidth='min(100%,360px)';video.style.maxHeight='360px';video.style.borderRadius='10px';bubble.append(video)}
   else if(item.type==='audio'&&item.mediaData){const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=item.mediaData;bubble.append(audio)}
   else if(item.text){bubble.append(document.createTextNode(item.text))}
   const meta=document.createElement('small');
@@ -819,6 +820,25 @@ async function handleRedserPhoto(file){
 document.getElementById('attachPhoto').addEventListener('click',()=>document.getElementById('photoPicker').click());
 document.getElementById('takePhoto').addEventListener('click',()=>document.getElementById('cameraPicker').click());
 document.getElementById('photoPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
+async function sendRedserVideo(file){
+ if(!file||!file.type.startsWith('video/'))return;
+ if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Видео доступны в подключённых личных и групповых чатах.';return}
+ if(file.size>480000){notice.textContent='Видео слишком большое. Выбери короткий ролик до 8 секунд и размером до 480 КБ.';return}
+ try{
+  const url=URL.createObjectURL(file),video=document.createElement('video');video.preload='metadata';video.muted=true;video.src=url;
+  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject});
+  if(video.duration>8.5){URL.revokeObjectURL(url);notice.textContent='Пока можно отправлять ролики длительностью до 8 секунд.';return}
+  URL.revokeObjectURL(url);
+  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  if(data.length>650000){notice.textContent='После кодирования видео слишком большое для отправки.';return}
+  await sendRedserMedia('video',data);
+ }catch(error){notice.textContent='Не удалось подготовить видео. Попробуй другой короткий ролик.';console.error('Redser video:',error)}
+}
+document.getElementById('attachVideo').addEventListener('click',()=>document.getElementById('videoPicker').click());
+document.getElementById('takeVideo').addEventListener('click',()=>document.getElementById('videoCameraPicker').click());
+document.getElementById('videoPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
+document.getElementById('videoCameraPicker').addEventListener('change',async e=>{await sendRedserVideo(e.target.files?.[0]);e.target.value=''});
+
 document.getElementById('cameraPicker').addEventListener('change',async e=>{await handleRedserPhoto(e.target.files?.[0]);e.target.value=''});
 let redserRecorder=null,redserStream=null,redserChunks=[];
 const voiceButton=document.getElementById('voiceMessage');
