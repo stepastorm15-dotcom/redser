@@ -218,9 +218,12 @@ function redserCloseCallUi(){
  document.getElementById('redserCallModal').hidden=true;redserCallRef=null;
 }
 function redserCallContextCurrent(user,generation){return generation===redserAuthGeneration&&activeUser?.uid===user?.uid}
+async function redserEndOpenCall(ref,userId){
+ return runTransaction(db,async tx=>{const current=await tx.get(ref);if(!current.exists())return false;const call=current.data();if(!['ringing','active'].includes(call.status)||!([call.callerId,call.calleeId].includes(userId)))return false;tx.update(ref,{status:'ended',updatedAt:serverTimestamp()});return true});
+}
 async function redserEndCall(){
  const ref=redserCallRef,user=activeUser,generation=redserAuthGeneration;
- try{if(ref&&user)await updateDoc(ref,{status:'ended',updatedAt:serverTimestamp()})}catch(e){console.warn('Call end signal:',e)}
+ try{if(ref&&user)await redserEndOpenCall(ref,user.uid)}catch(e){console.warn('Call end signal:',e)}
  if(generation===redserAuthGeneration&&activeUser?.uid===user?.uid&&redserCallRef===ref)redserCloseCallUi();
 }
 function redserCreatePeer(type,localStream){
@@ -256,7 +259,7 @@ async function startRedserCall(type){
   };
   const offer=await callPc.createOffer();if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}await callPc.setLocalDescription(offer);if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}
   const createdCallRef=await addDoc(collection(db,'calls'),{callerId:callUser.uid,calleeId:peerId,callerName:callUser.displayName||callUser.email||'Пользователь',type,status:'ringing',conversationId:callConversationId,offer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},createdAt:serverTimestamp()});
-  if(!isCurrent()||redserCallPc!==callPc){await updateDoc(createdCallRef,{status:'ended',updatedAt:serverTimestamp()});if(redserCallPc===callPc)redserCloseCallUi();return}
+  if(!isCurrent()||redserCallPc!==callPc){await redserEndOpenCall(createdCallRef,callUser.uid);if(redserCallPc===callPc)redserCloseCallUi();return}
   redserCallRef=createdCallRef;callRefForIce=createdCallRef;
   redserCallUi(peerName,'Вызов…',type);
   for(const candidate of earlyCallerCandidates){
@@ -1299,7 +1302,7 @@ onAuthStateChanged(auth, async user => {
   const authGeneration = ++redserAuthGeneration;
   // Close any call belonging to the previous account before binding new listeners.
   const previousCallRef=redserCallRef;
-  if(previousCallRef)updateDoc(previousCallRef,{status:'ended',updatedAt:serverTimestamp()}).catch(error=>console.warn('Previous account call cleanup:',error));
+  if(previousCallRef&&activeUser)redserEndOpenCall(previousCallRef,activeUser.uid).catch(error=>console.warn('Previous account call cleanup:',error));
   if(previousCallRef||redserCallPc||redserCallStream)redserCloseCallUi();
   if(stopProfileWatch){stopProfileWatch();stopProfileWatch=null}
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
