@@ -889,14 +889,19 @@ onAuthStateChanged(auth, async user => {
   });
 });
 async function sendRedserMedia(type,data){
- if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Фото и голосовые доступны в подключённых личных и групповых чатах.';return}
+ if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Медиа доступны только в подключённых личных и групповых чатах.';return}
+ if(!['image','audio','video'].includes(type)||typeof data!=='string'||!data.startsWith('data:')){notice.textContent='Не удалось распознать вложение.';return}
+ const limit=type==='video'?650000:110000;
+ if(data.length>limit){notice.textContent=type==='video'?'Видео слишком большое для бесплатной отправки через Firestore.':'Вложение слишком большое. Попробуй более короткую запись или меньшее фото.';return}
  try{
   const mediaType=type==='image'?'image/jpeg':type==='audio'?'audio/webm':(data.match(/^data:([^;]+);/)||[])[1]||'video/mp4';
   if(type==='video'&&!['video/mp4','video/webm'].includes(mediaType)){notice.textContent='Этот формат видео пока не поддерживается. Попробуй MP4 или WebM.';return}
+  notice.textContent='Отправляем вложение…';
   await addDoc(collection(db,'conversations',activeConversationId,'messages'),{senderId:activeUser.uid,text:'',mediaData:data,mediaType,createdAt:serverTimestamp(),type});
   const lastMessage=type==='image'?'📷 Фото':type==='audio'?'🎤 Голосовое сообщение':'🎬 Видео';
   await updateDoc(doc(db,'conversations',activeConversationId),{updatedAt:serverTimestamp(),lastMessage});
- }catch(error){notice.textContent='Не удалось отправить вложение. Проверь публикацию новых правил Firestore.';console.error('Redser media:',error)}
+  notice.textContent='Вложение отправлено.';
+ }catch(error){notice.textContent='Не удалось отправить вложение. Проверь интернет и публикацию новых правил Firestore.';console.error('Redser media:',error)}
 }
 async function compressRedserImage(file){
  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
@@ -920,15 +925,17 @@ async function sendRedserVideo(file){
  if(!file||!file.type.startsWith('video/'))return;
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Видео доступны в подключённых личных и групповых чатах.';return}
  if(file.size>480000){notice.textContent='Видео слишком большое. Выбери короткий ролик до 8 секунд и размером до 480 КБ.';return}
+ let url='';
  try{
-  const url=URL.createObjectURL(file),video=document.createElement('video');video.preload='metadata';video.muted=true;video.src=url;
-  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject});
-  if(video.duration>8.5){URL.revokeObjectURL(url);notice.textContent='Пока можно отправлять ролики длительностью до 8 секунд.';return}
-  URL.revokeObjectURL(url);
+  url=URL.createObjectURL(file);
+  const video=document.createElement('video');video.preload='metadata';video.muted=true;video.src=url;
+  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('Не удалось прочитать видео'))});
+  if(!Number.isFinite(video.duration)||video.duration>8.5){notice.textContent='Пока можно отправлять ролики длительностью до 8 секунд.';return}
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
   if(data.length>650000){notice.textContent='После кодирования видео слишком большое для отправки.';return}
   await sendRedserMedia('video',data);
  }catch(error){notice.textContent='Не удалось подготовить видео. Попробуй другой короткий ролик.';console.error('Redser video:',error)}
+ finally{if(url)URL.revokeObjectURL(url)}
 }
 document.getElementById('attachVideo').addEventListener('click',()=>document.getElementById('videoPicker').click());
 document.getElementById('takeVideo').addEventListener('click',()=>document.getElementById('videoCameraPicker').click());
