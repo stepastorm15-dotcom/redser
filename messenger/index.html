@@ -902,30 +902,35 @@ function renderConversationMessages(items){
  box.scrollTop=box.scrollHeight;
 }
 async function editConversationMessage(messageId,oldText){
- if(!activeUser||!activeConversationId)return;
+ const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+ if(!messageOwnerId||!messageConversationId)return;
+ const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
  const value=window.prompt('Измени текст сообщения:',oldText);
- if(value===null)return;
+ if(value===null||!isCurrent())return;
  const text=value.trim();if(!text){notice.textContent='Сообщение не может быть пустым.';return}
  if(text.length>5000){notice.textContent='Максимальная длина сообщения — 5000 символов.';return}
- try{await updateDoc(doc(db,'conversations',activeConversationId,'messages',messageId),{text});notice.textContent='Сообщение изменено.'}
- catch(error){notice.textContent='Не удалось изменить сообщение.';console.error('Redser edit message:',error)}
+ try{await updateDoc(doc(db,'conversations',messageConversationId,'messages',messageId),{text});if(isCurrent())notice.textContent='Сообщение изменено.'}
+ catch(error){if(isCurrent())notice.textContent='Не удалось изменить сообщение.';console.error('Redser edit message:',error)}
 }
 async function deleteConversationMessage(messageId){
- if(!activeUser||!activeConversationId)return;
- if(!window.confirm('Удалить это сообщение?'))return;
- try{await deleteDoc(doc(db,'conversations',activeConversationId,'messages',messageId));notice.textContent='Сообщение удалено.'}
- catch(error){notice.textContent='Не удалось удалить сообщение.';console.error('Redser delete message:',error)}
+ const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+ if(!messageOwnerId||!messageConversationId)return;
+ if(!window.confirm('Удалить это сообщение?')||activeUser?.uid!==messageOwnerId||activeConversationId!==messageConversationId||redserAuthGeneration!==messageGeneration)return;
+ const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
+ try{await deleteDoc(doc(db,'conversations',messageConversationId,'messages',messageId));if(isCurrent())notice.textContent='Сообщение удалено.'}
+ catch(error){if(isCurrent())notice.textContent='Не удалось удалить сообщение.';console.error('Redser delete message:',error)}
 }
 async function toggleMessageReaction(messageId,emoji){
- if(!activeUser||!activeConversationId)return;
+ const messageOwnerId=activeUser?.uid,messageConversationId=activeConversationId,messageGeneration=redserAuthGeneration;
+ if(!messageOwnerId||!messageConversationId)return;
+ const isCurrent=()=>activeUser?.uid===messageOwnerId&&activeConversationId===messageConversationId&&redserAuthGeneration===messageGeneration;
  try{
-  const ref=doc(db,'conversations',activeConversationId,'messages',messageId),snap=await getDoc(ref);
-  if(!snap.exists())return;
-  const reactions={...(snap.data().reactions||{})},users=Array.isArray(reactions[emoji])?[...reactions[emoji]]:[];
-  reactions[emoji]=users.includes(activeUser.uid)?users.filter(id=>id!==activeUser.uid):[...users,activeUser.uid];
-  if(!reactions[emoji].length)delete reactions[emoji];
+  const ref=doc(db,'conversations',messageConversationId,'messages',messageId),snap=await getDoc(ref);
+  if(!isCurrent()||!snap.exists())return;
+  const reactions={...(snap.data().reactions||{})},users=Array.isArray(reactions[emoji])?[...reactions[emoji]]:[],nextUsers=users.includes(messageOwnerId)?users.filter(id=>id!==messageOwnerId):[...users,messageOwnerId];
+  if(nextUsers.length)reactions[emoji]=nextUsers;else delete reactions[emoji];
   await updateDoc(ref,{reactions});
- }catch(error){notice.textContent='Не удалось сохранить реакцию.';console.error('Redser reaction:',error)}
+ }catch(error){if(isCurrent())notice.textContent='Не удалось сохранить реакцию.';console.error('Redser reaction:',error)}
 }
 window.redserShowConversationInfo = async name => {
  const modal=document.getElementById('conversationInfoModal'),title=document.getElementById('conversationInfoTitle'),subtitle=document.getElementById('conversationInfoSubtitle'),membersBox=document.getElementById('conversationInfoMembers'),avatar=document.getElementById('conversationInfoAvatar');
