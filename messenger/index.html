@@ -487,6 +487,7 @@ window.redserShowConversationInfo = async name => {
       const target=matches.docs[0],targetId=target.id;
       if(ids.includes(targetId)){notice.textContent='Этот пользователь уже состоит в группе.';return}
       if(targetId===activeUser.uid){notice.textContent='Ты уже состоишь в этой группе.';return}
+      if(ids.length>=100){notice.textContent='В группе уже достигнут лимит — 100 участников.';return}
       await updateDoc(doc(db,'conversations',conversationId),{members:[...ids,targetId],updatedAt:serverTimestamp()});
       notice.textContent='Участник добавлен в группу: '+(target.data().displayName||normalized)+'.';
       window.redserShowConversationInfo(name);
