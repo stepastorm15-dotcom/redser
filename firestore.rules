@@ -180,15 +180,18 @@ service cloud.firestore {
               && request.resource.data.mediaData.size() <= 650000
               && request.resource.data.mediaType in ['video/webm', 'video/mp4'])));
         allow update: if isConversationMember(conversationId)
-          && ((resource.data.senderId == request.auth.uid
+          && (
+            (resource.data.senderId == request.auth.uid
               && request.resource.data.senderId == resource.data.senderId
               && request.resource.data.text is string
               && request.resource.data.text.size() <= 5000
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text']))
-            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
               && request.resource.data.reactions is map
               && request.resource.data.reactions.size() <= 5
-              && request.resource.data.reactions.keys().hasOnly(['❤️', '👍', '😂', '😮', '🔥']));
+              && request.resource.data.reactions.keys().hasOnly(['❤️', '👍', '😂', '😮', '🔥']))
+          );
         allow delete: if isConversationMember(conversationId)
           && resource.data.senderId == request.auth.uid;
       }
