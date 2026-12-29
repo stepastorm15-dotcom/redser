@@ -404,8 +404,8 @@ const db = getFirestore(app);
 const profileButton = document.getElementById('profileTop');
 const notice = document.querySelector('.notice');
 let stopFavorites = null, activeUser = null, sending = false;
-let stopChatRequests=null, notificationsEnabled=false;
-const handledChatRequests=new Set();
+let stopChatRequests=null, stopOutgoingRequests=null, notificationsEnabled=false;
+const handledChatRequests=new Set(), handledOutgoingRequests=new Set();
 let stopConversation = null, activeConversationId = null, conversationSending = false;
 const chatMetaKey = () => 'redser_chat_meta_v1_' + (activeUser?.uid || 'guest');
 function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey())||'{}')}catch(e){return {}}}
@@ -497,7 +497,7 @@ onAuthStateChanged(auth, user => {
   profileButton.querySelector('span:last-child').textContent = user ? (user.displayName || 'Аккаунт') : 'Войти';
   if (stopFavorites) { stopFavorites(); stopFavorites = null; }
   if (!user) {
-    if(stopChatRequests){stopChatRequests();stopChatRequests=null}notificationsEnabled=false;
+    if(stopChatRequests){stopChatRequests();stopChatRequests=null}if(stopOutgoingRequests){stopOutgoingRequests();stopOutgoingRequests=null}notificationsEnabled=false;
     notice.textContent = 'Гостевой режим: заметки хранятся только в этом браузере. Войди в профиль, чтобы включить синхронизацию «Избранного».';
     return;
   }
@@ -513,6 +513,7 @@ onAuthStateChanged(auth, user => {
     try{
      if(accept){
       const ref=await addDoc(collection(db,'conversations'),{members:[req.fromId,user.uid],title:req.fromName||'Новый чат',type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''});
+      const meta=readChatMeta();meta[req.fromName||'Новый чат']=ref.id;saveChatMeta(meta);window.redserAddChat?.(req.fromName||'Новый чат');
       await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'accepted',conversationId:ref.id,updatedAt:serverTimestamp()});
       notice.textContent='Запрос принят. Новый чат создан.';
      }else{
@@ -522,6 +523,21 @@ onAuthStateChanged(auth, user => {
     }catch(error){handledChatRequests.delete(change.doc.id);notice.textContent='Не удалось обработать запрос. Проверь правила Firestore.';console.error(error)}
    }
   },error=>{console.error('Redser chat requests:',error)});
+  stopOutgoingRequests?.();
+  stopOutgoingRequests=onSnapshot(query(collection(db,'chatRequests'),where('fromId','==',user.uid)),async snap=>{
+   for(const change of snap.docChanges()){
+    if(change.type!=='modified')continue;
+    const req=change.doc.data();
+    if(req.status!=='accepted'||!req.conversationId||handledOutgoingRequests.has(change.doc.id))continue;
+    handledOutgoingRequests.add(change.doc.id);
+    try{
+     const profile=await getDoc(doc(db,'publicProfiles',req.toId));
+     const name=profile.exists()?(profile.data().displayName||'Новый чат'):'Новый чат';
+     const meta=readChatMeta();meta[name]=req.conversationId;saveChatMeta(meta);window.redserAddChat?.(name);
+     notice.textContent='Запрос принят. Теперь можно переписываться.';
+    }catch(error){console.error('Accepted chat request:',error)}
+   }
+  },error=>console.error('Outgoing chat requests:',error));
   restoreConversations(user).catch(error=>{notice.textContent='Не удалось загрузить список бесед. Проверь правила Firestore.';console.error(error)});
   const ref = collection(db, 'users', user.uid, 'favorites');
   stopFavorites = onSnapshot(query(ref, orderBy('createdAt', 'asc')), snap => {
