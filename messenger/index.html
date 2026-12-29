@@ -444,13 +444,18 @@ window.redserStopUnreadWatchers=function(){const stops=window.redserUnreadStops|
 function updateChatListPreview(name,data){
  const row=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
  if(!row)return;
+ const stamp=data.updatedAt?.toDate?data.updatedAt.toDate():null;
+ const incomingTime=stamp?stamp.getTime():0;
+ const knownTime=Number(row.dataset.updatedAt)||0;
+ // Ignore stale snapshots so an older conversation metadata event cannot
+ // replace a preview already refreshed from a newer message snapshot.
+ if(incomingTime&&knownTime&&incomingTime<knownTime)return;
  const preview=row.querySelector('.preview'),time=row.querySelector('.time');
  if(preview)preview.textContent=data.lastMessage|| (data.type==='group'?'Групповая беседа':'Начни общение');
- const stamp=data.updatedAt?.toDate?data.updatedAt.toDate():null;
- row.dataset.updatedAt=stamp?String(stamp.getTime()):'0';
+ row.dataset.updatedAt=String(incomingTime);
  if(time)time.textContent=stamp?stamp.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):(data.type==='group'?'группа':'чат');
  const list=document.getElementById('chatList');
- [...list.querySelectorAll('.chat-item')].sort((a,b)=>(Number(b.dataset.updatedAt)||0)-(Number(a.dataset.updatedAt)||0)).forEach(item=>list.append(item));
+ if(list)[...list.querySelectorAll('.chat-item')].sort((a,b)=>(Number(b.dataset.updatedAt)||0)-(Number(a.dataset.updatedAt)||0)).forEach(item=>list.append(item));
  if(activeSection==='chats')pinBuiltinChats();
 }
 function readStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return {}}}
