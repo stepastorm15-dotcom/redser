@@ -21,6 +21,19 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /users/{userId}/favorites/{messageId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 5000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasOnly(['ownerId', 'text', 'createdAt']);
+      allow update, delete: if signedIn() && request.auth.uid == userId;
+    }
+
     match /conversations/{conversationId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
       allow create: if signedIn()
