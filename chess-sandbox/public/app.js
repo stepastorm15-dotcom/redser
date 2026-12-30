@@ -61,12 +61,12 @@ function spawnRestaurantCooks(){
  if(Object.values(restaurantRaiders).some(p=>p?.type==="cook")||["boss","raid-won","manager-arrested","raid-lost"].includes(restaurantPhase))return;
  for(const index of [43,44,45])if(!restaurantRaiders[index])restaurantRaiders[index]={type:"cook",team:restaurantTeam,hp:50};
 }
-function restaurantCookTurn(){
+function restaurantCookTurn(raidingTeam= (restaurantTeam==="white"?"black":"white")){
  if(["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase))return;
  const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
  for(const [key,cook] of cooks){
   const from=Number(key);if(restaurantRaiders[from]!==cook)continue;
-  const raiders=Object.entries(restaurantRaiders).filter(([,p])=>p&&p.team!==restaurantTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");
+  const raiders=Object.entries(restaurantRaiders).filter(([,p])=>p&&p.team===raidingTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");
   if(!raiders.length)break;
   const targets=raiders.map(([k,p])=>({index:Number(k),piece:p}));
   targets.sort((a,b)=>Math.max(Math.abs(a.index%8-from%8),Math.abs(Math.floor(a.index/8)-Math.floor(from/8)))-Math.max(Math.abs(b.index%8-from%8),Math.abs(Math.floor(b.index/8)-Math.floor(from/8))));
@@ -95,7 +95,7 @@ function restaurantCookTurn(){
   }
  }
  const raidersStillInside=Object.values(restaurantRaiders).some(p=>p&&p.team!==restaurantTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");
- const raidersStillOnBoard=board.some(p=>p&&p.team!==restaurantTeam);
+ const raidersStillOnBoard=board.some(p=>p&&p.team===raidingTeam);
  if(!raidersStillInside&&!raidersStillOnBoard){
   restaurantPhase="raid-lost";restaurantSelected=-1;
   restaurantNote="Все налётчики выбыли. Повара защитили ресторан.";
@@ -130,7 +130,7 @@ function restaurantOrder(){
   board[slot]={...piece};restored++;
  }
  restaurantNote="Заказ «Вкусно — и точка» готов! Один налётчик обменян на бургер и большую картошку. Возвращено фигур: "+restored+".";
- restaurantCookTurn();active=raidTeam==="white"?"black":"white";
+ restaurantCookTurn(raidTeam);active=raidTeam==="white"?"black":"white";
  $("#status").textContent=restaurantNote;renderCaptured();sync();render();
 }
 function restaurantCellClick(index){
@@ -172,12 +172,12 @@ function restaurantCellClick(index){
     target.hp=Math.max(0,(target.hp??50)-10);
     if(target.hp===0){delete restaurantRaiders[index];restaurantNote="Повар побеждён! Осталось поваров: "+Object.values(restaurantRaiders).filter(p=>p?.type==="cook").length}
     else restaurantNote="Удар по повару! У него осталось "+target.hp+" HP.";
-    restaurantSelected=-1;restaurantCookTurn();active=raidTeam==="white"?"black":"white";sync();render();return;
+    restaurantSelected=-1;restaurantCookTurn(raidTeam);active=raidTeam==="white"?"black":"white";sync();render();return;
    }
    saveUndo();
    capturedPieces.push({...target});
   }else saveUndo();
-  restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;restaurantCookTurn();active=raidTeam==="white"?"black":"white";
+  restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;restaurantCookTurn(raidTeam);active=raidTeam==="white"?"black":"white";
   if(index===27||index===28){restaurantNote="Ты подошёл к кассе. Повторное нажатие на кассира оформит заказ."; }
   if(index===66||index===67){delete restaurantRaiders[index];restaurantSelected=-1;restaurantNote="Ты вошёл в кабинет управляющего. Он вызвал полицию — налётчик арестован! РЕЙД ПРОИГРАН.";restaurantPhase="manager-arrested";}
   sync();render();return;
@@ -193,7 +193,7 @@ function restaurantCellClick(index){
   const attacker={...board[selected]};
   if(guard){restaurantDefeatedGuards.push(index);capturedPieces.push({type:"rook",team:restaurantTeam});restaurantNote="Охранник побеждён. Проход открыт."; }
   restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:restaurantTeam,hp:100};restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
-  restaurantCookTurn();active=raidTeam==="white"?"black":"white";
+  restaurantCookTurn(raidTeam);active=raidTeam==="white"?"black":"white";
   $("#status").textContent=restaurantNote||"Фигура вошла в ресторан.";
   sync();render();return;
  }
@@ -467,7 +467,7 @@ function restaurantBotTurn(){
    }
    if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
   }
-  if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn();
+  if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn("black");
   const botRaidersRemain=Object.values(restaurantRaiders).some(p=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
   const botCanStillEnter=board.some(p=>p?.team==="black");
   if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&!botRaidersRemain&&!botCanStillEnter){restaurantPhase="raid-lost";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален."}
