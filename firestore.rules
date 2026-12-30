@@ -121,12 +121,14 @@ service cloud.firestore {
         && (resource.data.callerId == request.auth.uid || resource.data.calleeId == request.auth.uid);
       match /{candidateSet}/{candidateId} {
         allow read: if signedIn()
+          && candidateSet in ['callerCandidates', 'calleeCandidates']
           && (get(/databases/$(database)/documents/calls/$(callId)).data.callerId == request.auth.uid
             || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid);
         allow create: if signedIn()
+          && candidateSet in ['callerCandidates', 'calleeCandidates']
+          && request.resource.data is map
           && (get(/databases/$(database)/documents/calls/$(callId)).data.callerId == request.auth.uid
-            || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid)
-          && candidateSet in ['callerCandidates', 'calleeCandidates'];
+            || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid);
         allow delete: if false;
       }
     }
