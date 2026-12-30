@@ -411,7 +411,7 @@ function restaurantBotTurn(){
    }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
     const target=restaurantRaiders[targetIndex];
     if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}
-    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){delete restaurantRaiders[targetIndex]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
+    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){delete restaurantRaiders[targetIndex]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP."}
     else if(target.type==="boss"&&restaurantPhase==="boss"){saveUndo();target.hp=Math.max(0,(target.hp??100)-10);actor.hp=Math.max(0,(actor.hp??100)-10);if(target.hp===0){delete restaurantRaiders[targetIndex];delete restaurantRaiders[from];restaurantPhase="raid-won";restaurantNote="Бот победил босса! РЕЙД УДАЛСЯ."}else if(actor.hp===0){capturedPieces.push({...actor});delete restaurantRaiders[from];restaurantNote="Босс победил фигуру бота. У босса осталось "+target.hp+" HP."}else restaurantNote="Бот атаковал босса. Босс: "+target.hp+" HP."}
    }else if(targetIndex===66||targetIndex===67){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот попался управляющему и проиграл рейд."}
    else{
@@ -424,6 +424,7 @@ function restaurantBotTurn(){
    }
    if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
   }
+  if(!["raid-won","manager-arrested"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn();
   restaurantSelected=-1;active="white";botThinking=false;sync();render();if(["raid-won","manager-arrested"].includes(restaurantPhase))$("#status").textContent=restaurantNote;
  },450);
  return true;
