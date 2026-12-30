@@ -4,17 +4,17 @@
       "$code": {
         "meta": {
           ".read": "auth != null",
-          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid))"
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() == auth.uid) || (data.exists() && data.child('owner').val() == auth.uid))"
         },
         "players": {
           ".read": "auth != null",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid"
+            ".write": "auth != null && auth.uid == $uid"
           }
         },
         "state": {
           ".read": "auth != null",
-          ".write": "auth != null && root.child('chessSandboxRooms').child($code).child('players').child(auth.uid).exists() && (root.child('chessSandboxRooms').child($code).child('meta').child('owner').val() === auth.uid || (newData.child('snakeEnabled').val() === data.child('snakeEnabled').val() && newData.child('snakeTeam').val() === data.child('snakeTeam').val() && newData.child('snakeBody').val() === data.child('snakeBody').val() && newData.child('snakePieces').val() === data.child('snakePieces').val() && newData.child('restaurantEnabled').val() === data.child('restaurantEnabled').val() && newData.child('restaurantTeam').val() === data.child('restaurantTeam').val() && newData.child('restaurantPhase').val() === data.child('restaurantPhase').val() && newData.child('restaurantNote').val() === data.child('restaurantNote').val() && newData.child('restaurantRaiders').val() === data.child('restaurantRaiders').val() && newData.child('restaurantDefeatedGuards').val() === data.child('restaurantDefeatedGuards').val() && newData.child('boardResetAt').val() === data.child('boardResetAt').val() && newData.child('teamCount').val() === data.child('teamCount').val() && newData.child('ai').val() === data.child('ai').val()))"
+          ".write": "auth != null && root.child('chessSandboxRooms').child($code).child('players').child(auth.uid).exists() && (root.child('chessSandboxRooms').child($code).child('meta').child('owner').val() == auth.uid || (newData.child('snakeEnabled').val() == data.child('snakeEnabled').val() && newData.child('snakeTeam').val() == data.child('snakeTeam').val() && newData.child('snakeBody').val() == data.child('snakeBody').val() && newData.child('snakePieces').val() == data.child('snakePieces').val() && newData.child('restaurantEnabled').val() == data.child('restaurantEnabled').val() && newData.child('restaurantTeam').val() == data.child('restaurantTeam').val() && newData.child('restaurantPhase').val() == data.child('restaurantPhase').val() && newData.child('restaurantNote').val() == data.child('restaurantNote').val() && newData.child('restaurantRaiders').val() == data.child('restaurantRaiders').val() && newData.child('restaurantDefeatedGuards').val() == data.child('restaurantDefeatedGuards').val() && newData.child('boardResetAt').val() == data.child('boardResetAt').val() && newData.child('teamCount').val() == data.child('teamCount').val() && newData.child('ai').val() == data.child('ai').val()))"
         },
         "chat": {
           ".read": "auth != null",
