@@ -273,7 +273,7 @@ function clickSquare(i){if(snakeEnabled&&tool==="move"&&(mode!=="multi"||owner||
   }
 }
 function canCastle(from,to,p){
-  if(mode!=="chess"||Math.floor(from/8)!==(p.team==="white"?7:0))return false;
+  if(mode!=="chess"||!["white","black"].includes(p.team)||Math.floor(from/8)!==(p.team==="white"?7:0))return false;
   const kingSide=to>from,rookFrom=(p.team==="white"?56:0)+(kingSide?7:0),right=castleRights[p.team+(kingSide?"K":"Q")];
   const rook=board[rookFrom];if(!right||!rook||rook.type!=="rook"||rook.team!==p.team)return false;
   const step=kingSide?1:-1;
@@ -286,12 +286,14 @@ function isAttacked(pos,target,bySide){
   const live=board;board=pos;const tx=target%8,ty=Math.floor(target/8);let attacked=false;
   for(let from=0;from<64&&!attacked;from++){
     const p=board[from];if(!p||p.team!==bySide)continue;
-    const dx=tx-from%8,dy=ty-Math.floor(from/8);
-    if(p.type==="pawn"||p.type==="rider"&&Math.abs(dx)===1&&dy===(p.team==="white"?-1:1)){const forward=p.team==="white"?-1:1;attacked=Math.abs(dx)===1&&dy===forward;continue}
-    if(p.type==="king"){attacked=Math.max(Math.abs(dx),Math.abs(dy))===1;continue}
+    const dx=tx-from%8,dy=ty-Math.floor(from/8),x=Math.abs(dx),y=Math.abs(dy);
+    const forward=p.team==="white"?{x:0,y:-1}:p.team==="black"?{x:0,y:1}:p.team==="green"?{x:1,y:0}:{x:-1,y:0};
+    if(p.type==="pawn"){attacked=(p.team==="white"||p.team==="black")?x===1&&dy===forward.y:dx===forward.x&&y===1;continue}
+    if(p.type==="rider"){attacked=x*y===2||((p.team==="white"||p.team==="black")?x===1&&dy===forward.y:dx===forward.x&&y===1);continue}
+    if(p.type==="king"){attacked=Math.max(x,y)===1;continue}
     if(p.type==="archer"){
       if((p.ammo??3)<=0||p.reload>0)continue;
-      const step=p.team==="white"?-8:8;
+      const step=forward.y*8+forward.x;
       for(let to=from+step;to>=0&&to<64;to+=step){if(pos[to]){attacked=to===target;break}}
       continue;
     }
@@ -301,7 +303,9 @@ function isAttacked(pos,target,bySide){
 }
 function inCheck(pos,side){
   const king=pos.findIndex(p=>p?.type==="king"&&p.team===side);
-  return king>=0&&isAttacked(pos,king,side==="white"?"black":"white");
+  if(king<0)return false;
+  const teams=mode==="multi"?["white","black","green","red"].filter(t=>t!==side):["white","black","green","red"].filter(t=>t!==side&&pos.some(p=>p?.team===t));
+  return teams.some(enemy=>isAttacked(pos,king,enemy));
 }
 function legal(a,b,p){
   if(board[b]?.type==="king"&&p.type==="levi")return false;
@@ -309,7 +313,7 @@ function legal(a,b,p){
   if(mode==="chess"&&board[b]?.type==="king")return false;
   if(!pseudoLegal(a,b,p))return false;
   if(mode!=="chess")return true;
-  const next=board.slice();next[b]=p;next[a]=null;if((p.type==="pawn"||p.type==="rider"||p.type==="archer")&&b===epTarget&&a%8!==b%8&&!board[b])next[b+(p.team==="white"?8:-8)]=null;
+  const next=board.slice();next[b]=p;next[a]=null;if((p.type==="pawn"||p.type==="rider"||p.type==="archer")&&b===epTarget&&a!==b&&!board[b]){const f=p.team==="white"?{x:0,y:-1}:p.team==="black"?{x:0,y:1}:p.team==="green"?{x:1,y:0}:{x:-1,y:0};next[b-f.y*8-f.x]=null;}
   const hasKing=next.some(q=>q?.type==="king"&&q.team===p.team);
   return (!hasKing||!inCheck(next,p.team))&&(p.type!=="king"||Math.abs(b-a)!==2||canCastle(a,b,p));
 }
