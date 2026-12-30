@@ -5,10 +5,10 @@
  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
  const auth=firebase.auth(),db=firebase.database();
  window.createFirebaseRoomSocket=function(code){
-  const h={};let readyState=0,closed=false,refs=[],uid=null,metaRef,stateRef,playersRef,chatRef,playerRef,lastState=null;
+  const h={};let readyState=0,closed=false,refs=[],uid=null,metaRef,stateRef,playersRef,chatRef,playerRef,lastState=null,roomOwner=false;
   const api={get readyState(){return readyState},set onopen(f){h.open=f},get onopen(){return h.open},set onmessage(f){h.message=f},get onmessage(){return h.message},set onerror(f){h.error=f},get onerror(){return h.error},set onclose(f){h.close=f},get onclose(){return h.close},
    send(raw){let m;try{m=JSON.parse(raw)}catch{return} handle(m).catch(fail)},
-   close(){closed=true;readyState=3;refs.forEach(([r,e,fn])=>r.off(e,fn));refs=[];if(playerRef&&uid)playerRef.remove().catch(()=>{});if(h.close)h.close()}};
+   close(){if(closed)return;closed=true;readyState=3;refs.forEach(([r,e,fn])=>r.off(e,fn));refs=[];const leave=async()=>{if(playerRef&&uid){if(roomOwner&&metaRef&&playersRef){try{const players=(await playersRef.once("value")).val()||{};const next=Object.values(players).filter(p=>p&&p.uid!==uid).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))[0];if(next?.uid){await metaRef.transaction(v=>v&&v.owner===uid?{...v,owner:next.uid}:v)}else{await metaRef.transaction(v=>v&&v.owner===uid?null:v)}}catch(e){console.warn("Не удалось передать владение комнатой",e)}}try{await playerRef.remove()}catch(e){console.warn(e)}}};leave();if(h.close)h.close()}};
   function emit(m){if(!closed&&h.message)h.message({data:JSON.stringify(m)})}
   function fail(e){console.error(e);emit({type:"error",message:e?.message||"Ошибка Firebase"});if(h.error)h.error(e)}
   function listen(r,e,fn){r.on(e,fn,fail);refs.push([r,e,fn])}
@@ -23,10 +23,11 @@
    const existing=(await playersRef.once("value")).val()||{},teams=["white","black","green","red"],limit=[2,3,4].includes(meta.teamCount)?meta.teamCount:4,counts=[0,0,0,0];
    Object.values(existing).forEach(p=>{const i=teams.indexOf(p.team);if(i>=0)counts[i]++});
    let ix=teams.indexOf(m.team);const ai=meta.ai||m.ai||{};const available=i=>i<limit&&(ai[teams[i]]||"off")==="off"&&counts[i]===0;if(existing[uid]&&teams.indexOf(existing[uid].team)>=0){ix=teams.indexOf(existing[uid].team)}else if(ix<0||ix>=limit||!available(ix)||(!isOwner&&counts[ix]>0)){ix=-1;for(let i=0;i<limit;i++)if(available(i)){ix=i;break}}if(ix<0)throw new Error("Все места игроков в этом лобби уже заняты. Попроси владельца изменить настройки.");
-   const chosen=teams[ix];playerRef=playersRef.child(uid);
+   const chosen=teams[ix];roomOwner=isOwner;playerRef=playersRef.child(uid);
    // Register cleanup before publishing presence, closing the disconnect race window.
    await playerRef.onDisconnect().remove();
    await playerRef.set({uid,name,team:chosen,owner:isOwner,joinedAt:firebase.database.ServerValue.TIMESTAMP});
+   listen(metaRef,"value",s=>{const current=s.val();const nextOwner=!!current&&current.owner===uid;if(nextOwner!==roomOwner){roomOwner=nextOwner;playerRef.update({owner:nextOwner}).catch(fail);emit({type:"ownership",owner:nextOwner})}});
    if(isOwner&&!(await stateRef.once("value")).exists())await stateRef.set({board:m.board||[],dead:[],active:"white",gameOver:false,teamCount:limit,ai:meta.ai||m.ai||{},epTarget:-1,castleRights:{whiteK:true,whiteQ:true,blackK:true,blackQ:true},snakeEnabled:false,snakeTeam:"white",snakeBody:[],snakePieces:[],restaurantEnabled:false,restaurantTeam:"white",restaurantPhase:"guards",restaurantNote:"Охрана закрывает вход: впереди две ладьи-охранника.",boardResetAt:0});
    listen(stateRef,"value",s=>{lastState=s.val();if(lastState){lastState.players=Object.values(window.__chessRoomPlayers||{});emit({type:"state",state:lastState})}});
    listen(playersRef,"value",s=>{window.__chessRoomPlayers=s.val()||{};if(lastState){lastState.players=Object.values(window.__chessRoomPlayers);emit({type:"state",state:lastState})}});
@@ -37,7 +38,7 @@
   }
   async function handle(m){
    if(m.type==="join"){await join(m);return}if(readyState!==1||!uid)return;
-   if(m.type==="move"||m.type==="edit"){const meta=(await metaRef.once("value")).val()||{},isOwner=meta.owner===uid;if(m.type==="edit"&&!isOwner)throw Error("Изменять настройки и режимы комнаты может только владелец.");if(m.type==="move"&&isOwner)throw Error("Владелец комнаты должен отправлять изменения как edit.");const update={board:m.board,dead:m.dead,active:m.active,gameOver:!!m.gameOver,epTarget:m.epTarget??-1,castleRights:m.castleRights||{},capturedPieces:m.capturedPieces||[]};if(isOwner){Object.assign(update,{snakeEnabled:!!m.snakeEnabled,snakeTeam:m.snakeTeam||"white",snakeBody:m.snakeBody||[],snakePieces:m.snakePieces||[],restaurantEnabled:!!m.restaurantEnabled,restaurantTeam:m.restaurantTeam||"white",restaurantPhase:m.restaurantPhase||"guards",restaurantNote:m.restaurantNote||"",restaurantRaiders:m.restaurantRaiders||{},restaurantDefeatedGuards:m.restaurantDefeatedGuards||[]});if(Number.isFinite(m.boardResetAt))update.boardResetAt=m.boardResetAt}await stateRef.update(update)}
+   if(m.type==="move"||m.type==="edit"){const meta=(await metaRef.once("value")).val()||{},isOwner=meta.owner===uid;roomOwner=isOwner;if(m.type==="edit"&&!isOwner)throw Error("Изменять настройки и режимы комнаты может только владелец.");if(m.type==="move"&&isOwner)throw Error("Владелец комнаты должен отправлять изменения как edit.");const update={board:m.board,dead:m.dead,active:m.active,gameOver:!!m.gameOver,epTarget:m.epTarget??-1,castleRights:m.castleRights||{},capturedPieces:m.capturedPieces||[]};if(isOwner){Object.assign(update,{snakeEnabled:!!m.snakeEnabled,snakeTeam:m.snakeTeam||"white",snakeBody:m.snakeBody||[],snakePieces:m.snakePieces||[],restaurantEnabled:!!m.restaurantEnabled,restaurantTeam:m.restaurantTeam||"white",restaurantPhase:m.restaurantPhase||"guards",restaurantNote:m.restaurantNote||"",restaurantRaiders:m.restaurantRaiders||{},restaurantDefeatedGuards:m.restaurantDefeatedGuards||[]});if(Number.isFinite(m.boardResetAt))update.boardResetAt=m.boardResetAt}await stateRef.update(update)}
    else if(m.type==="config"){const meta=(await metaRef.once("value")).val()||{};if(meta.owner!==uid)throw Error("Настройки комнаты может менять только её владелец.");await metaRef.update({teamCount:m.teamCount,ai:m.ai});await stateRef.update({teamCount:m.teamCount,ai:m.ai})}
    else if(m.type==="chat"){const p=(await playerRef.once("value")).val()||{},text=String(m.text||"").trim().slice(0,500);if(text)await chatRef.push({uid,name:p.name||"Игрок",text,at:firebase.database.ServerValue.TIMESTAMP})}
   }
