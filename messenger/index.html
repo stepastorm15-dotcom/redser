@@ -570,14 +570,24 @@ document.getElementById('newChatMenu').addEventListener('click',e=>{if(e.target.
 document.getElementById('menuNewContact').addEventListener('click',()=>{closeNewChatMenu();openAddContactScreen()});
 document.getElementById('menuNewGroup').addEventListener('click',()=>{closeNewChatMenu();if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить создание групп. Обнови страницу.'});
 function newChat(){if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
-// Capture the plus-button tap before any mobile/navigation handlers can swallow it.
-function handleNewChatTap(e){const button=e.target.closest('#newChat,#startChat');if(!button)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(activeSection==='groups'){if(typeof window.createGroup==='function')window.createGroup();else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';return}openNewChatMenu()}
-document.addEventListener('click',handleNewChatTap,true);
-// Direct button fallback: keep the plus action alive if another UI handler
-// intercepts delegated clicks or the event target is an inner node.
+// Bind creation actions directly to their controls. This avoids delegated
+// document handlers swallowing taps on mobile browsers.
+function handleNewChatTap(e){
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(activeSection==='groups'){
+  if(typeof window.createGroup==='function')window.createGroup();
+  else notice.textContent='Не удалось загрузить модуль групп. Обнови страницу и попробуй снова.';
+  return;
+ }
+ openNewChatMenu();
+}
 const newChatButton=document.getElementById('newChat');
-if(newChatButton)newChatButton.addEventListener('click',e=>{e.preventDefault();openNewChatMenu()});
-document.addEventListener('pointerup',e=>{const target=e.target instanceof Element?e.target:null;if(e.pointerType==='touch'&&target?.closest('#newChat')){e.preventDefault();openNewChatMenu()}},true);
+const startChatButton=document.getElementById('startChat');
+newChatButton?.addEventListener('click',handleNewChatTap,true);
+startChatButton?.addEventListener('click',handleNewChatTap,true);
+newChatButton?.addEventListener('pointerup',e=>{
+ if(e.pointerType==='touch'){e.preventDefault();openNewChatMenu()}
+},true);
 // Keep the built-in Sam bot alongside Favorites; preserve user-created chats.
 // Always restore the two built-in conversations without discarding user chats.
 setSection('chats');
