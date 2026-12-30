@@ -376,11 +376,16 @@ function watchRedserIncomingCalls(user){
    const data=change.doc.data();if(data.status!=='ringing')return;
    redserHandledIncoming.add(change.doc.id);
    const kind=data.type==='video'?'видеозвонок':'аудиозвонок';
-   if(window.confirm('Входящий '+kind+' от '+(data.callerName||'пользователя')+'. Принять?')){
-    if(isCurrentCallWatch())acceptRedserCall(change.doc.id,data);
-   }else if(isCurrentCallWatch()){
-    redserRejectRingingCall(doc(db,'calls',change.doc.id)).catch(console.error);
-   }
+   window.redserChooseIncomingCall(kind,data.callerName||'пользователя').then(choice=>{
+    if(!isCurrentCallWatch())return;
+    if(choice==='accept'||choice==='plective'){
+     window.redserPlectiveCallActive=choice==='plective';
+     acceptRedserCall(change.doc.id,data);
+     if(choice==='plective')setTimeout(()=>{if(window.redserPlectiveCallActive)document.getElementById('redserCallStatus').textContent='Плекативный звонок · три ветви активны'},700);
+    }else{
+     redserRejectRingingCall(doc(db,'calls',change.doc.id)).catch(console.error);
+    }
+   });
   });
  },error=>{
   if(!isCurrentCallWatch())return;
