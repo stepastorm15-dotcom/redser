@@ -17,6 +17,9 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.webkit.WebSettings
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -99,12 +102,33 @@ class OverlayService : Service() {
         bar.addView(handle, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(minimize, LinearLayout.LayoutParams(-2, -2))
         bar.addView(close, LinearLayout.LayoutParams(-2, -2))
+        var cacheMissRetries = 0
         val web = WebView(this).apply {
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
             CookieManager.getInstance().setAcceptCookie(true)
-            webViewClient = WebViewClient()
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewClient = object : WebViewClient() {
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request.isForMainFrame && error.errorCode == ERROR_CACHE_MISS && cacheMissRetries < 1) {
+                        cacheMissRetries++
+                        view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+                        view.postDelayed({ view.loadUrl("https://chatgpt.com/") }, 700)
+                    }
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    if (url.startsWith("https://chatgpt.com")) cacheMissRetries = 0
+                }
+            }
             webChromeClient = WebChromeClient()
             loadUrl("https://chatgpt.com/")
         }
