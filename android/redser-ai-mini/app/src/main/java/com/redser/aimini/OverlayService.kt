@@ -124,7 +124,7 @@ class OverlayService : Service() {
                     error: WebResourceError
                 ) {
                     super.onReceivedError(view, request, error)
-                    if (request.isForMainFrame && error.errorCode == ERROR_CACHE_MISS && cacheMissRetries < 1) {
+                    if (request.isForMainFrame && cacheMissRetries < 1) {
                         cacheMissRetries++
                         view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
                         view.postDelayed({ view.loadUrl("https://chatgpt.com/") }, 700)
