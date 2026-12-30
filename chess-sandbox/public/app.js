@@ -263,7 +263,7 @@ function clickSquare(i){if(snakeEnabled&&tool==="move"&&(mode!=="multi"||owner||
       const axis=p.team==="white"||p.team==="black"?Math.floor(a/8):a%8;
       const two=dx===2*forward.x&&dy===2*forward.y;
       const capture=x===1&&y===1&&dx!==0&&dy!==0;
-      const forwardCapture=(p.team==="white"||p.team==="black")?x===1&&dy===forward.y:x===forward.x&&y===1;
+      const forwardCapture=(p.team==="white"||p.team==="black")?x===1&&dy===forward.y:dx===forward.x&&y===1;
       return (one&&!board[b])||(two&&axis===home&&!board[b]&&!board[a+forward.y*8+forward.x])||(forwardCapture&&(!!board[b]||b===epTarget));
     }
     case"rook":case"levi":return (dx===0||dy===0)&&clear(Math.sign(dx),Math.sign(dy));
