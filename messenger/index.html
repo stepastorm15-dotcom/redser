@@ -1604,6 +1604,12 @@ onAuthStateChanged(auth, async user => {
   if(window.redserStopUnreadWatchers)window.redserStopUnreadWatchers();
   if(stopConversation){stopConversation();stopConversation=null}activeConversationId=null;
   activeUser = user;
+  // Never leave one account's saved messages visible after sign-out or account switching.
+  window.redserFavoriteItems=[];
+  if(window.current==='Избранное'){
+    const favoriteBox=document.getElementById('messages');
+    if(favoriteBox)favoriteBox.innerHTML='<div class="day">'+(user?'Подключаем «Избранное»…':'Войди в аккаунт, чтобы увидеть свои сохранённые сообщения.')+'</div>';
+  }
   if(user)watchRedserIncomingCalls(user);else if(redserCallWatchStop){redserCallWatchStop();redserCallWatchStop=null}
   loadRedserUnread();
   const profileName=document.getElementById('profileTopName'),profileAvatar=document.getElementById('profileTopAvatar');
@@ -1702,7 +1708,12 @@ onAuthStateChanged(auth, async user => {
     renderFavoriteMessages(snap.docs.map(d => ({id:d.id,...d.data()})));
   }, error => {
     if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
-    notice.textContent = 'Firebase не разрешил синхронизацию. Проверь публикацию firestore.rules в консоли Firebase.';
+    const message='Не удалось синхронизировать «Избранное» ('+(error?.code||'ошибка')+'). Проверь публикацию firestore.rules и подключение.';
+    notice.textContent=message;
+    if(window.current==='Избранное'){
+      const box=document.getElementById('messages');
+      if(box)box.innerHTML='<div class="day">'+message+'</div>';
+    }
     console.error('Redser Favorites sync:', error);
   });
 });
