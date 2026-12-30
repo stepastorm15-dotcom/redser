@@ -105,15 +105,15 @@ function restaurantCookTurn(){
 function restaurantOrder(){
  if(!restaurantEnabled)return;
  const raidTeam=mode==="multi"?team:$("#team").value;
- if(restaurantSelected<0||!restaurantRaiders[restaurantSelected]||restaurantRaiders[restaurantSelected].team!==raidTeam||restaurantRaiders[restaurantSelected].type==="cook"){
-  $("#status").textContent="Чтобы заказать, сначала выбери свою фигуру внутри ресторана.";return;
+ if(restaurantSelected!==28||!restaurantRaiders[28]||restaurantRaiders[28].team!==raidTeam||["cook","boss","manager"].includes(restaurantRaiders[28].type)){
+  $("#status").textContent="Чтобы заказать, поставь свою фигуру на клетку кассира и дважды нажми на неё.";return;
  }
+ if(["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)){return}
  const available=capturedPieces.filter(p=>p?.team===raidTeam);
  const slotCount=board.filter((p,i)=>!p&&!dead.has(i)).length;
  const restoreCount=Math.min(2,available.length,slotCount);
  // Заказ доступен и без потерянных фигур: налётчик всё равно обменивается на еду.
  saveUndo();
- const sacrifice=restaurantRaiders[restaurantSelected];
  delete restaurantRaiders[restaurantSelected];restaurantSelected=-1;
  let restored=0;
  for(let n=capturedPieces.length-1;n>=0&&restored<restoreCount;n--){
