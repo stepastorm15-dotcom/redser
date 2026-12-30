@@ -879,7 +879,8 @@ body.arg-blood:after{
  }
  function botReply(message){
   const m=normalize(message);count++;localStorage.setItem(countKey,String(count));
-  const answer=findFaq(m);if(answer)return answer;
+  const storyInput=stage>=2&&/(дневник|журнал|истори[яи] находок|когда нашел|что изменилось|новая запись|секретная запись|что ты скрываешь|помощь|что дальше|с чего начать|как пройти|дай подсказку|подскажи|красная птица помнит|кто ты|кто такой|как тебя зовут|твое имя|птиц|вороб|красн|газет|вырезк|1998|девяност|глаз|наблюда|смотр|архив|сердц|пульс|бьетс|прогресс|статус сюжета|сколько осталось|мои улики|мои находки|список улик|список следов|сколько улик|собери улики|что я нашел|герман|америк|сша|штат)/.test(m);
+  const answer=storyInput?null:findFaq(m);if(answer)return answer;
   if(stage===3&&(m==='да'||m==='я готов'||m==='готов')){stage=2;localStorage.setItem(stageKey,'2');applyBlood();return 'Ты всё-таки решился. Сердце снова на месте. Теперь собери четыре следа: птица, газета, глаз и архив.'}
   if(stage===0){stage=1;localStorage.setItem(stageKey,'1');return 'Так ты нашёл это. Значит, ты хочешь узнать правду.'}
   if(stage===1){
