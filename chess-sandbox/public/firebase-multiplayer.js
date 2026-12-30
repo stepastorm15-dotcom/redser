@@ -22,7 +22,7 @@
    }else isOwner=meta.owner===uid;
    const existing=(await playersRef.once("value")).val()||{},teams=["white","black","green","red"],limit=[2,3,4].includes(meta.teamCount)?meta.teamCount:4,counts=[0,0,0,0];
    Object.values(existing).forEach(p=>{const i=teams.indexOf(p.team);if(i>=0)counts[i]++});
-   let ix=teams.indexOf(m.team);const ai=meta.ai||m.ai||{};const available=i=>i<limit&&(ai[teams[i]]||"off")==="off"&&counts[i]===0;if(ix<0||ix>=limit||!available(ix)||(!isOwner&&counts[ix]>0)){ix=-1;for(let i=0;i<limit;i++)if(available(i)){ix=i;break}}if(ix<0)throw new Error("Все места игроков в этом лобби уже заняты. Попроси владельца изменить настройки.");
+   let ix=teams.indexOf(m.team);const ai=meta.ai||m.ai||{};const available=i=>i<limit&&(ai[teams[i]]||"off")==="off"&&counts[i]===0;if(existing[uid]&&teams.indexOf(existing[uid].team)>=0){ix=teams.indexOf(existing[uid].team)}else if(ix<0||ix>=limit||!available(ix)||(!isOwner&&counts[ix]>0)){ix=-1;for(let i=0;i<limit;i++)if(available(i)){ix=i;break}}if(ix<0)throw new Error("Все места игроков в этом лобби уже заняты. Попроси владельца изменить настройки.");
    const chosen=teams[ix];playerRef=playersRef.child(uid);
    await playerRef.set({uid,name,team:chosen,owner:isOwner,joinedAt:firebase.database.ServerValue.TIMESTAMP});
    if(isOwner&&!(await stateRef.once("value")).exists())await stateRef.set({board:m.board||[],dead:[],active:"white",teamCount:limit,ai:meta.ai||m.ai||{},epTarget:-1,castleRights:{whiteK:true,whiteQ:true,blackK:true,blackQ:true}});
