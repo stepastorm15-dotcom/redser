@@ -252,7 +252,7 @@ async function startRedserCall(type){
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=type==='video'?'block':'none';local.play().catch(()=>{});
   let earlyCallerCandidates=[];
   callPc.onicecandidate=e=>{
-   if(!e.candidate)return;
+   if(!e.candidate||!isCurrent()||redserCallPc!==callPc)return;
    const candidate=e.candidate.toJSON();
    if(callRefForIce)addDoc(collection(db,'calls',callRefForIce.id,'callerCandidates'),candidate).catch(console.error);
    else earlyCallerCandidates.push(candidate);
