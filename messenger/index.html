@@ -1298,8 +1298,16 @@ window.redserOpenConversation = name => {
  if(name==='Избранное'){subtitle.textContent=activeUser?'Избранное · синхронизация':'Избранное · только на этом устройстве';return}
  if(!openingUserId||!openingConversationId){subtitle.textContent='Локальный чат · не синхронизируется';return}
  subtitle.textContent='Подключаем беседу…';
+ const messageBox=document.getElementById('messages');
+ if(messageBox)messageBox.innerHTML='<div class="day">Подключаем сообщения из Firebase…</div>';
  getDoc(doc(db,'conversations',openingConversationId)).then(async snap=>{
-  if(!isCurrent()||!snap.exists())return;
+  if(!isCurrent())return;
+  if(!snap.exists()){
+   subtitle.textContent='Беседа не найдена';
+   if(messageBox)messageBox.innerHTML='<div class="day">Эта беседа не найдена в Firebase. Возможно, она была удалена или устарела ссылка на неё.</div>';
+   notice.textContent='Не удалось открыть беседу: документ не найден.';
+   return;
+  }
   const data=snap.data(),el=document.getElementById('headerAvatar');
   subtitle.textContent=(data.type==='group'?'Группа':'Личная беседа')+' · синхронизация';
   if(data.type==='group'&&data.photoData){
@@ -1319,8 +1327,13 @@ window.redserOpenConversation = name => {
    }
   }
  }).catch(error=>{
-  if(isCurrent())subtitle.textContent='Нет соединения с беседой';
-  console.error(error);
+  if(isCurrent()){
+   const code=error?.code||'ошибка';
+   subtitle.textContent='Не удалось подключить беседу ('+code+')';
+   if(messageBox)messageBox.innerHTML='<div class="day">Не удалось открыть беседу ('+code+'). Проверь доступ Firestore и подключение.</div>';
+   notice.textContent='Ошибка подключения беседы ('+code+').';
+  }
+  console.error('Redser conversation metadata:',error);
  });
  const stopMessageListener=onSnapshot(query(collection(db,'conversations',openingConversationId,'messages'),orderBy('createdAt','asc')),snap=>{
   if(!isCurrent())return;
@@ -1333,8 +1346,12 @@ window.redserOpenConversation = name => {
   }
   renderConversationMessages(messageItems);
  },error=>{
-  if(isCurrent())notice.textContent='Не удалось загрузить беседу. Проверь правила Firestore.';
-  console.error(error);
+  if(isCurrent()){
+   const code=error?.code||'ошибка';
+   notice.textContent='Не удалось загрузить сообщения ('+code+'). Проверь опубликованные правила Firestore.';
+   if(messageBox)messageBox.innerHTML='<div class="day">Firebase не разрешил загрузить сообщения ('+code+'). Проверь доступ к этой беседе и подключение.</div>';
+  }
+  console.error('Redser conversation messages:',error);
  });
  const stopConversationInfoListener=onSnapshot(doc(db,'conversations',openingConversationId),snap=>{
   if(!isCurrent()||!snap.exists())return;
