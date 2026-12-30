@@ -288,3 +288,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Levi visibly emits a red eye glow and a short animated laser beam. */
 .levi-piece{position:relative;isolation:isolate}.levi-piece::before{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:radial-gradient(circle at 42% 38%,#fff 0 1px,#ff1717 2px 4px,transparent 7px),radial-gradient(circle at 58% 38%,#fff 0 1px,#ff1717 2px 4px,transparent 7px);filter:drop-shadow(0 0 5px #ff1010);animation:levi-eyes-pulse .9s ease-in-out infinite alternate}.levi-laser-flash{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;overflow:visible}.levi-laser-beam{stroke:#ff1010;stroke-width:.2;stroke-linecap:round;filter:drop-shadow(0 0 3px #ff1717);animation:levi-laser-shot .5s ease-out both}@keyframes levi-eyes-pulse{from{opacity:.72}to{opacity:1;filter:drop-shadow(0 0 9px #ff1010)}}@keyframes levi-laser-shot{0%{stroke-width:.42;opacity:1}100%{stroke-width:.04;opacity:0}}
+
+/* Make Levi's red eyes visible even before the laser shot. */
+.sq .levi-piece{position:relative;isolation:isolate}
+.sq .levi-piece::after{content:"";position:absolute;z-index:2;left:34%;top:27%;width:32%;height:18%;pointer-events:none;background:radial-gradient(ellipse at 24% 50%,#ff1515 0 12%,#ff1515 17%,transparent 40%),radial-gradient(ellipse at 76% 50%,#ff1515 0 12%,#ff1515 17%,transparent 40%);filter:drop-shadow(0 0 4px #ff1010);animation:levi-eyes-pulse .65s ease-in-out infinite alternate}
+.levi-laser-eyes circle{fill:#fff;stroke:#ff1010;stroke-width:.045;filter:drop-shadow(0 0 5px #ff1010);animation:levi-eyes-pulse .2s ease-out both}
