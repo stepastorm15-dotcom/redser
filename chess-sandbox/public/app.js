@@ -478,6 +478,20 @@ function restaurantBotTurn(){
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   if(restaurantBotTurn())return;
+  // ИИ умеет применять лазер Леви, если линия выгодна и не задевает собственные важные фигуры.
+  const leviShots=[];
+  for(let from=0;from<64;from++)if(board[from]?.type==="levi"&&board[from].team==="black"){
+    for(const to of leviLaserTargets(from)){
+      let x=from%8+Math.sign(to%8-from%8),y=Math.floor(from/8)+Math.sign(Math.floor(to/8)-Math.floor(from/8)),score=0;
+      while(x>=0&&x<8&&y>=0&&y<8){const at=y*8+x,p=board[at];if(p&&p.type!=="king")score+=(p.team==="black"?-1:1)*({pawn:1,knight:3,bishop:3,rook:5,queen:9,levi:7,rider:3,archer:2,flagbearer:2}[p.type]||2);if(at===to)break;x+=Math.sign(to%8-from%8);y+=Math.sign(Math.floor(to/8)-Math.floor(from/8))}
+      if(score>=5)leviShots.push({from,to,score});
+    }
+  }
+  if(leviShots.length){
+    leviShots.sort((a,b)=>b.score-a.score);
+    const levelNow=$("#botLevel")?.value||"genius",chance={genius:1,strong:.7,human:.18}[levelNow]??1;
+    if(Math.random()<chance){fireLeviLaser(leviShots[0].from,leviShots[0].to);return}
+  }
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:0},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.01};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
   for(const m of moves){const state=applyBotMove(root,m);let score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);if(restaurantEnabled&&restaurantTeam==="white"){const entryDist=pos=>{let best=99;for(let i=0;i<64;i++)if(pos[i]?.team==="black")for(const e of [35,36])best=Math.min(best,Math.max(Math.abs(i%8-e%8),Math.abs(Math.floor(i/8)-Math.floor(e/8))));return best};score+=(entryDist(root.board)-entryDist(state.board))*85;}ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
