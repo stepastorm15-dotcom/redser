@@ -57,6 +57,30 @@ function restaurantRaidAction(action){
  }
  renderRestaurant();renderCaptured();sync();render();
 }
+function spawnRestaurantCooks(){
+ for(const index of [43,44,45])if(!restaurantRaiders[index])restaurantRaiders[index]={type:"cook",team:restaurantTeam,hp:50};
+}
+function restaurantCookTurn(){
+ const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
+ const raiders=Object.entries(restaurantRaiders).filter(([,p])=>p&&p.team!==restaurantTeam&&p.type!=="cook");
+ for(const [key,cook] of cooks){
+  if(!raiders.length)break;
+  const from=Number(key),targets=raiders.map(([k,p])=>({index:Number(k),piece:p}));
+  targets.sort((a,b)=>Math.max(Math.abs(a.index%8-from%8),Math.abs(Math.floor(a.index/8)-Math.floor(from/8)))-Math.max(Math.abs(b.index%8-from%8),Math.abs(Math.floor(b.index/8)-Math.floor(from/8))));
+  const target=targets[0],dx=Math.sign(target.index%8-from%8),dy=Math.sign(Math.floor(target.index/8)-Math.floor(from/8));
+  if(Math.max(Math.abs(target.index%8-from%8),Math.abs(Math.floor(target.index/8)-Math.floor(from/8)))<=1){
+   const hp=Math.max(0,(target.piece.hp??100)-10);target.piece.hp=hp;
+   if(hp===0){delete restaurantRaiders[target.index];restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
+   else restaurantNote="Повар атаковал! У налётчика осталось "+hp+" HP.";
+  }else{
+   const nx=from%8+dx,ny=Math.floor(from/8)+dy,to=ny*8+nx;
+   if(nx>=0&&nx<8&&ny>=0&&ny<9&&!restaurantRaiders[to]){delete restaurantRaiders[from];restaurantRaiders[to]=cook}
+  }
+ }
+ if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")){
+  restaurantPhase="boss";restaurantNote="Все три повара побеждены! Директор сдаётся — путь в кабинет босса открыт.";
+ }
+}
 function restaurantCellClick(index){
  if(!restaurantEnabled)return;
  const raidTeam=mode==="multi"?team:$("#team").value;
@@ -67,8 +91,18 @@ function restaurantCellClick(index){
   if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}
   if(guard){$("#status").textContent="Сначала нужно победить охранника снаружи.";return}
   const mover=restaurantRaiders[from];if(!mover)return;
-  if(restaurantRaiders[index]){if(restaurantRaiders[index].team===mover.team)return;capturedPieces.push({...restaurantRaiders[index]})}
-  restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
+  if(restaurantRaiders[index]){
+   const target=restaurantRaiders[index];
+   if(target.team===mover.team)return;
+   if(target.type==="cook"){
+    target.hp=Math.max(0,(target.hp??50)-10);
+    if(target.hp===0){delete restaurantRaiders[index];restaurantNote="Повар побеждён! Осталось поваров: "+Object.values(restaurantRaiders).filter(p=>p?.type==="cook").length}
+    else restaurantNote="Удар по повару! У него осталось "+target.hp+" HP.";
+    restaurantSelected=-1;restaurantCookTurn();sync();render();return;
+   }
+   capturedPieces.push({...target});
+  }
+  restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;restaurantCookTurn();active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
   if(index===27||index===28){restaurantNote="Ты подошёл к кассе. Двойное нажатие по кассиру откроет заказ."; }
   if(index===66||index===67){restaurantNote="Ты вошёл в кабинет директора.";restaurantPhase="manager";}
   sync();render();return;
@@ -82,7 +116,7 @@ function restaurantCellClick(index){
   }
   const attacker={...board[selected]};
   if(guard){restaurantDefeatedGuards.push(index);capturedPieces.push({type:"rook",team:restaurantTeam});restaurantNote="Охранник побеждён. Проход открыт."; }
-  restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
+  restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;spawnRestaurantCooks();restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
   $("#status").textContent=restaurantNote||"Фигура вошла в ресторан.";
   sync();render();return;
  }
@@ -91,7 +125,7 @@ function restaurantCellClick(index){
 function restaurantTile(index){
  const rows=[["ВКУСНО","— И ТОЧКА —","— И ТОЧКА —","♜","♜","ВКУСНО","— И ТОЧКА —","— И ТОЧКА —"],["🪑 СТОЛ","🪑","🟨","🟨","🟨","🟨","🪑","🪑 СТОЛ"],["🪑","🍽","🟨","🟨","🟨","🟨","🍽","🪑"],["➡ ВХОД","ПРОХОД","🟨","КАССА","КАССИР","ВЫДАЧА","🍟","КАБИНЕТ →"],["КОРИДОР","🟨","🟨","🍳 КУХНЯ","🔥 ГРИЛЬ","🍔","🧃","ДВЕРЬ"],["🧹 СКЛАД","🟨","🥬","👨‍🍳 ПОВАР","👨‍🍳 ПОВАР","👨‍🍳 ПОВАР","📦","🟨"],["🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨"],["🟨","🟨","🟨","🚪","🟨","🟨","🟨","🚪"],["🟨","🟨","👑 ДИРЕКТОР","КАБИНЕТ БОССА","КАБИНЕТ БОССА","👑","🟨","🟨"]];
  const r=Math.floor(index/8),c=index%8,guard=[3,4].includes(index)&&!restaurantDefeatedGuards.includes(index),occupant=restaurantRaiders[index],content=occupant?(symbols[occupant.team]?.[occupant.type]||"♟"):guard?"♜":rows[r]?.[c]||"",kind=r===0?"wall":r<=2?"dining":r===3?"counter":r<=5?"kitchen":r===8?"boss":"corridor";
- const el=document.createElement("button");el.type="button";el.className="restaurant-cell restaurant-"+kind+" restaurant-r"+r+" restaurant-c"+c+(restaurantSelected===index?" restaurant-selected":"")+(occupant?" restaurant-occupied":"");el.textContent=content;el.setAttribute("role","gridcell");el.setAttribute("aria-label",content+" · ресторан Вкусно — и точка");el.onclick=()=>restaurantCellClick(index);return el
+ const el=document.createElement("button");el.type="button";el.className="restaurant-cell restaurant-"+kind+" restaurant-r"+r+" restaurant-c"+c+(restaurantSelected===index?" restaurant-selected":"")+(occupant?" restaurant-occupied":"");el.textContent=content;el.setAttribute("role","gridcell");el.setAttribute("aria-label",content+(occupant?.hp?" · "+occupant.hp+" HP":"")+" · ресторан Вкусно — и точка");el.onclick=()=>restaurantCellClick(index);return el
 }function makeChessSquare(i,view,checkIndex){const s=document.createElement("button"),piece=board[i];s.className="sq "+((Math.floor(i/8)+i%8)%2?"dark":"light")+(dead.has(i)?" dead":"")+(selected===i?" selected":"")+(leviAiming&&selected>=0&&leviLaserTargets(selected).includes(i)?" levi-target":"")+(lastMove&&(lastMove.from===i||lastMove.to===i)?" last-move":"")+(checkIndex===i?" check-square":"")+(mode==="chess"&&selected>=0&&i!==selected&&board[selected]&&legal(selected,i,board[selected])?" legal-target":"");const squareName=String.fromCharCode(97+i%8)+(8-Math.floor(i/8)),pieceNames={levi:"Леви",king:"король",queen:"ферзь",rook:"ладья",bishop:"слон",knight:"конь",pawn:"пешка",rider:"всадник",archer:"лучник",flagbearer:"флагоносец"},teamNames={white:"белая",black:"чёрная",green:"зелёная",red:"красная"};s.innerHTML=piece?(piece.type==="levi"?'<span class="piece levi-piece"><img src="https://i.ibb.co/0yjj9PM6/Evil-Gotham-Chess-Bot-Icon-No-BG.png" alt="Леви"></span>':'<span class="piece '+piece.team+'">'+(symbols[piece.team]?.[piece.type]||"�")+'</span>'):"";s.dataset.square=squareName;s.tabIndex=view===0?0:-1;s.setAttribute("role","gridcell");s.title=squareName;s.setAttribute("aria-label",squareName+(piece?", "+teamNames[piece.team]+" "+pieceNames[piece.type]:"")+(dead.has(i)?", отключённая клетка":""));s.setAttribute("aria-pressed",selected===i?"true":"false");s.setAttribute("aria-rowindex",String(Math.floor(i/8)+1));s.setAttribute("aria-colindex",String(i%8+1));s.onclick=()=>clickSquare(i);return s}
 function render(){renderRestaurant();const el=$("#board"),focusedSquare=el.contains(document.activeElement)?document.activeElement.dataset.square:null;el.innerHTML="";const checkIndex=mode==="chess"?board.findIndex(p=>p?.type==="king"&&p.team===active&&inCheck(board,active)):-1,restaurantVisual=restaurantEnabled&&(restaurantTeam==="white"||restaurantTeam==="black");el.classList.toggle("restaurant-expanded",restaurantVisual);if(restaurantVisual){const indices=restaurantTeam==="white"?Array.from({length:40},(_,i)=>i):Array.from({length:40},(_,i)=>i+24);if(restaurantTeam==="black")for(let n=71;n>=0;n--)el.append(restaurantTile(n));indices.forEach((i,view)=>el.append(makeChessSquare(i,view,checkIndex)));if(restaurantTeam==="white")for(let n=0;n<72;n++)el.append(restaurantTile(n))}else{for(let view=0;view<64;view++){const i=flipped?63-view:view;el.append(makeChessSquare(i,view,checkIndex))}}if(snakeEnabled&&snakeBody.length>1&&!restaurantVisual){const points=snakeBody.map(sq=>{const v=flipped?63-sq:sq;return(v%8+.5)+","+(Math.floor(v/8)+.5)}).join(" "),svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 8 8");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("class","snake-path-overlay");const path=document.createElementNS("http://www.w3.org/2000/svg","polyline");path.setAttribute("points",points);path.setAttribute("class","snake-path-line");svg.append(path);el.prepend(svg)}if(focusedSquare)el.querySelector('[data-square="'+focusedSquare+'"]')?.focus({preventScroll:true});$("#turnLabel").textContent="Ход "+({white:"белых",black:"чёрных",green:"зелёных",red:"красных"}[active]);$("#archerInfo").textContent="Лучники: "+board.map((p,i)=>p?.type==="archer"?String.fromCharCode(97+i%8)+(8-Math.floor(i/8))+": "+(p.ammo??3)+"/3"+(p.reload?" · перезарядка "+p.reload:""):"").filter(Boolean).join(" · ")||"Лучников нет";renderCaptured();saveLocalState()}
 function sync(){if(socket?.readyState!==1||mode!=="multi")return;const payload={board,dead:[...dead],active,gameOver,epTarget,castleRights,snakeEnabled,snakeTeam,snakeBody,snakePieces,restaurantEnabled,restaurantTeam,restaurantPhase,restaurantNote,restaurantRaiders,restaurantDefeatedGuards};socket.send(JSON.stringify(owner?{type:"edit",...payload}:{type:"move",...payload}))}function snakeStart(){
