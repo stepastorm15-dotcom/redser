@@ -299,7 +299,10 @@ function legal(a,b,p){
 }
 function finishTurn(){
   const side=active,moves=movesFor(board,side);
-  if(!moves.length){gameOver=true;$("#status").textContent=inCheck(board,side)?(side==="white"?"Мат! Чёрные победили.":"Мат! Белые победили."):"Пат! Ничья."}
+  // В рейде шахматный мат не должен завершать отдельную миссию в ресторане.
+  if(!moves.length&&restaurantEnabled){
+    $("#status").textContent=restaurantNote||"Продолжай рейд в ресторане.";
+  }else if(!moves.length){gameOver=true;$("#status").textContent=inCheck(board,side)?(side==="white"?"Мат! Чёрные победили.":"Мат! Белые победили."):"Пат! Ничья."}
   else if(inCheck(board,side))$("#status").textContent="Шах "+(side==="white"?"белому":"чёрному")+" королю!";
   else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+(side==="white"?"белых":"чёрных");
 }
@@ -460,7 +463,11 @@ function botMove(){
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:0},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.01};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
   for(const m of moves){const state=applyBotMove(root,m);let score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);if(restaurantEnabled&&restaurantTeam==="white"){const entryDist=pos=>{let best=99;for(let i=0;i<64;i++)if(pos[i]?.team==="black")for(const e of [35,36])best=Math.min(best,Math.max(Math.abs(i%8-e%8),Math.abs(Math.floor(i/8)-Math.floor(e/8))));return best};score+=(entryDist(root.board)-entryDist(state.board))*85;}ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
-  if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
+  if(!ranked.length){
+    botThinking=false;
+    if(restaurantEnabled){active="white";$("#status").textContent="У бота нет шахматных ходов, но рейд продолжается. Твой ход." ;sync();render();return}
+    $("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return
+  }
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
   if(ranked.length>1&&Math.random()<settings.blunder){const pool=ranked.slice(1,Math.min(ranked.length,level==="genius"?4:7));choice=pool[Math.floor(Math.random()*pool.length)]||choice}
