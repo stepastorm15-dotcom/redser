@@ -294,7 +294,10 @@ function isAttacked(pos,target,bySide){
     if(p.type==="archer"){
       if((p.ammo??3)<=0||p.reload>0)continue;
       const step=forward.y*8+forward.x;
-      for(let to=from+step;to>=0&&to<64;to+=step){if(pos[to]){attacked=to===target;break}}
+      for(let to=from+step;to>=0&&to<64;to+=step){
+        if(p.team==="green"&&to%8===0||p.team==="red"&&to%8===7)break;
+        if(pos[to]){attacked=to===target;break}
+      }
       continue;
     }
     attacked=pseudoLegal(from,target,p);
@@ -322,9 +325,9 @@ function finishTurn(){
   // В рейде шахматный мат не должен завершать отдельную миссию в ресторане.
   if(!moves.length&&restaurantEnabled){
     $("#status").textContent=restaurantNote||"Продолжай рейд в ресторане.";
-  }else if(!moves.length){gameOver=true;$("#status").textContent=inCheck(board,side)?(side==="white"?"Мат! Чёрные победили.":"Мат! Белые победили."):"Пат! Ничья."}
-  else if(inCheck(board,side))$("#status").textContent="Шах "+(side==="white"?"белому":"чёрному")+" королю!";
-  else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+(side==="white"?"белых":"чёрных");
+  }else if(!moves.length){gameOver=true;const names={white:"белых",black:"чёрных",green:"зелёных",red:"красных"};$("#status").textContent=inCheck(board,side)?"Мат! Нет ходов у "+names[side]+" команды.":"Пат! Нет доступных ходов у "+names[side]+" команды."}
+  else if(inCheck(board,side))$("#status").textContent="Шах "+({white:"белому",black:"чёрному",green:"зелёному",red:"красному"}[side]||"")+" королю!";
+  else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+({white:"белых",black:"чёрных",green:"зелёных",red:"красных"}[side]||side);
 }
 const pieceValue={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240};
 function archerShotTarget(pos,from,side){
