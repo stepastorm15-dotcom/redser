@@ -52,7 +52,7 @@ function restaurantRaidAction(action){
  }else if(action==="boss"){
   if(!["police","boss"].includes(restaurantPhase))return;
   if(capturedByType("king")<1){restaurantNote="Директор ещё в кабинете. Чтобы завершить рейд, захвати короля ресторана.";$("#status").textContent=restaurantNote;renderRestaurant();return}
-  restaurantPhase="won";restaurantNote="РЕЙД ЗАВЕРШЁН! Директор побеждён. Команда налётчиков победила и получает бесплатную картошку.";
+  restaurantPhase="raid-won";restaurantNote="РЕЙД ЗАВЕРШЁН! Директор побеждён. Команда налётчиков победила и получает бесплатную картошку.";
   gameOver=true;$("#status").textContent=restaurantNote;
  }
  renderRestaurant();renderCaptured();sync();render();
