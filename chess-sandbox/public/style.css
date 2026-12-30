@@ -79,3 +79,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lobby-roster{min-height:46px;padding:13px;border-radius:11px;background:#ffffff08;color:#c7d7ca;font-size:13px;overflow-wrap:anywhere}
 @keyframes lobbyPulse{70%{box-shadow:0 0 0 12px #b9e76900}100%{box-shadow:0 0 0 0 #b9e76900}}
 @media(max-width:480px){.lobby-flow{padding:9px;align-items:start}.lobby-card{margin:auto 0;max-height:96vh;padding:17px;border-radius:17px}.lobby-slots{grid-template-columns:1fr}.lobby-code-box{grid-template-columns:1fr}.lobby-code-box span{grid-column:auto}.lobby-code-box button{width:100%}.lobby-wait-state{flex-wrap:wrap}.lobby-wait-state small{width:100%;margin-left:24px;text-align:left}}
+
+.lobby-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.lobby-actions button{min-height:54px}.lobby-count input{display:block;width:100%;margin-top:7px}.lobby-main-btn{width:100%;margin-top:16px}@media(max-width:520px){.lobby-actions{grid-template-columns:1fr}}
