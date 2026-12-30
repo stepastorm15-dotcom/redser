@@ -6,6 +6,15 @@
  const savePrefs=p=>{try{localStorage.setItem(KEY,JSON.stringify({...getPrefs(),...p}))}catch(e){console.warn('Plective preferences:',e)}};
  let enabled=!!getPrefs().plective;
  const convertText=s=>String(s).replace(/(^|[^\w|])([+-]?\d+(?:[.,]\d+)?)(?![\w])/g,(m,lead,raw)=>lead+'|'+raw.replace(/^[+-]/,''));
+ // Plective arithmetic uses branch values |n (n >= 0), not ordinary signed numbers.
+ const PlectiveMath=Object.freeze({
+  value:n=>'|'+String(Math.abs(Number(n))),
+  add:(a,b)=>'|'+(Math.abs(Number(a))+Math.abs(Number(b))+1),
+  multiply:(a,b)=>'|'+((Math.abs(Number(a))+1)*(Math.abs(Number(b))+1)-1),
+  difference:(a,b)=>'|'+(Math.abs(Math.abs(Number(a))-Math.abs(Number(b)))+1),
+  normalize:n=>'|'+String(Math.abs(Number(n)))
+ });
+ window.RedserPlectiveMath=PlectiveMath;
  function convertTree(root){
   if(!enabled||!root)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
