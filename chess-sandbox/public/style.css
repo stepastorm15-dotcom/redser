@@ -85,3 +85,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .restaurant-spot{margin:0 0 10px;padding:13px 16px;border:1px solid #b9e76966;border-radius:12px;background:linear-gradient(110deg,#263d2d,#17251d);box-shadow:0 8px 24px #0003;text-align:center}.restaurant-spot b{display:block;color:#f3f7e9;font-size:16px;letter-spacing:.2px}.restaurant-spot small{display:block;margin-top:3px;color:#b9c9b8;font-size:11px}.restaurant-spot.restaurant-white{border-color:#e8e4d4}.restaurant-spot.restaurant-black{border-color:#89928b}.restaurant-spot.restaurant-green{border-color:#42c879}.restaurant-spot.restaurant-red{border-color:#ff6969}
 
 .restaurant-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}.restaurant-actions button{margin:0;width:100%;font-size:12px;padding:8px}.restaurant-spot p{margin:10px 0 0;color:#e3ecdf;font-size:13px}@media(max-width:420px){.restaurant-actions{grid-template-columns:1fr}}
+
+
+/* Full playable restaurant interior */
+.restaurant-spot{padding:clamp(12px,2vw,20px);text-align:left;background:linear-gradient(145deg,#28221f,#171c19);border:2px solid #d6b14b}
+.restaurant-spot>b{font-size:clamp(18px,2.4vw,25px);text-align:center;color:#fff4e6;letter-spacing:.4px}
+.restaurant-spot>small{display:block;text-align:center;color:#e4c9a0;margin:3px 0 14px}
+.restaurant-interior{overflow:hidden;border:3px solid #e8d8bc;border-radius:15px;background:#eee3cf;color:#34251e;box-shadow:0 12px 28px #0006}
+.restaurant-window{min-height:105px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#b51f2b,#e13b37 55%,#a91525);color:#fff;position:relative}
+.restaurant-sign{display:grid;grid-template-columns:42px 1fr;align-items:center;column-gap:9px;font-weight:900;font-size:clamp(15px,2.4vw,23px);letter-spacing:.4px}
+.restaurant-brand-mark{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ffcf42;color:#b51f2b;font-size:27px;font-weight:1000}
+.restaurant-sign i{font-style:normal;font-size:9px;letter-spacing:1.6px;color:#ffe7bd}
+.restaurant-glass{display:flex;gap:8px;align-items:center;font-size:clamp(22px,3vw,34px);padding:10px 15px;border:2px solid #ffffff80;border-radius:10px;background:#ffffff18}
+.restaurant-room-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:9px;padding:10px;background:repeating-linear-gradient(90deg,#f3e9d8 0 36px,#eee0cb 36px 72px)}
+.restaurant-zone{position:relative;min-height:135px;padding:12px;border:2px solid #d1c0a6;border-radius:10px;background:#fffaf0;box-shadow:0 3px 8px #49311a18;overflow:hidden}
+.zone-tag{display:inline-block;padding:4px 8px;border-radius:5px;background:#b51f2b;color:#fff;font-size:9px;font-weight:900;letter-spacing:1px}
+.menu-board{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0;padding:8px;background:#34312d;color:#fff0d9;border:4px solid #d2a84e;border-radius:5px;font-size:10px;text-align:center}
+.menu-board b{grid-column:1/-1;color:#ffcf42;font-size:12px}
+.counter-front{height:42px;display:flex;justify-content:space-between;align-items:center;padding:0 12px;border-radius:6px;background:linear-gradient(#d83b36 0 12%,#b51f2b 12% 100%);color:white;font-size:11px;font-weight:900}
+.cashier{font-size:25px}
+.restaurant-kitchen{background:linear-gradient(135deg,#d9e3dd,#f8f6e9)}
+.kitchen-shelf{margin:12px 0 7px;padding:9px;border-radius:6px;background:#d6dfd4;text-align:center;font-size:22px}
+.kitchen-line{display:flex;justify-content:space-around;align-items:center;padding:8px;border-radius:7px;background:#414b45;color:white;font-size:24px}
+.restaurant-zone>small{display:block;margin-top:7px;color:#796b5b;font-size:10px}
+.restaurant-seating{background:linear-gradient(135deg,#f9edda,#e9d8bd)}
+.restaurant-tables{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;text-align:center;font-size:16px}
+.restaurant-tables span{padding:9px 3px;border:1px solid #d2b88e;border-radius:8px;background:#fff9ed}
+.restaurant-office{display:flex;flex-direction:column;gap:8px;background:#e8e4db}
+.office-door{display:block;padding:9px;border:2px solid #8a6748;border-radius:5px;background:linear-gradient(90deg,#a77b54,#d1ad83);color:#2e2119;font-weight:700;font-size:11px}
+.restaurant-floor{display:flex;justify-content:space-between;align-items:center;padding:10px 15px;background:repeating-linear-gradient(90deg,#c8bba7 0 32px,#d8cbb7 32px 64px);color:#59483a;font-size:10px;font-weight:800;letter-spacing:1px}
+.restaurant-spot[data-phase="guards"] .restaurant-counter{outline:3px solid #d43b32}
+.restaurant-spot[data-phase="order"] .restaurant-counter{outline:3px solid #e2b83f}
+.restaurant-spot[data-phase="table"] .restaurant-seating{outline:3px solid #e2b83f}
+.restaurant-spot[data-phase="manager"],.restaurant-spot[data-phase="police"],.restaurant-spot[data-phase="boss"] .restaurant-office{outline:3px solid #d43b32}
+.restaurant-actions{margin-top:12px}
+.restaurant-actions button{min-height:42px;background:#3b3028;border-color:#a88b67;color:#fff4e6}
+.restaurant-actions button:hover{background:#a91f2b;border-color:#e4c34d}
+.restaurant-spot p{padding:10px 12px;border-radius:8px;background:#ffffff10;text-align:center}
+@media(max-width:520px){.restaurant-room-layout{grid-template-columns:1fr 1fr;gap:6px;padding:7px}.restaurant-zone{min-height:120px;padding:8px}.restaurant-window{min-height:90px;padding:9px}.restaurant-glass{padding:6px}.menu-board{font-size:8px;padding:5px}.restaurant-floor{padding:8px;font-size:8px}}
+@media(max-width:360px){.restaurant-room-layout{grid-template-columns:1fr}.restaurant-zone{min-height:110px}}
