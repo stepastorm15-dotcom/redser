@@ -62,10 +62,11 @@ function spawnRestaurantCooks(){
 }
 function restaurantCookTurn(){
  const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
- const raiders=Object.entries(restaurantRaiders).filter(([,p])=>p&&p.team!==restaurantTeam&&p.type!=="cook");
  for(const [key,cook] of cooks){
+  const from=Number(key);if(restaurantRaiders[from]!==cook)continue;
+  const raiders=Object.entries(restaurantRaiders).filter(([,p])=>p&&p.team!==restaurantTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");
   if(!raiders.length)break;
-  const from=Number(key),targets=raiders.map(([k,p])=>({index:Number(k),piece:p}));
+  const targets=raiders.map(([k,p])=>({index:Number(k),piece:p}));
   targets.sort((a,b)=>Math.max(Math.abs(a.index%8-from%8),Math.abs(Math.floor(a.index/8)-Math.floor(from/8)))-Math.max(Math.abs(b.index%8-from%8),Math.abs(Math.floor(b.index/8)-Math.floor(from/8))));
   const target=targets[0],dx=Math.sign(target.index%8-from%8),dy=Math.sign(Math.floor(target.index/8)-Math.floor(from/8));
   if(Math.max(Math.abs(target.index%8-from%8),Math.abs(Math.floor(target.index/8)-Math.floor(from/8)))<=1){
