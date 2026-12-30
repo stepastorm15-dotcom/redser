@@ -111,7 +111,7 @@ function restaurantCellClick(index){
  const guard=[3,4].includes(index)&&!restaurantDefeatedGuards.includes(index);
  if(restaurantSelected>=0){
   const from=restaurantSelected,dx=Math.abs(index%8-from%8),dy=Math.abs(Math.floor(index/8)-Math.floor(from/8));
-  if(from===index){restaurantSelected=-1;render();return}
+  if(from===index){render();return}
   if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}
   if(guard){$("#status").textContent="Сначала нужно победить охранника снаружи.";return}
   const mover=restaurantRaiders[from];if(!mover)return;
