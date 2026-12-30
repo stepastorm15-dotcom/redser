@@ -404,79 +404,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .board.restaurant-expanded>.restaurant-cell .restaurant-brand{font-size:clamp(6px,1.8vw,9px)}
 }
 
-/* Sculpted, physical-looking chessmen: layered bases, tapered bodies and carved tops. */
-.board .physical-piece{
-  --piece-a:#fff8df;--piece-b:#b8a77d;--piece-edge:#756344;
-  position:relative;display:block;width:76%;height:88%;min-width:0;min-height:0;
-  margin:auto;color:transparent;font-size:0;line-height:0;isolation:isolate;
-  filter:drop-shadow(1px 3px 1px #0008);
-}
-.board .physical-piece.white{--piece-a:#fffef0;--piece-b:#c8c0a8;--piece-edge:#81765e}
-.board .physical-piece.black{--piece-a:#777b78;--piece-b:#171c1a;--piece-edge:#080b0a}
-.board .physical-piece.red{--piece-a:#ff9b88;--piece-b:#9e1d26;--piece-edge:#581017}
-.board .physical-piece.green{--piece-a:#a4f0a8;--piece-b:#176a3c;--piece-edge:#0a3b25}
-.board .physical-piece::before{
-  content:"";position:absolute;z-index:0;left:8%;right:8%;bottom:1%;height:17%;
-  border-radius:35% 35% 24% 24%;
-  background:linear-gradient(180deg,var(--piece-a),var(--piece-b) 55%,var(--piece-edge));
-  border:1px solid color-mix(in srgb,var(--piece-edge),white 25%);
-  box-shadow:inset 0 2px 2px #ffffffa8,inset 0 -3px 3px #0007,0 2px 0 #0008;
-}
-.board .physical-piece>i{
-  position:absolute;z-index:1;left:24%;right:24%;bottom:14%;height:65%;
-  display:block;background:linear-gradient(90deg,var(--piece-edge),var(--piece-a) 28%,var(--piece-b) 76%,var(--piece-edge));
-  border:1px solid color-mix(in srgb,var(--piece-edge),white 25%);
-  clip-path:polygon(24% 0,76% 0,70% 20%,87% 75%,100% 100%,0 100%,13% 75%,30% 20%);
-  box-shadow:inset 2px 0 3px #fff8;
-}
-.board .physical-piece>b{
-  position:absolute;z-index:2;left:31%;right:31%;top:3%;height:32%;
-  display:block;border-radius:45%;
-  background:radial-gradient(circle at 32% 22%,#fff 0 7%,var(--piece-a) 24%,var(--piece-b) 72%,var(--piece-edge));
-  border:1px solid color-mix(in srgb,var(--piece-edge),white 25%);
-  box-shadow:inset 1px 2px 3px #fff9,0 2px 2px #0007;
-}
-.board .physical-piece.piece-king>b{
-  top:0;left:38%;right:38%;height:26%;border-radius:3px;
-  background:linear-gradient(90deg,var(--piece-edge),var(--piece-a),var(--piece-b));
-}
-.board .physical-piece.piece-king>b::before{
-  content:"";position:absolute;left:35%;top:-48%;width:30%;height:190%;
-  background:linear-gradient(90deg,var(--piece-edge),var(--piece-a),var(--piece-b));border-radius:2px;
-}
-.board .physical-piece.piece-queen>b{
-  left:20%;right:20%;top:5%;height:25%;border-radius:30% 30% 45% 45%;
-  clip-path:polygon(0 100%,8% 10%,28% 58%,50% 0,72% 58%,92% 10%,100% 100%);
-}
-.board .physical-piece.piece-rook>b{
-  left:19%;right:19%;top:1%;height:25%;border-radius:0;
-  clip-path:polygon(0 0,25% 0,25% 22%,40% 22%,40% 0,60% 0,60% 22%,75% 22%,75% 0,100% 0,100% 100%,0 100%);
-}
-.board .physical-piece.piece-bishop>b{
-  left:35%;right:35%;top:0;height:35%;border-radius:50% 50% 35% 35%;
-  clip-path:polygon(50% 0,85% 38%,72% 100%,28% 100%,15% 38%);
-}
-.board .physical-piece.piece-knight>b{
-  left:23%;right:23%;top:1%;height:40%;border-radius:60% 35% 20% 20%;
-  clip-path:polygon(12% 100%,5% 48%,30% 0,68% 12%,100% 68%,75% 100%);
-}
-.board .physical-piece.piece-pawn>b{
-  left:33%;right:33%;top:3%;height:28%;border-radius:50%;
-}
-.board .physical-piece.piece-rider>b{left:20%;right:20%;top:0;height:39%;clip-path:polygon(8% 100%,0 42%,35% 0,70% 12%,100% 78%,72% 100%)}
-.board .physical-piece.piece-archer>b{left:25%;right:25%;top:0;height:32%;border-radius:35% 35% 12% 12%}
-.board .physical-piece.piece-flagbearer>b{left:25%;right:25%;top:0;height:42%;border-radius:2px 2px 40% 40%}
-@media(max-width:520px){.board .physical-piece{width:80%;height:86%}}
-
-
 /* True alternating restaurant checkerboard; row and column parity both matter. */
 .board.restaurant-expanded>.restaurant-cell.restaurant-light{background:#e8c99a!important}
 .board.restaurant-expanded>.restaurant-cell.restaurant-dark{background:#b77a52!important}
-/* Levi is a sculpted chessman too, with glowing laser eyes. */
-.board .physical-piece.piece-levi>b{left:25%;right:25%;top:0;height:39%;border-radius:35% 35% 18% 18%;clip-path:polygon(0 100%,8% 30%,30% 0,70% 0,92% 30%,100% 100%)}
-.board.restaurant-expanded>.restaurant-cell .physical-piece{width:78%;height:88%;margin:auto}
-
-
 /* Restaurant decorations sit on top of the same alternating chess squares.
    They are small floor-plan details, never replacement floor tiles. */
 .board.restaurant-expanded>.restaurant-cell{isolation:isolate}
