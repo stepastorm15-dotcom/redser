@@ -257,3 +257,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .restaurant-cell{font-size:clamp(6px,1.8vw,9px);padding:1px}
  .restaurant-wall:nth-child(4),.restaurant-wall:nth-child(5){font-size:clamp(19px,6vw,27px);border-width:2px}
 }
+
+.restaurant-cell{appearance:none;cursor:pointer;font:inherit}.restaurant-cell.restaurant-selected{outline:3px solid #21c45b;outline-offset:-4px;box-shadow:inset 0 0 0 3px #ffffffaa}.restaurant-cell.restaurant-occupied{font-size:clamp(18px,3vw,30px);text-shadow:0 1px 3px #fff}
