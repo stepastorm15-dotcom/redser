@@ -26,6 +26,8 @@ jobs:
       - name: Install dependencies
         working-directory: chess-sandbox
         run: npm install
+      - name: Validate Firebase database rules JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('chess-sandbox/firebase.database.rules.json', 'utf8'))"
       - name: Run server smoke tests
         working-directory: chess-sandbox
         run: npm test
