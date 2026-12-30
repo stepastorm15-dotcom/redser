@@ -456,7 +456,7 @@ const STORE_KEY='redser_demo_messages_v1';
 const CHATS_KEY='redser_demo_chats_v1';
 function readChats(){try{return JSON.parse(localStorage.getItem(CHATS_KEY)||'[]')}catch{return []}}
 function saveChats(chats){try{localStorage.setItem(CHATS_KEY,JSON.stringify(chats))}catch{}}
-function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name==='Сэм'?'🫀':name[0].toUpperCase();item.querySelector('strong').textContent=name;item.querySelector('.preview').textContent=name==='Сэм'?'Встроенный помощник Redser':'Новый диалог';item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name==='Сэм'?'🫀':name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
+function addChatToList(name){if([...$('.chat-item')].some(x=>x.dataset.name===name))return;const item=document.createElement('div');item.className='chat-item';item.dataset.name=name;item.dataset.group='false';item.innerHTML='<div class="avatar"></div><div class="chat-copy"><div class="chat-top"><strong></strong><span class="time">сохранён</span><span class="unread" hidden>0</span></div><div class="preview">Новый диалог</div></div>';item.querySelector('.avatar').textContent=name==='Сэм'?'🫀':name[0].toUpperCase();item.querySelector('strong').textContent=name;item.querySelector('.preview').textContent=name==='Сэм'?'Встроенный помощник Redser':'Новый диалог';item.addEventListener('click',()=>{ $('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(name,name==='Сэм'?'S':name[0].toUpperCase())});if(name==='Сэм'){const favorite=[...$('#chatList').querySelectorAll('.chat-item')].find(x=>x.dataset.name==='Избранное');if(favorite)favorite.after(item);else $('#chatList').prepend(item)}else $('#chatList').append(item);renderRedserUnread(name)}
 function redserSetSamAvatar(){document.querySelectorAll('.chat-item[data-name="Сэм"] .avatar').forEach(el=>{el.textContent='S';el.style.backgroundImage='none';el.removeAttribute('data-emoji')});const header=document.getElementById('headerAvatar');if(header&&window.current==='Сэм'){header.textContent='S';header.style.backgroundImage='none'}}
 function pinBuiltinChats(){if(activeSection!=='chats')return;const list=document.getElementById('chatList');if(!list)return;addChatToList('Избранное');addChatToList('Сэм');const favorite=list.querySelector('.chat-item[data-name="Избранное"]'),sam=list.querySelector('.chat-item[data-name="Сэм"]');if(favorite){list.prepend(favorite);if(sam)favorite.after(sam)}redserSetSamAvatar()}
 window.redserAddChat=addChatToList;
@@ -526,7 +526,7 @@ function renderMessages(name){
  if(!filtered.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено в этой переписке.';$('#messages').append(empty);return}
  for(const item of filtered){const b=document.createElement('div');b.className='bubble '+(item.mine?'mine':'');b.textContent=item.text;const meta=document.createElement('small');meta.textContent=item.time;b.append(meta);$('#messages').append(b)}
 }
-function openChat(name,avatar){current=name;window.current=name;if(name==='Сэм')avatar='S';if(name==='Сэм')redserSetSamAvatar();document.body.classList.toggle('redser-sam-active',name==='Сэм'||name==='Избранное');document.body.classList.add('redser-chat-active');document.getElementById('chatMoreMenu').hidden=true;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');if(name==='Избранное'){if(Array.isArray(window.redserFavoriteItems))renderFavoriteMessages(window.redserFavoriteItems);else $('#messages').innerHTML='<div class="day">Избранное · загрузка…</div>'}else renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
+function openChat(name,avatar){current=name;window.current=name;if(name==='Сэм')avatar='S';if(name==='Сэм')redserSetSamAvatar();document.body.classList.toggle('redser-sam-active',name==='Сэм'||name==='Избранное');document.body.classList.add('redser-chat-active');document.getElementById('chatMoreMenu').hidden=true;clearRedserUnread(name);$('#headerName').textContent=name;const headAvatar=$('#headerAvatar');headAvatar.style.backgroundImage='none';headAvatar.style.backgroundSize='cover';headAvatar.style.backgroundPosition='center';headAvatar.textContent=avatar||name[0]||'R';$('#welcome').style.display='none';$('#chatView').classList.add('show');if(name==='Избранное'){if(Array.isArray(window.redserFavoriteItems))renderFavoriteMessages(window.redserFavoriteItems);else $('#messages').innerHTML='<div class="day">Избранное · подключаемся…</div>';if(typeof window.redserLoadFavorites==='function')window.redserLoadFavorites()}else renderMessages(name);if(name==='Сэм')window.redserSamOpened?.();if(window.redserOpenConversation)window.redserOpenConversation(name);if(innerWidth<=620){$('#listPanel').classList.add('hidden');$('#contentPanel').classList.add('mobile-show')}}
 function showList(){document.body.classList.remove('redser-chat-active');$('#listPanel').classList.remove('hidden');$('#contentPanel').classList.remove('mobile-show')}
 $$('.chat-item').forEach(item=>item.addEventListener('click',()=>{ $$('.chat-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');openChat(item.dataset.name,item.querySelector('.avatar').textContent)}));
 $('#back').addEventListener('click',showList);
@@ -1556,6 +1556,22 @@ async function startDirectChat(searchValue){
 }
 // Кнопки создания обрабатываются выше через newChat() с учётом выбранного раздела.
 
+window.redserLoadFavorites=async function(){
+ const uid=activeUser?.uid,generation=redserAuthGeneration,box=document.getElementById('messages');
+ if(!uid){if(window.current==='Избранное')box.innerHTML='<div class="day">Войди в аккаунт, чтобы загрузить «Избранное».</div>';return}
+ if(window.current==='Избранное')box.innerHTML='<div class="day">Загружаем «Избранное» из Firebase…</div>';
+ try{
+  const snapshot=await getDocs(query(collection(db,'users',uid,'favorites'),orderBy('createdAt','asc')));
+  if(activeUser?.uid!==uid||generation!==redserAuthGeneration)return;
+  renderFavoriteMessages(snapshot.docs.map(d=>({id:d.id,...d.data()})));
+  if(window.current==='Избранное'&&!snapshot.docs.length)notice.textContent='«Избранное» загружено. Здесь пока нет сохранённых сообщений.';
+ }catch(error){
+  console.error('Redser Favorites manual load:',error);
+  if(activeUser?.uid!==uid||generation!==redserAuthGeneration)return;
+  if(window.current==='Избранное')box.innerHTML='<div class="day">Не удалось загрузить «Избранное» ('+(error?.code||'ошибка')+'). Проверь публикацию правил Firestore.</div>';
+  notice.textContent='«Избранное» не загрузилось ('+(error?.code||'ошибка')+').';
+ }
+};
 function renderFavoriteMessages(items) {
  // Keep the latest Firebase snapshot even while another chat is open.
  window.redserFavoriteItems=items;
@@ -2231,4 +2247,14 @@ body.arg-blood .chat-item[data-name="Сэм"] .avatar:after{content:none!importa
 /* Keep Sam's letter avatar visible even when Blood mode hides other avatar text. */
 body.arg-blood .chat-item[data-name="Сэм"] .avatar{font-size:18px!important;color:#fff!important;line-height:1!important;opacity:1!important}
 body.arg-blood #headerAvatar{font-size:18px!important;line-height:1!important}
+</style>
+
+<style id="redser-sam-letter-final-fix">
+/* The heart was injected by Blood-mode avatar pseudo-elements. Suppress it for Sam in every theme. */
+.chat-item[data-name="Сэм"] .avatar::before,
+.chat-item[data-name="Сэм"] .avatar::after,
+body.arg-blood .chat-item[data-name="Сэм"] .avatar::before,
+body.arg-blood .chat-item[data-name="Сэм"] .avatar::after{content:none!important;display:none!important}
+.chat-item[data-name="Сэм"] .avatar{font-size:18px!important;color:#fff!important;line-height:1!important}
+#headerAvatar{font-size:18px!important;line-height:1!important}
 </style>
