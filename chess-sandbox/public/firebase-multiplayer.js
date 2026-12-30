@@ -17,7 +17,7 @@
    const root=db.ref("chessSandboxRooms/"+code);metaRef=root.child("meta");stateRef=root.child("state");playersRef=root.child("players");chatRef=root.child("chat");
    let meta=(await metaRef.once("value")).val(),isOwner=false;
    const name=String(m.name||"Игрок").trim().slice(0,24)||"Игрок";
-   if(!meta){const proposal={owner:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,teamCount:[2,3,4].includes(m.teamCount)?m.teamCount:4,ai:m.ai||{white:"off",black:"off",green:"off",red:"off"}};
+   if(!meta){if(m.createRoom!==true)throw new Error("Лобби с таким кодом не найдено. Проверь код у владельца.");const proposal={owner:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,teamCount:[2,3,4].includes(m.teamCount)?m.teamCount:4,ai:m.ai||{white:"off",black:"off",green:"off",red:"off"}};
     const tx=await metaRef.transaction(v=>v||proposal);meta=tx.snapshot.val();isOwner=meta.owner===uid;
    }else isOwner=meta.owner===uid;
    const existing=(await playersRef.once("value")).val()||{},teams=["white","black","green","red"],limit=[2,3,4].includes(meta.teamCount)?meta.teamCount:4,counts=[0,0,0,0];
