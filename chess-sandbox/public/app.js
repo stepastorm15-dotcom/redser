@@ -172,7 +172,7 @@ function restaurantCellClick(index){
   }else saveUndo();
   restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;restaurantCookTurn();active=raidTeam==="white"?"black":"white";
   if(index===27||index===28){restaurantNote="Ты подошёл к кассе. Повторное нажатие на кассира оформит заказ."; }
-  if(index===66||index===67){restaurantNote="Ты вошёл в кабинет управляющего. Полиция уже вызвана!";restaurantPhase="manager";}
+  if(index===66||index===67){delete restaurantRaiders[index];restaurantSelected=-1;restaurantNote="Ты вошёл в кабинет управляющего. Он вызвал полицию — налётчик арестован! РЕЙД ПРОИГРАН.";restaurantPhase="manager-arrested";}
   sync();render();return;
  }
  if(restaurantRaiders[index]){if(restaurantRaiders[index].team===raidTeam&&restaurantRaiders[index].type!=="manager"&&restaurantRaiders[index].type!=="boss"&&restaurantRaiders[index].type!=="cook"){restaurantSelected=index;render()}return}
