@@ -398,7 +398,7 @@ function restaurantBotTurn(){
  const level=$("#botLevel")?.value||"genius",risk={human:.82,strong:.27,genius:.01}[level]??.01;
  const ready=board.findIndex((p,i)=>p?.team==="black"&&Math.floor(i/8)===4&&[3,4].includes(i%8));
  const current=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
- if(!current.length&&ready<0)return false;
+ if(!current.length&&ready<0){restaurantPhase="manager-arrested";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален.";active="white";sync();render();$("#status").textContent=restaurantNote;return true;}
  botThinking=true;
  setTimeout(()=>{
   const live=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
