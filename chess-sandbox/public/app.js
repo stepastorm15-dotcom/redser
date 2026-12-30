@@ -157,7 +157,7 @@ function restaurantCellClick(index){
      delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="raid-won";restaurantNote="Босс побеждён! Полиция приехала, налётчиков вывели из ресторана. РЕЙД ВЫИГРАН!";
     }else{
      mover.hp=Math.max(0,(mover.hp??100)-10);
-     if(mover.hp===0){delete restaurantRaiders[from];restaurantSelected=-1;restaurantNote="Босс контратаковал! Налётчик выбыл. У босса осталось "+target.hp+" HP."}
+     if(mover.hp===0){capturedPieces.push({...mover});delete restaurantRaiders[from];restaurantSelected=-1;const survivors=Object.values(restaurantRaiders).some(p=>p&&p.team===raidTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");const reserves=board.some(p=>p&&p.team===raidTeam);if(!survivors&&!reserves){restaurantPhase="raid-lost";restaurantNote="Босс контратаковал! Последний налётчик выбыл. РЕЙД ПРОИГРАН."}else restaurantNote="Босс контратаковал! Налётчик выбыл. У босса осталось "+target.hp+" HP."}
      else{restaurantSelected=from;restaurantNote="Налётчик нанёс боссу 10 урона. Босс: "+target.hp+" HP · налётчик: "+mover.hp+" HP."}
     }
     active=raidTeam==="white"?"black":"white";
