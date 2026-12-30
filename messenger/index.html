@@ -812,11 +812,22 @@ body.arg-blood:after{
  }
  function addBubble(text,mine){
   const b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=text;
-  if(!mine&&stage===1&&text==='Так ты нашёл это. Значит, ты хочешь узнать правду.'){
+  const isSamChoicePrompt=!mine&&stage===1&&(
+   text==='Так ты нашёл это. Значит, ты хочешь узнать правду.'||
+   text==='Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.'||
+   text==='Хочешь узнать, почему я оставил эти следы? Можешь спросить «Что?», ответить «Да» или «Нет».'
+  );
+  if(isSamChoicePrompt){
    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-   [['Да','yes'],['Нет','no']].forEach(function(v){const q=document.createElement('button');q.className='secondary';q.textContent=v[0];q.onclick=function(){
-    if(v[1]==='yes'){stage=2;localStorage.setItem(stageKey,'2');applyBlood();addBubble('Тогда смотри внимательнее. Я оставил тебе кое-что.',false)}
-    else{stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Тогда, когда захочешь, просто напиши: да.',false)}
+   [['Что?','what'],['Да','yes'],['Нет','no']].forEach(function(v){const q=document.createElement('button');q.className='secondary';q.textContent=v[0];q.onclick=function(){
+    if(v[1]==='what'){
+     addBubble('Что?',true);
+     addBubble('Я спрашиваю, хочешь ли ты узнать, почему я оставил эти следы. Можешь ответить «Да» или «Нет».',false);
+    }else if(v[1]==='yes'){
+     stage=2;localStorage.setItem(stageKey,'2');applyBlood();addBubble('Тогда смотри внимательнее. Я оставил тебе кое-что.',false);
+    }else{
+     stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Тогда, когда захочешь, просто напиши: да.',false);
+    }
    };row.appendChild(q)});b.appendChild(row);
   }
   // Keep Sam's history independent from whichever conversation is currently visible.
@@ -991,7 +1002,7 @@ body.arg-blood:after{
    const item=Array.from(document.querySelectorAll('.chat-item')).find(x=>x.dataset.name==='Сэм');
    if(item){item.querySelector('.preview').textContent='Ты нашёл его.';item.querySelector('.time').textContent='…'}
   }
-  window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}};
+  window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}else if(stage===1&&history[history.length-1]?.text!=='Хочешь узнать, почему я оставил эти следы? Можешь спросить «Что?», ответить «Да» или «Нет».'){addBubble('Хочешь узнать, почему я оставил эти следы? Можешь спросить «Что?», ответить «Да» или «Нет».',false)}};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
   const samAvatar=document.querySelector('.chat-item[data-name="Сэм"] .avatar');if(samAvatar){samAvatar.textContent='🫀';samAvatar.style.backgroundImage='none'}
