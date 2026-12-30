@@ -1,0 +1,1 @@
+Redser AI Mini Android overlay app. Build via GitHub Actions workflow build-redser-ai-mini.yml.
