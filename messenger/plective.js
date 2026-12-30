@@ -63,6 +63,6 @@
  if(callModal){addCallBranches();new MutationObserver(()=>{const panel=document.getElementById('rsPlectiveBranches');if(panel)panel.hidden=!window.redserPlectiveCallActive||callModal.hidden;if(callModal.hidden)window.redserPlectiveCallActive=false}).observe(callModal,{attributes:true,attributeFilter:['hidden']})}
  document.addEventListener('submit',e=>{if(!enabled||e.target?.id!=='composer')return;const input=document.getElementById('messageInput');if(input)input.value=convertText(input.value)},true);
  const observer=new MutationObserver(records=>{if(!enabled)return;for(const record of records){if(record.type==='characterData')convertTree(record.target.parentElement);else record.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)convertTree(n.parentElement);else if(n.nodeType===Node.ELEMENT_NODE)convertTree(n)})}});
- const start=()=>{addStyles();addToggle();addCallBranches();const messages=document.getElementById('messages');if(messages){convertTree(messages);observer.observe(messages,{childList:true,subtree:true,characterData:true})}};
+ const start=()=>{addStyles();addCallBranches();const messages=document.getElementById('messages');if(messages){convertTree(messages);observer.observe(messages,{childList:true,subtree:true,characterData:true})}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
