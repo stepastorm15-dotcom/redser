@@ -74,8 +74,22 @@ function restaurantCookTurn(){
    if(hp===0){capturedPieces.push({...target.piece});delete restaurantRaiders[target.index];restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
    else restaurantNote="Повар атаковал! У налётчика осталось "+hp+" HP.";
   }else{
-   const nx=from%8+dx,ny=Math.floor(from/8)+dy,to=ny*8+nx;
-   if(nx>=0&&nx<8&&ny>=0&&ny<9&&!restaurantRaiders[to]){delete restaurantRaiders[from];restaurantRaiders[to]=cook}
+   const goalCells=new Set();
+   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+    const gx=target.index%8+ox,gy=Math.floor(target.index/8)+oy;
+    if(gx>=0&&gx<8&&gy>=0&&gy<9&&!(ox===0&&oy===0))goalCells.add(gy*8+gx);
+   }
+   const queue=[from],prev=new Map([[from,-1]]);let goal=-1;
+   for(let q=0;q<queue.length&&goal<0;q++){
+    const at=queue[q];if(goalCells.has(at)&&at!==from){goal=at;break}
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+     if(!ox&&!oy)continue;
+     const x=at%8+ox,y=Math.floor(at/8)+oy,to=y*8+x;
+     if(x<0||x>=8||y<0||y>=9||prev.has(to)||(restaurantRaiders[to]&&to!==target.index))continue;
+     prev.set(to,at);queue.push(to);
+    }
+   }
+   if(goal>=0){let step=goal;while(prev.get(step)!==from&&prev.get(step)!==-1)step=prev.get(step);if(prev.get(step)===from){delete restaurantRaiders[from];restaurantRaiders[step]=cook}}
   }
  }
  if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")){
