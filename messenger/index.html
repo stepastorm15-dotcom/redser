@@ -1814,7 +1814,7 @@ function updateRedserLiveEyes(x,y){
 }
 document.addEventListener('pointermove',e=>updateRedserLiveEyes(e.clientX,e.clientY),{passive:true});
 document.addEventListener('pointerdown',e=>updateRedserLiveEyes(e.clientX,e.clientY),{passive:true});
-async function renderRedserStickers(){
+async async function renderRedserStickers(){
  const grid=document.getElementById('stickerGrid');if(!grid)return;grid.innerHTML='';
  const presets=makeRedserStickerSection('Готовые стикеры');grid.append(presets.section);
  for(const def of redserPresetStickerDefs){try{const data=await getRedserPresetSticker(def);presets.grid.append(makeRedserStickerCard(data,def[1],true))}catch(error){console.error('Redser preset sticker:',error)}}
