@@ -1682,7 +1682,9 @@ onAuthStateChanged(auth, async user => {
 });
 const redserMediaSending=new Set();
 async function sendRedserMedia(type,data,messageText='',sendContext=null){
- const destination=sendContext||{uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
+ const destination=sendContext?{...sendContext}:{uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
+ // Recover the saved Firebase chat ID if the chat screen opened before its metadata finished restoring.
+ if(!destination.isFavorite&&!destination.conversationId&&window.current&&window.current!=='Сэм')destination.conversationId=readChatMeta()[window.current]||null;
  if(!destination.uid){notice.textContent='Войди в Redser, чтобы сохранять вложения.';return}
  const sendingUid=destination.uid,sendingConversationId=destination.conversationId;
  if(activeUser?.uid!==sendingUid){notice.textContent='Аккаунт изменился. Открой нужный чат и выбери вложение ещё раз.';return}
@@ -1848,7 +1850,7 @@ document.getElementById('stickerPicker').addEventListener('change',async e=>{
 });
 async function handleRedserPhoto(file){
  if(!file||!file.type.startsWith('image/'))return;
- const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
+ const sendContext={uid:activeUser?.uid,conversationId:activeConversationId||readChatMeta()[window.current]||null,isFavorite:window.current==='Избранное'};
  const generation=redserAuthGeneration;
  const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid&&(sendContext.isFavorite?window.current==='Избранное':activeConversationId===sendContext.conversationId);
  try{const data=await compressRedserImage(file);if(!isCurrent())return;await sendRedserMedia('image',data,'',sendContext)}
