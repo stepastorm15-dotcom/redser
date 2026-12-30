@@ -183,7 +183,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 
 /* Restaurant mode is part of the chessboard: the owner side becomes a tiled restaurant and the board grows downward. */
-.board.restaurant-expanded{aspect-ratio:2/3;grid-template-rows:repeat(12,minmax(0,1fr));height:auto;overflow:hidden;border-radius:8px 8px 10px 10px}
+.board.restaurant-expanded{aspect-ratio:8/17;grid-template-rows:repeat(17,minmax(0,1fr));height:auto;overflow:visible;border-radius:8px 8px 10px 10px}
 .board.restaurant-expanded>.restaurant-cell{min-width:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden;padding:2px;border:1px solid #8e765d;color:#4a3428;text-align:center;font-size:clamp(9px,1.8vw,16px);font-weight:850;line-height:1.05;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #fff5}
 .restaurant-cell>span{display:grid;place-items:center;width:100%;height:100%;padding:2px;text-shadow:0 1px 0 #fff8}
 .restaurant-front{background:linear-gradient(145deg,#c83231,#8f1d26);color:#fff7e9!important}
