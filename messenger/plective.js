@@ -37,7 +37,7 @@
   return new Promise(resolve=>{
    document.getElementById('rsPlectiveIncoming')?.remove();
    const overlay=document.createElement('div');overlay.id='rsPlectiveIncoming';overlay.className='rs-plective-overlay';
-   overlay.innerHTML='<section class="rs-plective-card" role="dialog" aria-modal="true"><h3>Входящий '+kind+'</h3><p>Звонит '+escapeHtml(name)+'. Выбери способ ответа.</p><div class="rs-plective-actions"><button type="button" data-choice="accept">☎ Обычный ответ</button><button type="button" data-choice="plective">| Плекативный ответ — включить три ветви разговора</button><button type="button" data-choice="reject">Отклонить</button></div></section>';
+   overlay.innerHTML='<section class="rs-plective-card" role="dialog" aria-modal="true"><h3>Входящий '+kind+'</h3><p>Звонит '+escapeHtml(name)+'. Выбери способ ответа.</p><div class="rs-plective-actions"><button type="button" data-choice="accept">☎ Обычный ответ</button>'+(enabled?'<button type="button" data-choice="plective">| Плекативный ответ — включить три ветви разговора</button>':'')+'<button type="button" data-choice="reject">Отклонить</button></div></section>';
    overlay.addEventListener('click',e=>{const b=e.target.closest('button[data-choice]');if(!b)return;const value=b.dataset.choice;overlay.remove();resolve(value)});
    document.body.append(overlay);
   });
