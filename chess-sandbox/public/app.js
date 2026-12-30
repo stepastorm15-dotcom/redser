@@ -407,6 +407,8 @@ function restaurantBotTurn(){
  }
  botThinking=true;
  setTimeout(()=>{
+  // Не применяем отложенный ход, если игрок успел выключить режим или сменить игру.
+  if(!botEnabled||!restaurantEnabled||mode!=="chess"||active!=="black"||gameOver){botThinking=false;return}
   const live=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
   const entryCell=ready>=0?([3,4].find(cell=>!restaurantRaiders[cell])??-1):-1;
   if(ready>=0&&entryCell>=0&&board[ready]?.team==="black"){
