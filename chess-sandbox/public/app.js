@@ -403,16 +403,15 @@ function restaurantBotTurn(){
     targetIndex=Number(cooks.sort((a,b)=>Math.max(Math.abs(Number(a[0])%8-from%8),Math.abs(Math.floor(Number(a[0])/8)-Math.floor(from/8)))-Math.max(Math.abs(Number(b[0])%8-from%8),Math.abs(Math.floor(Number(b[0])/8)-Math.floor(from/8))))[0][0]);
    }else if(targetIndex<0)targetIndex=69;
    const dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs(Math.floor(a/8)-Math.floor(b/8)));
-   if(level==="human"&&Math.random()<risk){targetIndex=[66,67].find(i=>dist(from,i)<=1&&!restaurantRaiders[i])??targetIndex;restaurantNote="Бот («Автор сайта») растерялся и выбрал плохой ход."}
-   else if(level==="strong"&&Math.random()<risk){targetIndex=[66,67].find(i=>dist(from,i)<=1&&!restaurantRaiders[i])??targetIndex}
-   else if(level==="genius"&&Math.random()<risk){restaurantNote="Бот «Играет как Леви» выбрал рискованный манёвр."}
+   if(restaurantBotLossPending){targetIndex=66;restaurantNote=level==="genius"?"Бот «Играет как Леви» выбрал рискованный тактический манёвр.":level==="human"?"Бот («Автор сайта») допустил серьёзную ошибку.":"Бот выбрал рискованный маршрут."}
    if(from===28&&shouldBuy){
     saveUndo();delete restaurantRaiders[from];let restored=0;
     for(let i=0;i<capturedPieces.length&&restored<2;){if(capturedPieces[i]?.team==="black"){const slot=board.findIndex((p,n)=>!p&&!dead.has(n));if(slot<0)break;board[slot]={...capturedPieces[i]};capturedPieces.splice(i,1);restored++}else i++}
     restaurantNote="Бот заказал бургер и большую картошку. Восстановлено фигур: "+restored+".";
    }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
     const target=restaurantRaiders[targetIndex];
-    if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}\n    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){delete restaurantRaiders[targetIndex]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
+    if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}
+    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){delete restaurantRaiders[targetIndex]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
     else if(target.type==="boss"&&restaurantPhase==="boss"){saveUndo();target.hp=Math.max(0,(target.hp??100)-10);actor.hp=Math.max(0,(actor.hp??100)-10);if(target.hp===0){delete restaurantRaiders[targetIndex];delete restaurantRaiders[from];restaurantPhase="raid-won";restaurantNote="Бот победил босса! РЕЙД УДАЛСЯ."}else if(actor.hp===0){capturedPieces.push({...actor});delete restaurantRaiders[from];restaurantNote="Босс победил фигуру бота. У босса осталось "+target.hp+" HP."}else restaurantNote="Бот атаковал босса. Босс: "+target.hp+" HP."}
    }else if(targetIndex===66||targetIndex===67){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот попался управляющему и проиграл рейд."}
    else{
