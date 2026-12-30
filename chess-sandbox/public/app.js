@@ -108,11 +108,10 @@ function restaurantOrder(){
  if(restaurantSelected<0||!restaurantRaiders[restaurantSelected]||restaurantRaiders[restaurantSelected].team!==raidTeam||restaurantRaiders[restaurantSelected].type==="cook"){
   $("#status").textContent="Чтобы заказать, сначала выбери свою фигуру внутри ресторана.";return;
  }
- const available=capturedPieces.map((p,i)=>({p,i})).filter(x=>x.p?.team===raidTeam);
- if(!available.length){$("#status").textContent="Пока нечего восстанавливать: потерянных фигур твоей команды нет.";return}
+ const available=capturedPieces.filter(p=>p?.team===raidTeam);
  const slotCount=board.filter((p,i)=>!p&&!dead.has(i)).length;
  const restoreCount=Math.min(2,available.length,slotCount);
- if(restoreCount<1){$("#status").textContent="На шахматной доске нет свободных клеток для возвращения фигур.";return}
+ // Заказ доступен и без потерянных фигур: налётчик всё равно обменивается на еду.
  saveUndo();
  const sacrifice=restaurantRaiders[restaurantSelected];
  delete restaurantRaiders[restaurantSelected];restaurantSelected=-1;
