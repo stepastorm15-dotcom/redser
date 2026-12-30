@@ -230,9 +230,33 @@ function redserCreatePeer(type,localStream){
  const peerUser=activeUser,peerGeneration=redserAuthGeneration;
  const isCurrentPeer=()=>redserCallContextCurrent(peerUser,peerGeneration);
  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ let disconnectTimer=null;
  localStream.getTracks().forEach(track=>pc.addTrack(track,localStream));
  pc.ontrack=e=>{if(!isCurrentPeer())return;const remote=document.getElementById('redserRemoteCallMedia');remote.srcObject=e.streams[0];remote.play().catch(()=>{})};
- pc.onconnectionstatechange=()=>{if(!isCurrentPeer())return;if(pc.connectionState==='connected')document.getElementById('redserCallStatus').textContent='На связи';if(['failed','disconnected'].includes(pc.connectionState))document.getElementById('redserCallStatus').textContent='Соединение прервано'};
+ pc.onconnectionstatechange=()=>{
+  if(!isCurrentPeer())return;
+  const status=document.getElementById('redserCallStatus');
+  if(pc.connectionState==='connected'){
+   if(disconnectTimer!==null){clearTimeout(disconnectTimer);disconnectTimer=null}
+   status.textContent='На связи';
+  }else if(pc.connectionState==='disconnected'){
+   status.textContent='Связь нестабильна. Проверяем подключение…';
+   if(disconnectTimer===null)disconnectTimer=setTimeout(()=>{
+    disconnectTimer=null;
+    if(isCurrentPeer()&&redserCallPc===pc&&pc.connectionState==='disconnected'){
+     status.textContent='Соединение потеряно. Звонок завершён.';
+     redserEndCall();
+    }
+   },12000);
+  }else if(pc.connectionState==='failed'){
+   if(disconnectTimer!==null){clearTimeout(disconnectTimer);disconnectTimer=null}
+   status.textContent='Не удалось установить соединение. Звонок завершён.';
+   if(redserCallPc===pc)redserEndCall();
+  }else if(pc.connectionState==='connecting'){
+   if(disconnectTimer!==null){clearTimeout(disconnectTimer);disconnectTimer=null}
+   status.textContent='Подключение…';
+  }
+ };
  return pc;
 }
 async function startRedserCall(type){
