@@ -219,7 +219,7 @@ function restaurantTile(index){
  if(r===8&&[2,3,4,5].includes(c))details.push("boss-office");
  el.className="restaurant-cell restaurant-"+kind+" restaurant-r"+r+" restaurant-c"+c+" "+details.join(" ")+(restaurantSelected===index?" restaurant-selected":"")+(occupant?" restaurant-occupied":"")+(guard?" restaurant-guard-cell":"");
  if(r===0&&c===0){const sign=document.createElement("span");sign.className="restaurant-brand";sign.textContent="Вкусно — и точка";el.append(sign)}
- if(guard&&!occupant){const rook=document.createElement("span");rook.className="restaurant-guard-piece";rook.textContent="♜";el.append(rook)}
+ if(guard&&!occupant){const rook=document.createElement("span");rook.className="restaurant-guard-piece physical-piece piece-rook white";rook.innerHTML="<i></i><b></b>";el.append(rook)}
  if(occupant){
   let actor;
   if(["cook","manager","boss"].includes(occupant.type)){
@@ -228,8 +228,8 @@ function restaurantTile(index){
    if(occupant.type==="manager")actor.setAttribute("aria-label","Управляющий");
    if(occupant.type==="boss")actor.setAttribute("aria-label","Директор");
   }else{
-   actor=document.createElement("span");actor.className="restaurant-piece "+occupant.team;
-   actor.textContent=symbols[occupant.team]?.[occupant.type]||"♟";
+   actor=document.createElement("span");actor.className="restaurant-piece physical-piece piece-"+occupant.type+" "+occupant.team;
+   actor.innerHTML="<i></i><b></b>";
    actor.setAttribute("aria-label",occupant.type);
   }
   if(occupant.hp!=null)actor.title=occupant.hp+" HP";
