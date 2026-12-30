@@ -1470,14 +1470,13 @@ async function ensureDirectConversation(userA,userB,titleA,isCurrent=()=>true){
  const found=existing.docs.find(d=>{const members=d.data().members||[];return d.data().type!=='group'&&members.includes(userB)});
  if(found)return found.id;
  const pair=[userA,userB].sort();
- const conversationId='direct_'+pair.join('_');
- const ref=doc(db,'conversations',conversationId);
- const current=await getDoc(ref);
- if(!isCurrent())return null;
- if(current.exists())return conversationId;
+ // Do not read a predictable, not-yet-created document: Firestore rules correctly
+ // deny reads of conversations where the current user is not yet a member.
+ // Query existing member conversations above, then create a fresh document.
  const payload={members:pair,title:titleA||'Новый чат',type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''};
- try{if(!isCurrent())return null;await setDoc(ref,payload)}catch(error){if(!isCurrent())return null;const raced=await getDoc(ref);if(!isCurrent())return null;if(!raced.exists())throw error;}
- return isCurrent()?conversationId:null;
+ if(!isCurrent())return null;
+ const created=await addDoc(collection(db,'conversations'),payload);
+ return isCurrent()?created.id:null;
 }
 async function redserEmailLookupKey(email){
  const normalized=String(email||'').trim().toLowerCase();
