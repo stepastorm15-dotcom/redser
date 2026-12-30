@@ -131,3 +131,48 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sq.levi-target::after{content:"";position:absolute;inset:23%;border-radius:50%;background:#ff2525d9;border:2px solid #fff;box-shadow:0 0 9px #ff1717;pointer-events:none}
 
 .sq.levi-target:has(.piece)::after{inset:7%;width:auto;height:auto;background:#ff252533;border:4px solid #ff2525;box-shadow:0 0 10px #ff1717}
+
+
+/* Fixed chessboard geometry: pieces must never resize grid cells. */
+.board{
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-rows:repeat(8,minmax(0,1fr));
+  min-width:0;
+  min-height:0;
+}
+.board>.sq{
+  min-width:0;
+  min-height:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  contain:layout paint;
+  font-size:clamp(16px, min(5.2vw, 6.5vh), 42px);
+}
+.board>.sq>.piece{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  max-width:100%;
+  max-height:100%;
+  overflow:hidden;
+  line-height:1;
+  font-size:inherit;
+}
+.board>.sq>.piece img{
+  display:block;
+  width: min(88%, 88%);
+  height:min(88%, 88%);
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+@media(max-width:760px){
+  .board>.sq{font-size:clamp(15px, min(8.5vw, 5.5vh), 38px)}
+}
+@media(max-width:420px){
+  .board>.sq{font-size:clamp(14px, min(8vw, 5vh), 32px)}
+}
