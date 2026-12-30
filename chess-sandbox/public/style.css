@@ -407,72 +407,67 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* True alternating restaurant checkerboard; row and column parity both matter. */
 .board.restaurant-expanded>.restaurant-cell.restaurant-light{background:#e8c99a!important}
 .board.restaurant-expanded>.restaurant-cell.restaurant-dark{background:#b77a52!important}
-/* Restaurant decorations sit on top of the same alternating chess squares.
-   They are small floor-plan details, never replacement floor tiles. */
-.board.restaurant-expanded>.restaurant-cell{isolation:isolate}
-.board.restaurant-expanded>.restaurant-cell::before,
-.board.restaurant-expanded>.restaurant-cell::after{content:"";display:block!important;position:absolute;pointer-events:none;z-index:0}
-.board.restaurant-expanded>.restaurant-cell .piece{z-index:3}
-.board.restaurant-expanded>.restaurant-cell.restaurant-occupied::before,
-.board.restaurant-expanded>.restaurant-cell.restaurant-occupied::after{opacity:.18}
-.board.restaurant-expanded>.restaurant-cell.table::before{
-  inset:28% 18%;border:3px solid #6f4329;border-radius:7px;
-  background:linear-gradient(145deg,#d9a66c,#98603b);
-  box-shadow:0 3px 0 #65432d,0 5px 3px #33251b66
+
+/* Restaurant scenery: real child elements layered over the checkerboard cells. */
+.board.restaurant-expanded>.restaurant-cell{position:relative;overflow:hidden;border:1px solid #80634a!important}
+.board.restaurant-expanded>.restaurant-cell .restaurant-decor{
+ position:absolute;display:block;pointer-events:none;z-index:1;box-sizing:border-box
 }
-.board.restaurant-expanded>.restaurant-cell.table::after{
-  inset:18% 9%;border:2px solid #8b6749;border-radius:8px;
-  background:transparent;box-shadow:inset 0 0 0 2px #f4d7a4
+.board.restaurant-expanded>.restaurant-cell .decor-wall{
+ left:0;right:0;top:0;height:24%;border-bottom:4px solid #654735;
+ background:repeating-linear-gradient(90deg,#d6c5a5 0 12px,#b7a080 12px 15px);
+ box-shadow:0 3px 4px #39271e88
 }
-.board.restaurant-expanded>.restaurant-cell.counter-front::before{
-  inset:12% 5% 22%;border:3px solid #713c2c;border-radius:5px;
-  background:linear-gradient(180deg,#f3d9aa 0 18%,#b83b32 18% 100%);
-  box-shadow:0 4px 0 #653b2c
+.board.restaurant-expanded>.restaurant-cell .decor-table{
+ left:15%;right:15%;top:27%;bottom:22%;border:3px solid #68452e;border-radius:8px;
+ background:linear-gradient(145deg,#e1b77f,#98603b);
+ box-shadow:0 4px 0 #65432d,0 6px 5px #33251b77,inset 0 2px 3px #fff8
 }
-.board.restaurant-expanded>.restaurant-cell.cashier-station::before{
-  inset:20% 20%;border:3px solid #624b36;border-radius:5px;
-  background:linear-gradient(145deg,#f7edcf,#b9a17c);
-  box-shadow:inset 0 -8px 0 #8e342b,0 3px 0 #624b36
+.board.restaurant-expanded>.restaurant-cell .decor-counter-front{
+ left:4%;right:4%;top:13%;bottom:18%;border:4px solid #633b2c;border-radius:5px;
+ background:linear-gradient(180deg,#f3d9aa 0 22%,#b83b32 22% 100%);
+ box-shadow:0 5px 0 #603b2d,inset 0 0 0 3px #f4d6a5
 }
-.board.restaurant-expanded>.restaurant-cell.pickup-shelf::before{
-  inset:28% 10%;border:3px solid #6d4a31;border-radius:4px;
-  background:repeating-linear-gradient(0deg,#d7b17a 0 5px,#9a6a43 5px 8px);
-  box-shadow:0 3px 0 #60432f
+.board.restaurant-expanded>.restaurant-cell .decor-cashier-station{
+ left:18%;right:18%;top:17%;bottom:20%;border:3px solid #624b36;border-radius:5px;
+ background:linear-gradient(145deg,#f7edcf,#b9a17c);box-shadow:inset 0 -9px 0 #8e342b,0 4px 0 #624b36
 }
-.board.restaurant-expanded>.restaurant-cell.prep-station::before,
-.board.restaurant-expanded>.restaurant-cell.grill-station::before,
-.board.restaurant-expanded>.restaurant-cell.drink-station::before{
-  inset:18% 12%;border:3px solid #52645b;border-radius:5px;
-  background:linear-gradient(145deg,#f4f1df,#aab9ad);
-  box-shadow:inset 0 -7px 0 #65756c,0 3px 0 #536158
+.board.restaurant-expanded>.restaurant-cell .decor-pickup-shelf{
+ left:10%;right:10%;top:27%;bottom:24%;border:3px solid #6d4a31;border-radius:4px;
+ background:repeating-linear-gradient(0deg,#d7b17a 0 7px,#9a6a43 7px 10px);box-shadow:0 4px 0 #60432f
 }
-.board.restaurant-expanded>.restaurant-cell.grill-station::after{
-  inset:30% 23%;border:2px solid #3c4741;border-radius:3px;
-  background:repeating-linear-gradient(90deg,#4b514c 0 3px,#d2d6c9 3px 5px)
+.board.restaurant-expanded>.restaurant-cell .decor-prep-station,
+.board.restaurant-expanded>.restaurant-cell .decor-grill-station,
+.board.restaurant-expanded>.restaurant-cell .decor-drink-station{
+ left:12%;right:12%;top:18%;bottom:20%;border:3px solid #52645b;border-radius:5px;
+ background:linear-gradient(145deg,#f4f1df,#aab9ad);box-shadow:inset 0 -9px 0 #65756c,0 4px 0 #536158
 }
-.board.restaurant-expanded>.restaurant-cell.office-door::before,
-.board.restaurant-expanded>.restaurant-cell.exit-door::before{
-  inset:8% 24% 4%;border:3px solid #60442f;border-radius:5px 5px 0 0;
-  background:linear-gradient(90deg,#8b5a37,#d1a16a,#865332);
-  box-shadow:inset 0 0 0 3px #e2c18f
+.board.restaurant-expanded>.restaurant-cell .decor-grill-station{
+ background:repeating-linear-gradient(90deg,#4b514c 0 5px,#d2d6c9 5px 8px);border:4px solid #3c4741
 }
-.board.restaurant-expanded>.restaurant-cell.office-door::after,
-.board.restaurant-expanded>.restaurant-cell.exit-door::after{
-  width:7%;height:7%;left:67%;top:52%;border-radius:50%;background:#e8c66d
+.board.restaurant-expanded>.restaurant-cell .decor-office-door,
+.board.restaurant-expanded>.restaurant-cell .decor-exit-door{
+ left:23%;right:23%;top:7%;bottom:0;border:4px solid #60442f;border-radius:7px 7px 0 0;
+ background:linear-gradient(90deg,#8b5a37,#d1a16a,#865332);box-shadow:inset 0 0 0 4px #e2c18f
 }
-.board.restaurant-expanded>.restaurant-cell.storage-rack::before{
-  inset:18% 12%;border:3px solid #6c5138;border-radius:4px;
-  background:repeating-linear-gradient(0deg,#b88958 0 7px,#765033 7px 10px)
+.board.restaurant-expanded>.restaurant-cell .decor-storage-rack{
+ left:12%;right:12%;top:18%;bottom:18%;border:3px solid #6c5138;border-radius:4px;
+ background:repeating-linear-gradient(0deg,#b88958 0 9px,#765033 9px 12px)
 }
-.board.restaurant-expanded>.restaurant-cell.boss-office::before{
-  inset:12%;border:4px solid #4d3025;border-radius:6px;
-  background:linear-gradient(145deg,#563c31,#251e1b);
-  box-shadow:inset 0 0 0 4px #c19a55,0 3px 5px #0008
+.board.restaurant-expanded>.restaurant-cell .decor-boss-office{
+ inset:10%;border:4px solid #4d3025;border-radius:6px;
+ background:linear-gradient(145deg,#563c31,#251e1b);box-shadow:inset 0 0 0 4px #c19a55,0 4px 6px #0008
 }
-.board.restaurant-expanded>.restaurant-cell.boss-office::after{
-  width:40%;height:36%;left:30%;top:31%;border:3px solid #6b432d;border-radius:50% 50% 5px 5px;
-  background:linear-gradient(145deg,#d9b477,#80502f)
+.board.restaurant-expanded>.restaurant-cell .piece{
+ position:relative;z-index:4;display:grid;place-items:center;width:100%;height:100%;
+ font-size:inherit;line-height:1;overflow:visible;text-shadow:0 2px 3px #0009;
 }
-.board.restaurant-expanded>.restaurant-cell.restaurant-r0.restaurant-c0 .restaurant-brand{
-  position:relative;z-index:4;border:2px solid #f2d69b;box-shadow:inset 0 0 0 2px #6c2b27,0 2px 4px #0006
-}
+.board.restaurant-expanded>.restaurant-cell .piece.white{color:#fff8e9}
+.board.restaurant-expanded>.restaurant-cell .piece.black{color:#202820}
+.board.restaurant-expanded>.restaurant-cell .piece.green{color:#17854d}
+.board.restaurant-expanded>.restaurant-cell .piece.red{color:#c92e37}
+.board.restaurant-expanded>.restaurant-cell .levi-piece{font-size:1.04em;font-weight:900}
+.board.restaurant-expanded>.restaurant-cell .restaurant-actor{z-index:4}
+.board.restaurant-expanded>.restaurant-cell.restaurant-occupied .restaurant-decor{opacity:.28}
+.board.restaurant-expanded>.restaurant-cell .restaurant-brand{position:relative;z-index:5}
+.sq .levi-piece{font-size:1em;font-weight:900;color:#c92e37}
