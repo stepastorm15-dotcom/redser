@@ -1724,22 +1724,25 @@ document.getElementById('composer').addEventListener('submit', async event => {
     return;
   }
   const sendingUid=activeUser.uid;
-  if(window.current==='Избранное'){
+  const sendingGeneration=redserAuthGeneration;
+  const sendingConversationId=activeConversationId;
+  const sendingFavorites=window.current==='Избранное';
+  const isTextSendCurrent=()=>activeUser?.uid===sendingUid&&redserAuthGeneration===sendingGeneration&&(sendingFavorites?window.current==='Избранное':activeConversationId===sendingConversationId);
+  if(sendingFavorites){
     if(sending)return;
     sending=true;
     try{
       await addDoc(collection(db,'users',sendingUid,'favorites'),{
         ownerId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
       });
-      if(input.value.trim()===value)input.value='';
-      notice.textContent='Сохранено в «Избранном».';
+      if(isTextSendCurrent()&&input.value.trim()===value)input.value='';
+      if(isTextSendCurrent())notice.textContent='Сохранено в «Избранном».';
     }catch(error){
-      notice.textContent='Не удалось сохранить заметку ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
+      if(isTextSendCurrent())notice.textContent='Не удалось сохранить заметку ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
       console.error('Redser Favorites send:',error);
     }finally{sending=false}
     return;
   }
-  const sendingConversationId=activeConversationId;
   if(!sendingConversationId){
     notice.textContent='Эта беседа ещё не подключена. Открой существующий чат или создай новый.';
     return;
@@ -1750,14 +1753,16 @@ document.getElementById('composer').addEventListener('submit', async event => {
     await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{
       senderId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
     });
-    try{
-      await updateDoc(doc(db,'conversations',sendingConversationId),{
-        updatedAt:serverTimestamp(),lastMessage:value
-      });
-    }catch(metaError){console.warn('Redser text chat preview update:',metaError)}
-    if(input.value.trim()===value)input.value='';
+    if(isTextSendCurrent()){
+      try{
+        await updateDoc(doc(db,'conversations',sendingConversationId),{
+          updatedAt:serverTimestamp(),lastMessage:value
+        });
+      }catch(metaError){console.warn('Redser text chat preview update:',metaError)}
+      if(isTextSendCurrent()&&input.value.trim()===value)input.value='';
+    }
   }catch(error){
-    notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
+    if(isTextSendCurrent())notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
     console.error('Redser conversation send:',error);
   }finally{conversationSending=false}
 }, true);
