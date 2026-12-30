@@ -465,7 +465,7 @@ function restaurantBotTurn(){
     }
     if(goal>=0&&goal!==from){let step=goal;while(prev.get(step)!==from&&prev.get(step)!==-1)step=prev.get(step);if(prev.get(step)===from){saveUndo();delete restaurantRaiders[from];restaurantRaiders[step]=actor;restaurantNote="Бот продвигается по ресторану."}}
    }
-   if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
+   if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
   }
   if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn("black");
   const botRaidersRemain=Object.values(restaurantRaiders).some(p=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
