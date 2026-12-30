@@ -1668,7 +1668,7 @@ async function sendRedserVideo(file){
  if(!file||!file.type.startsWith('video/'))return;
  const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
  const generation=redserAuthGeneration;
- const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid;
+ const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid&&(sendContext.isFavorite?window.current==='Избранное':activeConversationId===sendContext.conversationId);
  if(!sendContext.uid||(!sendContext.conversationId&&!sendContext.isFavorite)){notice.textContent='Сначала войди в аккаунт и открой подключённый чат или «Избранное».';return}
  if(file.size>480000){notice.textContent='Видео слишком большое. Выбери короткий ролик до 8 секунд и размером до 480 КБ.';return}
  let url='',video=null;
