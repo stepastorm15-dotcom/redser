@@ -250,12 +250,21 @@ async function startRedserCall(type){
   redserCallPc=redserCreatePeer(type,redserCallStream);
   const callPc=redserCallPc;let callRefForIce=null;
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=redserCallStream;local.style.display=type==='video'?'block':'none';local.play().catch(()=>{});
-  let earlyCallerCandidates=[];
+  let earlyCallerCandidates=[],candidateWriteFailed=false;
   callPc.onicecandidate=e=>{
    if(!e.candidate||!isCurrent()||redserCallPc!==callPc)return;
    const candidate=e.candidate.toJSON();
-   if(callRefForIce)addDoc(collection(db,'calls',callRefForIce.id,'callerCandidates'),candidate).catch(console.error);
-   else earlyCallerCandidates.push(candidate);
+   if(callRefForIce){
+    const candidateCallRef=callRefForIce;
+    addDoc(collection(db,'calls',candidateCallRef.id,'callerCandidates'),candidate).catch(async error=>{
+     if(candidateWriteFailed||!isCurrent()||redserCallPc!==callPc||redserCallRef!==candidateCallRef)return;
+     candidateWriteFailed=true;
+     console.error('Redser outgoing ICE candidate:',error);
+     notice.textContent='Не удалось передать сетевые данные звонка. Звонок завершён.';
+     try{await redserEndOpenCall(candidateCallRef,callUser.uid)}catch(cleanupError){console.warn('ICE failure cleanup:',cleanupError)}
+     if(isCurrent()&&redserCallPc===callPc&&redserCallRef===candidateCallRef)redserCloseCallUi();
+    });
+   }else earlyCallerCandidates.push(candidate);
   };
   const offer=await callPc.createOffer();if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}await callPc.setLocalDescription(offer);if(!isCurrent()||redserCallPc!==callPc){if(redserCallPc===callPc)redserCloseCallUi();return}
   const createdCallRef=await addDoc(collection(db,'calls'),{callerId:callUser.uid,calleeId:peerId,callerName:callUser.displayName||callUser.email||'Пользователь',type,status:'ringing',conversationId:callConversationId,offer:{type:callPc.localDescription.type,sdp:callPc.localDescription.sdp},createdAt:serverTimestamp()});
