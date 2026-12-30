@@ -19,10 +19,17 @@ function initial(){let b=Array(64).fill(null),back=["rook","knight","bishop","qu
 function snakeStep(to){
  if(!snakeEnabled||!snakeBody.length)return false;
  const head=snakeBody[0],dx=to%8-head%8,dy=Math.floor(to/8)-Math.floor(head/8);
- if(Math.max(Math.abs(dx),Math.abs(dy))!==1||dead.has(to)){return true}
- const captured=board[to];if(captured?.team===snakeTeam||snakeBody.includes(to)){return true}
+ if(dx===0&&dy===0)return true;
+ const stepX=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,stepY=stepX===0?Math.sign(dy):0;
+ const row=Math.floor(head/8)+stepY,col=head%8+stepX;
+ if(row<0||row>7||col<0||col>7)return true;
+ const target=row*8+col;
+ if(dead.has(target))return true;
+ const captured=board[target];if(captured?.team===snakeTeam||snakeBody.includes(target))return true;
+ saveUndo();
  const next=[target,...snakeBody];if(!captured)next.pop();
- const parts=snakePieces.map(p=>({...p}));if(captured){parts.push({type:captured.type==="king"?"queen":captured.type,team:snakeTeam,...(captured.type==="archer"?{ammo:3,reload:0}:{})});capturedPieces.push({...captured})}
+ const parts=snakePieces.map(p=>({...p}));
+ if(captured){parts.push({type:captured.type==="king"?"queen":captured.type,team:snakeTeam,...(captured.type==="archer"?{ammo:3,reload:0}:{})});capturedPieces.push({...captured})}
  for(const sq of snakeBody)board[sq]=null;
  snakeBody=next;snakePieces=parts;
  snakeBody.forEach((sq,i)=>board[sq]={...snakePieces[i]});
