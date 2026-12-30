@@ -820,28 +820,55 @@ body.arg-blood:after{
   let heart=document.getElementById('argHeart');if(!heart){heart=document.createElement('button');heart.id='argHeart';heart.textContent='🫀';heart.title='Архив';heart.onclick=function(){location.href='../story.html'};document.body.appendChild(heart)}
   heart.style.display='block';localStorage.setItem(bloodKey,'1');
  }
+ function samStorageRead(key,fallback){
+  try{const value=localStorage.getItem(key);return value===null?fallback:value}catch(e){return fallback}
+ }
+ function samStorageWrite(key,value){
+  try{localStorage.setItem(key,value);return true}catch(e){return false}
+ }
+ const samClueKeys=['bird','newspaper','eye','archive'];
  function samClues(){
-  try{return JSON.parse(localStorage.getItem('redser_arg_sam_clues')||'{}')}catch(e){return {}}
+  try{const value=JSON.parse(samStorageRead('redser_arg_sam_clues','{}'));return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(e){return {}}
+ }
+ function samReadClueLog(){
+  try{const value=JSON.parse(samStorageRead('redser_arg_sam_log','[]'));return Array.isArray(value)?value.filter(entry=>entry&&samClueKeys.includes(entry.clue)):[]}catch(e){return []}
+ }
+ function samEnsureLegacyCluesInJournal(){
+  const clues=samClues(),log=samReadClueLog();
+  const known=new Set(log.map(entry=>entry.clue));
+  let changed=false;
+  samClueKeys.forEach(key=>{
+   if(clues[key]&&!known.has(key)){
+    log.push({clue:key,legacy:true});
+    known.add(key);changed=true;
+   }
+  });
+  if(changed)samStorageWrite('redser_arg_sam_log',JSON.stringify(log));
+  return log;
  }
  function saveSamClue(name){
+  if(!samClueKeys.includes(name))return false;
   const clues=samClues();if(clues[name])return false;
-  clues[name]=true;localStorage.setItem('redser_arg_sam_clues',JSON.stringify(clues));
-  let log=[];try{log=JSON.parse(localStorage.getItem('redser_arg_sam_log')||'[]')}catch(e){}
-  log.push({clue:name,at:new Date().toISOString()});
-  localStorage.setItem('redser_arg_sam_log',JSON.stringify(log));
+  clues[name]=true;
+  if(!samStorageWrite('redser_arg_sam_clues',JSON.stringify(clues)))return false;
+  const log=samReadClueLog();
+  if(!log.some(entry=>entry.clue===name))log.push({clue:name,at:new Date().toISOString()});
+  samStorageWrite('redser_arg_sam_log',JSON.stringify(log));
   return true;
  }
  function samClueJournal(){
-  let log=[];try{log=JSON.parse(localStorage.getItem('redser_arg_sam_log')||'[]')}catch(e){}
+  const log=samEnsureLegacyCluesInJournal();
   const labels={bird:'Красная птица',newspaper:'Газетная вырезка',eye:'Глаз',archive:'Архив'};
-  if(!Array.isArray(log)||!log.length)return 'Дневник пока пуст. Найди первую улику — и я сохраню её здесь.';
+  if(!log.length)return 'Дневник пока пуст. Найди первую улику — и я сохраню её здесь.';
   return 'Дневник следов: '+log.map((entry,index)=>{
    const date=entry&&entry.at?new Date(entry.at):null;
-   const stamp=date&&!Number.isNaN(date.getTime())?date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'время неизвестно';
+   const stamp=entry&&entry.legacy?'найдено до появления дневника':date&&!Number.isNaN(date.getTime())?date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'время неизвестно';
    return (index+1)+'. '+(labels[entry.clue]||'Неизвестный след')+' — '+stamp;
   }).join('; ')+'. Порядок находок может пригодиться.';
  }
- function samClueCount(){return Object.keys(samClues()).filter(k=>samClues()[k]).length}
+ function samClueCount(){
+  const clues=samClues();return samClueKeys.filter(key=>clues[key]===true).length;
+ }
  function samNextHint(){
   const clues=samClues();
   if(!clues.bird)return 'Начни с красной птицы: вспомни, где она появлялась и какой цвет повторялся рядом.';
