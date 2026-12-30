@@ -293,3 +293,41 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sq .levi-piece{position:relative;isolation:isolate}
 .sq .levi-piece::after{content:"";position:absolute;z-index:2;left:34%;top:27%;width:32%;height:18%;pointer-events:none;background:radial-gradient(ellipse at 24% 50%,#ff1515 0 12%,#ff1515 17%,transparent 40%),radial-gradient(ellipse at 76% 50%,#ff1515 0 12%,#ff1515 17%,transparent 40%);filter:drop-shadow(0 0 4px #ff1010);animation:levi-eyes-pulse .65s ease-in-out infinite alternate}
 .levi-laser-eyes circle{fill:#fff;stroke:#ff1010;stroke-width:.045;filter:drop-shadow(0 0 5px #ff1010);animation:levi-eyes-pulse .2s ease-out both}
+
+
+/* Restaurant board: architectural floor plan, not emoji labels. */
+.board.restaurant-expanded{grid-auto-rows:clamp(38px,5.8vw,58px);background:#29231d}
+.restaurant-cell{position:relative;isolation:isolate;padding:0!important;border:1px solid #85745f!important;overflow:hidden;background:#d7c8ad!important}
+.restaurant-cell::before,.restaurant-cell::after{content:"";position:absolute;pointer-events:none}
+.restaurant-wall{background:linear-gradient(145deg,#b9282c,#751d25)!important;border-color:#572027!important}
+.restaurant-wall:not(.brand-sign){box-shadow:inset 0 -5px 0 #4d1820,inset 0 3px 0 #ed6252}
+.restaurant-brand{z-index:2;display:grid;place-items:center;width:100%;height:100%;padding:2px;color:#ffe8b0;font-size:clamp(6px,1.15vw,12px);font-weight:1000;line-height:1;text-align:center;text-shadow:0 2px 3px #4d1017;letter-spacing:-.3px}
+.restaurant-guard-piece{z-index:2;font-family:Georgia,serif;font-size:clamp(22px,4vw,40px);color:#e8e4d8;text-shadow:0 2px 2px #24201c,0 0 5px #fff8}
+.restaurant-dining{background:repeating-linear-gradient(90deg,#d9c8a9 0 10px,#d2bea0 10px 20px)!important}
+.restaurant-cell.table::before{z-index:1;left:25%;top:30%;width:50%;height:42%;border-radius:8px;background:linear-gradient(145deg,#a96d3d,#754324);border:2px solid #e4c28e;box-shadow:0 3px 0 #5e3a25,0 0 0 5px #6b513822}
+.restaurant-cell.table::after{z-index:0;inset:12%;border:2px solid #8e765a;border-radius:4px;opacity:.55}
+.restaurant-counter{background:linear-gradient(135deg,#d8c3a2,#b99c76)!important}
+.restaurant-cell.counter-front::before{inset:12% 4%;background:linear-gradient(#b52a2e 0 18%,#f0d7b4 18% 32%,#8d2527 32%);border:2px solid #6c2723;border-radius:4px;box-shadow:0 3px 0 #6c4a34}
+.restaurant-cell.cashier-station::before{inset:16% 12%;background:linear-gradient(135deg,#eee4d0,#b9a17c);border:2px solid #806342;border-radius:3px;box-shadow:inset 0 -7px #7c2928}
+.restaurant-cell.pickup-shelf::before{left:10%;right:10%;top:27%;height:48%;background:repeating-linear-gradient(90deg,#f3e5c7 0 8px,#c7a77a 8px 11px);border:2px solid #8b6746;border-radius:3px}
+.restaurant-kitchen{background:repeating-linear-gradient(0deg,#c7d1c8 0 9px,#b8c5bb 9px 10px)!important}
+.restaurant-cell.prep-station::before,.restaurant-cell.grill-station::before,.restaurant-cell.drink-station::before{inset:12%;border:2px solid #65746b;border-radius:4px;background:linear-gradient(145deg,#eef0e9,#9eaaa2);box-shadow:inset 0 -5px #78877e,0 3px 0 #7b776c}
+.restaurant-cell.grill-station::after{inset:28%;border-radius:50%;background:repeating-radial-gradient(circle,#3c4642 0 3px,#aeb8b0 4px 6px)}
+.restaurant-cell.drink-station::after{left:32%;top:18%;width:36%;height:55%;border-radius:5px;background:linear-gradient(90deg,#8c332b,#e5c38a,#8c332b);border:2px solid #f0e2c6}
+.restaurant-corridor{background:repeating-linear-gradient(45deg,#d5c6ad 0 12px,#cbb99b 12px 24px)!important}
+.restaurant-cell.storage-rack::before{inset:8%;background:repeating-linear-gradient(0deg,transparent 0 20%,#745d45 21% 25%,transparent 26% 48%);border:3px solid #80684f}
+.restaurant-cell.office-door::before,.restaurant-cell.exit-door::before{inset:7% 22%;border:3px solid #69472e;border-radius:5px 5px 0 0;background:linear-gradient(90deg,#8c5c38,#c28a55,#80502f);box-shadow:inset 0 0 0 3px #d4ae7c}
+.restaurant-boss{background:repeating-linear-gradient(90deg,#8b7763 0 10px,#796753 10px 20px)!important}
+.restaurant-cell.boss-office::before{inset:18%;border:3px solid #4b372a;border-radius:5px;background:linear-gradient(145deg,#5b4332,#352c27);box-shadow:inset 0 0 0 4px #a8875b,0 3px 4px #30251d}
+.restaurant-cell.boss-office::after{left:28%;right:28%;top:30%;height:34%;border-radius:50% 50% 4px 4px;background:linear-gradient(#d5b27b,#8e5c38);border:2px solid #3c2b21}
+.restaurant-actor{z-index:3;position:relative;display:block;width:68%;height:76%;border-radius:38% 38% 20% 20%;background:linear-gradient(90deg,#27332e,#64756b 48%,#26332e);border:2px solid #e5dfc9;box-shadow:0 2px 4px #29231d99}
+.restaurant-actor::before{content:"";position:absolute;left:25%;top:-22%;width:50%;height:42%;border-radius:50%;background:linear-gradient(90deg,#d9ad83,#f1d0a6,#a97858);border:2px solid #49372d}
+.restaurant-actor.actor-cook{background:linear-gradient(90deg,#eee9dc,#fffdf5 50%,#d8d1c2);border-color:#a6a091}
+.restaurant-actor.actor-cook::before{top:-31%;height:34%;background:linear-gradient(#fff,#e9e6db);border-radius:45% 45% 25% 25%;box-shadow:0 -4px 0 -1px #fff}
+.restaurant-actor.actor-manager{background:linear-gradient(90deg,#283a49,#536d80 50%,#253746)}
+.restaurant-actor.actor-boss{width:75%;height:82%;background:linear-gradient(90deg,#4b2525,#9d3932 50%,#4b2525);border-color:#e4c27a}
+.restaurant-piece{z-index:3;display:grid;place-items:center;width:100%;height:100%;font-family:Georgia,serif;font-size:clamp(23px,4vw,40px);line-height:1;text-shadow:0 2px 3px #0008}
+.restaurant-piece.white{color:#fff8e9}.restaurant-piece.black{color:#252522}.restaurant-piece.red{color:#b5262c}.restaurant-piece.green{color:#187c4a}
+.restaurant-cell.restaurant-selected{outline:3px solid #20d46b!important;outline-offset:-4px;box-shadow:inset 0 0 0 3px #ffffffaa}
+.restaurant-cell.restaurant-occupied{font-size:inherit;text-shadow:none}
+@media(max-width:520px){.board.restaurant-expanded{grid-auto-rows:clamp(35px,10.5vw,46px)}.restaurant-brand{font-size:clamp(5px,1.45vw,8px)}.restaurant-guard-piece,.restaurant-piece{font-size:clamp(20px,6vw,29px)}}
