@@ -278,3 +278,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .board:not(.restaurant-expanded)>.sq{font-size:clamp(18px,8.2vw,34px);padding:0}
  .board:not(.restaurant-expanded)>.sq .piece{font-size:inherit;max-width:100%;max-height:100%}
 }
+
+/* Reset animation: the old board is tossed away and a fresh empty board appears. */
+@keyframes board-throw-away{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(115vw,-35vh) rotate(32deg) scale(.72);opacity:0}}
+@keyframes board-arrive-new{0%{transform:translate(-28vw,18vh) rotate(-18deg) scale(.76);opacity:0}70%{transform:translate(2%,0) rotate(2deg) scale(1.02);opacity:1}100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}}
+.board.board-throw{animation:board-throw-away .42s cubic-bezier(.55,.02,.9,.45) forwards;pointer-events:none}
+.board.board-arrive{animation:board-arrive-new .52s cubic-bezier(.2,.8,.2,1) both}
+@media(prefers-reduced-motion:reduce){.board.board-throw,.board.board-arrive{animation:none;opacity:1;transform:none}}
