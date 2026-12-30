@@ -994,7 +994,7 @@ body.arg-blood:after{
   window.redserSamOpened=function(){const history=all()['Сэм']||[];if(history.length===0){stage=1;localStorage.setItem(stageKey,'1');addBubble('Привет! Я Сэм — встроенный помощник Redser. Можешь спросить меня о мессенджере.',false)}};
  }
  if(localStorage.getItem(bloodKey)==='1')applyBlood();
-  const samAvatar=document.querySelector('.chat-item[data-name="Сэм"] .avatar');if(samAvatar){samAvatar.textContent='С';samAvatar.style.backgroundImage='none'}
+  const samAvatar=document.querySelector('.chat-item[data-name="Сэм"] .avatar');if(samAvatar){samAvatar.textContent='🫀';samAvatar.style.backgroundImage='none'}
  const samForm=document.getElementById('composer');
  function handleSamSend(e){
   const activeName=(document.getElementById('headerName')?.textContent||'').trim();
