@@ -124,7 +124,16 @@ function restaurantCellClick(index){
    if(target.team===mover.team)return;
    if(target.type==="boss"){
     if(restaurantPhase!=="boss"){restaurantNote="Кабинет босса пока закрыт.";return}
-    delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="raid-won";restaurantNote="Босс побеждён! Полиция приехала, налётчиков задержали и вывели из ресторана. РЕЙД ВЫИГРАН!";$("#status").textContent=restaurantNote;sync();render();return;
+    saveUndo();
+    target.hp=Math.max(0,(target.hp??100)-10);
+    if(target.hp===0){
+     delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="raid-won";restaurantNote="Босс побеждён! Полиция приехала, налётчиков вывели из ресторана. РЕЙД ВЫИГРАН!";
+    }else{
+     mover.hp=Math.max(0,(mover.hp??100)-10);
+     if(mover.hp===0){delete restaurantRaiders[from];restaurantSelected=-1;restaurantNote="Босс контратаковал! Налётчик выбыл. У босса осталось "+target.hp+" HP."}
+     else{restaurantSelected=from;restaurantNote="Налётчик нанёс боссу 10 урона. Босс: "+target.hp+" HP · налётчик: "+mover.hp+" HP."}
+    }
+    $("#status").textContent=restaurantNote;sync();render();return;
    }
    if(target.type==="manager"){
     delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="manager-arrested";restaurantNote="Управляющий вызвал полицию! Налётчик арестован. РЕЙД ПРОИГРАН.";$("#status").textContent=restaurantNote;sync();render();return;
