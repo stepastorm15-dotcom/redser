@@ -143,7 +143,7 @@ function restaurantCellClick(index){
    const target=restaurantRaiders[index];
    if(target.team===mover.team)return;
    if(target.type==="boss"){
-    if(restaurantPhase!=="boss"){restaurantNote="Кабинет босса пока закрыт.";return}
+    if(restaurantPhase!=="boss"){restaurantNote="Кабинет босса пока закрыт.";$("#status").textContent=restaurantNote;renderRestaurant();return}
     saveUndo();
     target.hp=Math.max(0,(target.hp??100)-10);
     if(target.hp===0){
