@@ -31,6 +31,7 @@ class OverlayService : Service() {
     private var bubble: TextView? = null
     private var panelParams: WindowManager.LayoutParams? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
+    private var compactMode = false
 
     override fun onCreate() {
         super.onCreate()
@@ -94,6 +95,11 @@ class OverlayService : Service() {
             contentDescription = "Свернуть окно"
             setOnClickListener { showBubble() }
         }
+        val resize = Button(this).apply {
+            text = "▣"
+            contentDescription = "Уменьшить или восстановить размер окна"
+            setOnClickListener { togglePanelSize() }
+        }
         val close = Button(this).apply {
             text = "×"
             contentDescription = "Закрыть плавающее окно"
@@ -101,6 +107,7 @@ class OverlayService : Service() {
         }
         bar.addView(handle, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(minimize, LinearLayout.LayoutParams(-2, -2))
+        bar.addView(resize, LinearLayout.LayoutParams(-2, -2))
         bar.addView(close, LinearLayout.LayoutParams(-2, -2))
         var cacheMissRetries = 0
         val web = WebView(this).apply {
@@ -137,6 +144,21 @@ class OverlayService : Service() {
         panel = root
         panelParams = overlayParams(dp(350), dp(560))
         installDrag(handle, panelParams!!, root)
+    }
+
+    private fun togglePanelSize() {
+        val root = panel ?: return
+        val params = panelParams ?: return
+        compactMode = !compactMode
+        params.width = dp(if (compactMode) 300 else 350)
+        params.height = dp(if (compactMode) 400 else 560)
+        if (root.parent != null) {
+            try {
+                wm.updateViewLayout(root, params)
+            } catch (_: IllegalArgumentException) {
+            } catch (_: WindowManager.BadTokenException) {
+            }
+        }
     }
 
     private fun showPanel() {
