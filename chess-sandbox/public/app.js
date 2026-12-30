@@ -136,12 +136,12 @@ function restaurantCellClick(index){
   if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}
   if(guard){$("#status").textContent="Сначала нужно победить охранника снаружи.";return}
   const mover=restaurantRaiders[from];if(!mover)return;
-  saveUndo();
   if(restaurantRaiders[index]){
    const target=restaurantRaiders[index];
    if(target.team===mover.team)return;
    if(target.type==="boss"){
     if(restaurantPhase!=="boss"){restaurantNote="Кабинет босса пока закрыт.";return}
+    saveUndo();
     target.hp=Math.max(0,(target.hp??100)-10);
     if(target.hp===0){
      delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="raid-won";restaurantNote="Босс побеждён! Полиция приехала, налётчиков вывели из ресторана. РЕЙД ВЫИГРАН!";
@@ -153,16 +153,19 @@ function restaurantCellClick(index){
     $("#status").textContent=restaurantNote;sync();render();return;
    }
    if(target.type==="manager"){
+    saveUndo();
     delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="manager-arrested";restaurantNote="Управляющий вызвал полицию! Налётчик арестован. РЕЙД ПРОИГРАН.";$("#status").textContent=restaurantNote;sync();render();return;
    }
    if(target.type==="cook"){
+    saveUndo();
     target.hp=Math.max(0,(target.hp??50)-10);
     if(target.hp===0){delete restaurantRaiders[index];restaurantNote="Повар побеждён! Осталось поваров: "+Object.values(restaurantRaiders).filter(p=>p?.type==="cook").length}
     else restaurantNote="Удар по повару! У него осталось "+target.hp+" HP.";
     restaurantSelected=-1;restaurantCookTurn();sync();render();return;
    }
+   saveUndo();
    capturedPieces.push({...target});
-  }
+  }else saveUndo();
   restaurantRaiders[index]=mover;delete restaurantRaiders[from];restaurantSelected=index;restaurantCookTurn();active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
   if(index===27||index===28){restaurantNote="Ты подошёл к кассе. Двойное нажатие по кассиру откроет заказ."; }
   if(index===66||index===67){restaurantNote="Ты вошёл в кабинет управляющего. Полиция уже вызвана!";restaurantPhase="manager";}
