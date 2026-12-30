@@ -206,7 +206,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* Snake mode: a broad green connector follows the actual locations of the team pieces. */
 .board{position:relative}
 .snake-path-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}.board>.sq>.piece{position:relative;z-index:5}
-.snake-path-line{fill:none;stroke:#21c45b;stroke-width:.34;stroke-linecap:round;stroke-linejoin:round;opacity:.82;filter:drop-shadow(0 0 2px #0a6b31)}
+.snake-path-line{fill:none;stroke:#21c45b;stroke-width:.48;stroke-linecap:round;stroke-linejoin:round;opacity:.88;filter:drop-shadow(0 0 2px #0a6b31)}
 .board>.sq{z-index:3}
 
 /* Restaurant is an extension of the board: five chess ranks + nine restaurant ranks. */
