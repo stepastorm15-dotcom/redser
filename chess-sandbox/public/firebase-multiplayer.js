@@ -12,6 +12,7 @@
   function emit(m){if(!closed&&h.message)h.message({data:JSON.stringify(m)})}
   function fail(e){console.error(e);emit({type:"error",message:e?.message||"Ошибка Firebase"});if(h.error)h.error(e)}
   function listen(r,e,fn){r.on(e,fn,fail);refs.push([r,e,fn])}
+  function scheduleOwnerDisconnect(){if(!roomOwner||!metaRef||!playersRef)return;const version=++disconnectPlanVersion;disconnectPlan=disconnectPlan.then(async()=>{if(closed||!roomOwner||version!==disconnectPlanVersion)return;const players=(await playersRef.once("value")).val()||{};const next=Object.values(players).filter(p=>p&&p.uid!==uid).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))[0];const disconnect=metaRef.onDisconnect();await disconnect.cancel();if(closed||!roomOwner||version!==disconnectPlanVersion)return;if(next?.uid)await disconnect.update({owner:next.uid});else await disconnect.remove()}).catch(fail)}
   async function join(m){
    uid=auth.currentUser?.uid;if(!uid)throw new Error("Не удалось выполнить анонимный вход Firebase.");
    const root=db.ref("chessSandboxRooms/"+code);metaRef=root.child("meta");stateRef=root.child("state");playersRef=root.child("players");chatRef=root.child("chat");
@@ -27,10 +28,10 @@
    // Register cleanup before publishing presence, closing the disconnect race window.
    await playerRef.onDisconnect().remove();
    await playerRef.set({uid,name,team:chosen,owner:isOwner,joinedAt:firebase.database.ServerValue.TIMESTAMP});
-   listen(metaRef,"value",s=>{const current=s.val();const nextOwner=!!current&&current.owner===uid;if(nextOwner!==roomOwner){roomOwner=nextOwner;playerRef.update({owner:nextOwner}).catch(fail);emit({type:"ownership",owner:nextOwner})}});
+   listen(metaRef,"value",s=>{const current=s.val();const nextOwner=!!current&&current.owner===uid;if(nextOwner!==roomOwner){roomOwner=nextOwner;if(nextOwner)scheduleOwnerDisconnect();else{disconnectPlanVersion++;disconnectPlan=disconnectPlan.then(()=>metaRef.onDisconnect().cancel()).catch(fail)}playerRef.update({owner:nextOwner}).catch(fail);emit({type:"ownership",owner:nextOwner})}});
    if(isOwner&&!(await stateRef.once("value")).exists())await stateRef.set({board:m.board||[],dead:[],active:"white",gameOver:false,teamCount:limit,ai:meta.ai||m.ai||{},epTarget:-1,castleRights:{whiteK:true,whiteQ:true,blackK:true,blackQ:true},snakeEnabled:false,snakeTeam:"white",snakeBody:[],snakePieces:[],restaurantEnabled:false,restaurantTeam:"white",restaurantPhase:"guards",restaurantNote:"Охрана закрывает вход: впереди две ладьи-охранника.",boardResetAt:0});
    listen(stateRef,"value",s=>{lastState=s.val();if(lastState){lastState.players=Object.values(window.__chessRoomPlayers||{});emit({type:"state",state:lastState})}});
-   listen(playersRef,"value",s=>{window.__chessRoomPlayers=s.val()||{};if(roomOwner&&metaRef){const version=++disconnectPlanVersion;disconnectPlan=disconnectPlan.then(async()=>{if(closed||!roomOwner||version!==disconnectPlanVersion)return;const next=Object.values(window.__chessRoomPlayers).filter(p=>p&&p.uid!==uid).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))[0];const disconnect=metaRef.onDisconnect();await disconnect.cancel();if(closed||!roomOwner||version!==disconnectPlanVersion)return;if(next?.uid)await disconnect.update({owner:next.uid});else await disconnect.remove()}).catch(fail)}if(lastState){lastState.players=Object.values(window.__chessRoomPlayers);emit({type:"state",state:lastState})}});
+   listen(playersRef,"value",s=>{window.__chessRoomPlayers=s.val()||{};if(roomOwner&&metaRef)scheduleOwnerDisconnect();if(lastState){lastState.players=Object.values(window.__chessRoomPlayers);emit({type:"state",state:lastState})}});
    listen(chatRef,"child_added",s=>{const x=s.val();if(x)emit({type:"chat",name:x.name||"Игрок",text:x.text||""})});
    const state=(await stateRef.once("value")).val()||{board:m.board||[],dead:[],active:"white"};
    state.players=Object.values((await playersRef.once("value")).val()||{});state.teamCount=meta.teamCount;state.ai=meta.ai||state.ai||{};
