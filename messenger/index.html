@@ -1454,7 +1454,7 @@ onAuthStateChanged(auth, async user => {
      const name=profile.exists()?(profile.data().displayName||'Новый чат'):'Новый чат';
      const meta=readChatMeta();meta[name]=req.conversationId;saveChatMeta(meta);window.redserAddChat?.(name);
      notice.textContent='Запрос принят. Теперь можно переписываться.';
-    }catch(error){console.error('Accepted chat request:',error)}
+    }catch(error){if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;handledOutgoingRequests.delete(change.doc.id);notice.textContent='Не удалось открыть новый чат. Запрос будет проверен повторно при следующем обновлении.';console.error('Accepted chat request:',error)}
    }
   },error=>console.error('Outgoing chat requests:',error));
   restoreConversations(user).catch(error=>{
