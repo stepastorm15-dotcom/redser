@@ -1658,7 +1658,7 @@ async function handleRedserPhoto(file){
  const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
  const generation=redserAuthGeneration;
  const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid&&(sendContext.isFavorite?window.current==='Избранное':activeConversationId===sendContext.conversationId);
- try{const data=await compressRedserImage(file);await sendRedserMedia('image',data,'',sendContext)}
+ try{const data=await compressRedserImage(file);if(!isCurrent())return;await sendRedserMedia('image',data,'',sendContext)}
  catch(error){if(isCurrent())notice.textContent='Не удалось подготовить фото. Выбери изображение поменьше.';console.error(error)}
 }
 document.getElementById('attachPhoto').addEventListener('click',()=>document.getElementById('photoPicker').click());
@@ -1680,8 +1680,10 @@ async function sendRedserVideo(file){
    const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);video.onloadedmetadata=null;video.onerror=null;error?reject(error):resolve()};
    video.onloadedmetadata=()=>finish();video.onerror=()=>finish(new Error('Не удалось прочитать видео'));
   });
+  if(!isCurrent())return;
   if(!Number.isFinite(video.duration)||video.duration>8.5){if(isCurrent())notice.textContent='Пока можно отправлять ролики длительностью до 8 секунд.';return}
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  if(!isCurrent())return;
   if(data.length>650000){if(isCurrent())notice.textContent='После кодирования видео слишком большое для отправки.';return}
   await sendRedserMedia('video',data,'',sendContext);
  }catch(error){if(isCurrent())notice.textContent='Не удалось подготовить видео. Попробуй другой короткий ролик.';console.error('Redser video:',error)}
@@ -1711,7 +1713,7 @@ async function startRedserCapture(){
   const recorder=new MediaRecorder(redserStream,opts),recordingChunks=[];
   redserRecorder=recorder;
   recorder.ondataavailable=e=>{if(e.data.size)recordingChunks.push(e.data)};
-  recorder.onstop=async()=>{try{const recordedMime=(recorder.mimeType||(recordingMode==='audio'?'audio/webm':'video/webm')).split(';')[0].toLowerCase();const allowedMime=recordingMode==='audio'?['audio/webm','audio/ogg','audio/mp4','audio/mpeg']:['video/webm','video/mp4'];const safeMime=allowedMime.includes(recordedMime)?recordedMime:(recordingMode==='audio'?'audio/webm':'video/webm');const blob=new Blob(recordingChunks,{type:safeMime});const maxRecordedSize=recordingMode==='audio'?80000:480000;if(!blob.size||blob.size>maxRecordedSize){if(isRecordingContextCurrent())notice.textContent='Запись слишком большая или пустая для бесплатной отправки. Попробуй записать короче.';return}const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});await sendRedserMedia(recordingMode==='audio'?'audio':'video',data,recordingMode==='audio'?'':'🔵 Видеокружок',sendContext)}catch(error){if(isRecordingContextCurrent())notice.textContent='Не удалось подготовить запись.';console.error(error)}finally{if(redserRecorder===recorder)resetRedserRecorder();else{recorder.stream?.getTracks().forEach(track=>track.stop())}}};
+  recorder.onstop=async()=>{try{const recordedMime=(recorder.mimeType||(recordingMode==='audio'?'audio/webm':'video/webm')).split(';')[0].toLowerCase();const allowedMime=recordingMode==='audio'?['audio/webm','audio/ogg','audio/mp4','audio/mpeg']:['video/webm','video/mp4'];const safeMime=allowedMime.includes(recordedMime)?recordedMime:(recordingMode==='audio'?'audio/webm':'video/webm');const blob=new Blob(recordingChunks,{type:safeMime});const maxRecordedSize=recordingMode==='audio'?80000:480000;if(!blob.size||blob.size>maxRecordedSize){if(isRecordingContextCurrent())notice.textContent='Запись слишком большая или пустая для бесплатной отправки. Попробуй записать короче.';return}const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});if(!isRecordingContextCurrent())return;await sendRedserMedia(recordingMode==='audio'?'audio':'video',data,recordingMode==='audio'?'':'🔵 Видеокружок',sendContext)}catch(error){if(isRecordingContextCurrent())notice.textContent='Не удалось подготовить запись.';console.error(error)}finally{if(redserRecorder===recorder)resetRedserRecorder();else{recorder.stream?.getTracks().forEach(track=>track.stop())}}};
   recorder.start();voiceButton.classList.add('recording');voiceButton.textContent='■';redserVoiceTimer=setTimeout(()=>stopRedserCapture(true),8000);if(redserStopRequested)stopRedserCapture(false);notice.textContent=recordingMode==='audio'?'Запись голосового… отпусти кнопку для отправки.':'Запись видеокружка… отпусти кнопку для отправки.';
  }catch(error){resetRedserRecorder();notice.textContent=recordingMode==='audio'?'Разреши доступ к микрофону.':'Разреши доступ к камере и микрофону.';console.error(error)}finally{redserVoiceStarting=false}
 }
