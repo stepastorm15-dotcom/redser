@@ -1594,11 +1594,14 @@ function makeRedserStickerCard(data,label,canSave){
  const send=document.createElement('button');send.type='button';send.className='rs-sticker-choice';send.title='Отправить стикер';const img=document.createElement('img');img.src=data;img.alt=label;send.append(img);
  send.addEventListener('click',async()=>{
   const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
+  const generation=redserAuthGeneration;
+  const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid&&(sendContext.isFavorite?window.current==='Избранное':activeConversationId===sendContext.conversationId);
   try{
    const normalized=await normalizeRedserSticker(data);
+   if(!isCurrent())return;
    await sendRedserMedia('image',normalized,'🧩 Стикер',sendContext);
-   document.getElementById('stickerPanel').hidden=true;
-  }catch(error){notice.textContent='Не удалось подготовить стикер: '+(error?.message||'попробуй другой стикер');console.error('Redser sticker send:',error)}
+   if(isCurrent())document.getElementById('stickerPanel').hidden=true;
+  }catch(error){if(isCurrent())notice.textContent='Не удалось подготовить стикер: '+(error?.message||'попробуй другой стикер');console.error('Redser sticker send:',error)}
  });
  wrap.append(send);
  if(canSave){const add=document.createElement('button');add.type='button';add.className='rs-sticker-publish';add.textContent='＋ В мои';add.addEventListener('click',()=>{try{const added=saveRedserSticker(data);add.textContent=added?'Добавлено ✓':'Уже есть';add.disabled=true}catch(e){notice.textContent='Не удалось сохранить стикер на устройстве.'}});wrap.append(add)}
