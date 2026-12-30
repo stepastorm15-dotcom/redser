@@ -136,12 +136,12 @@ function restaurantCellClick(index){
   if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}
   if(guard){$("#status").textContent="Сначала нужно победить охранника снаружи.";return}
   const mover=restaurantRaiders[from];if(!mover)return;
+  saveUndo();
   if(restaurantRaiders[index]){
    const target=restaurantRaiders[index];
    if(target.team===mover.team)return;
    if(target.type==="boss"){
     if(restaurantPhase!=="boss"){restaurantNote="Кабинет босса пока закрыт.";return}
-    saveUndo();
     target.hp=Math.max(0,(target.hp??100)-10);
     if(target.hp===0){
      delete restaurantRaiders[index];delete restaurantRaiders[from];restaurantSelected=-1;restaurantPhase="raid-won";restaurantNote="Босс побеждён! Полиция приехала, налётчиков вывели из ресторана. РЕЙД ВЫИГРАН!";
@@ -175,6 +175,7 @@ function restaurantCellClick(index){
   if(row!==edgeRow||![3,4].includes(col)||![3,4].includes(index)){
    $("#status").textContent="Вход в ресторан находится напротив клеток D/E у прохода.";return;
   }
+  saveUndo();
   const attacker={...board[selected]};
   if(guard){restaurantDefeatedGuards.push(index);capturedPieces.push({type:"rook",team:restaurantTeam});restaurantNote="Охранник побеждён. Проход открыт."; }
   restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:restaurantTeam,hp:100};restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
