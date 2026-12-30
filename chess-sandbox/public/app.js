@@ -137,6 +137,22 @@ function restaurantCellClick(index){
  if(!restaurantEnabled)return;
  const raidTeam=mode==="multi"?team:$("#team").value;
  const guard=[3,4].includes(index)&&!restaurantDefeatedGuards.includes(index);
+ if(selected>=0&&board[selected]&&board[selected].team===raidTeam){
+  if(raidTeam===restaurantTeam){$("#status").textContent="В ресторан можно войти только с противоположной команды.";return}
+  const row=Math.floor(selected/8),col=selected%8,edgeRow=(restaurantTeam==="white"||restaurantTeam==="green")?7:0;
+  if(row!==edgeRow||![3,4].includes(col)||![3,4].includes(index)){
+   $("#status").textContent="Вход в ресторан находится напротив клеток D/E у прохода.";return;
+  }
+  saveUndo();
+  const attacker={...board[selected]};
+  if(guard){restaurantDefeatedGuards.push(index);capturedPieces.push({type:"rook",team:restaurantTeam});restaurantNote="Охранник побеждён. Проход открыт."}
+  restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;
+  spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:restaurantTeam,hp:100};
+  restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
+  restaurantCookTurn(raidTeam);active=raidTeam==="white"?"black":"white";
+  $("#status").textContent=restaurantNote||"Фигура вошла в ресторан.";
+  sync();render();return;
+ }
  if(restaurantSelected>=0){
   const from=restaurantSelected,dx=Math.abs(index%8-from%8),dy=Math.abs(Math.floor(index/8)-Math.floor(from/8));
   if(from===index){
