@@ -62,6 +62,7 @@ function spawnRestaurantCooks(){
  for(const index of [43,44,45])if(!restaurantRaiders[index])restaurantRaiders[index]={type:"cook",team:restaurantTeam,hp:50};
 }
 function restaurantCookTurn(){
+ if(["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase))return;
  const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
  for(const [key,cook] of cooks){
   const from=Number(key);if(restaurantRaiders[from]!==cook)continue;
@@ -94,7 +95,7 @@ function restaurantCookTurn(){
   }
  }
  if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")){
-  if(restaurantPhase!=="boss"&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){
+  if(!["boss","raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)){
    restaurantPhase="boss";
    if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:restaurantTeam,hp:100};
    restaurantNote="Все три повара побеждены! Босс вышел в кабинет. Его можно победить.";
