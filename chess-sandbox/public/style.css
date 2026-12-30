@@ -176,3 +176,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:420px){
   .board>.sq{font-size:clamp(14px, min(8vw, 5vh), 32px)}
 }
+
+
+/* Keep the two special sandbox modes side by side. */
+.special-modes{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 10px}.special-modes button{min-width:0;min-height:44px;font-size:clamp(11px,1.8vw,14px);padding:9px 7px;line-height:1.25;white-space:normal}
