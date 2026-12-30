@@ -237,7 +237,7 @@ function leviLaserTargets(from){
 }
 function fireLeviLaser(from,to){
  const p=board[from];if(!p||p.type!=="levi"||!leviLaserTargets(from).includes(to))return false;
- const firingTeam=p.team;saveUndo();const dx=Math.sign(to%8-from%8),dy=Math.sign(Math.floor(to/8)-Math.floor(from/8));let x=from%8+dx,y=Math.floor(from/8)+dy,removed=0;
+ const firingTeam=p.team,dx=Math.sign(to%8-from%8),dy=Math.sign(Math.floor(to/8)-Math.floor(from/8));if(mode==="chess"){const preview=board.slice();let px=from%8+dx,py=Math.floor(from/8)+dy;while(px>=0&&px<8&&py>=0&&py<8){const at=py*8+px;if(preview[at]?.type!=="king")preview[at]=null;if(at===to)break;px+=dx;py+=dy}if(preview.some(q=>q?.type==="king"&&q.team===firingTeam)&&inCheck(preview,firingTeam)){$("#status").textContent="Такой выстрел оставит своего короля под шахом.";return false}}saveUndo();let x=from%8+dx,y=Math.floor(from/8)+dy,removed=0;
  while(x>=0&&x<8&&y>=0&&y<8){const at=y*8+x;if(board[at]&&board[at].type!=="king"){capturedPieces.push({...board[at]});board[at]=null;removed++}if(at===to)break;x+=dx;y+=dy}
  leviAiming=false;selected=-1;lastMove={from,to};{const sq=i=>String.fromCharCode(97+i%8)+(8-Math.floor(i/8));moveHistory.push({side:firingTeam,text:"Леви "+sq(from)+" ⚡ "+sq(to)+" (лазер, уничтожено: "+removed+")"});renderHistory()}if(mode==="chess"){tickArcherReload(board,firingTeam);active=nextOccupiedTeam(firingTeam);finishTurn()}else if(mode==="multi"){active=nextRoomActive(firingTeam)}$("#status").textContent="Леви выстрелил лазером! Уничтожено фигур: "+removed+". Короли неуязвимы для лазера.";sync();render();if(mode==="chess"&&botEnabled&&active==="black")setTimeout(botMove,350);return true;
 }
@@ -484,7 +484,7 @@ function botMove(){
     for(const to of leviLaserTargets(from)){
       let x=from%8+Math.sign(to%8-from%8),y=Math.floor(from/8)+Math.sign(Math.floor(to/8)-Math.floor(from/8)),score=0;
       while(x>=0&&x<8&&y>=0&&y<8){const at=y*8+x,p=board[at];if(p&&p.type!=="king")score+=(p.team==="black"?-1:1)*({pawn:1,knight:3,bishop:3,rook:5,queen:9,levi:7,rider:3,archer:2,flagbearer:2}[p.type]||2);if(at===to)break;x+=Math.sign(to%8-from%8);y+=Math.sign(Math.floor(to/8)-Math.floor(from/8))}
-      if(score>=5)leviShots.push({from,to,score});
+      if(score>=5){const preview=board.slice();let px=from%8+Math.sign(to%8-from%8),py=Math.floor(from/8)+Math.sign(Math.floor(to/8)-Math.floor(from/8));while(px>=0&&px<8&&py>=0&&py<8){const at=py*8+px;if(preview[at]?.type!=="king")preview[at]=null;if(at===to)break;px+=Math.sign(to%8-from%8);py+=Math.sign(Math.floor(to/8)-Math.floor(from/8))}if(!preview.some(q=>q?.type==="king"&&q.team==="black")||!inCheck(preview,"black"))leviShots.push({from,to,score})}
     }
   }
   if(leviShots.length){
