@@ -405,9 +405,9 @@ function restaurantBotTurn(){
    const dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs(Math.floor(a/8)-Math.floor(b/8)));
    if(restaurantBotLossPending){targetIndex=66;restaurantNote=level==="genius"?"Бот «Играет как Леви» выбрал рискованный тактический манёвр.":level==="human"?"Бот («Автор сайта») допустил серьёзную ошибку.":"Бот выбрал рискованный маршрут."}
    if(from===28&&shouldBuy){
-    saveUndo();delete restaurantRaiders[from];let restored=0;
+    saveUndo();let restored=0;
     for(let i=0;i<capturedPieces.length&&restored<2;){if(capturedPieces[i]?.team==="black"){const slot=board.findIndex((p,n)=>!p&&!dead.has(n));if(slot<0)break;board[slot]={...capturedPieces[i]};capturedPieces.splice(i,1);restored++}else i++}
-    restaurantNote="Бот заказал бургер и большую картошку. Восстановлено фигур: "+restored+".";
+    actor.hp=100;restaurantNote="Бот заказал бургер и большую картошку. Здоровье восстановлено до 100 HP; возвращено фигур: "+restored+".";
    }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
     const target=restaurantRaiders[targetIndex];
     if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}
