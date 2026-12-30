@@ -399,7 +399,12 @@ function restaurantBotTurn(){
  const level=$("#botLevel")?.value||"genius",risk={human:.82,strong:.27,genius:.01}[level]??.01;
  const ready=board.findIndex((p,i)=>p?.team==="black"&&Math.floor(i/8)===4&&[3,4].includes(i%8));
  const current=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
- if(!current.length&&ready<0){restaurantPhase="raid-lost";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален.";active="white";sync();render();$("#status").textContent=restaurantNote;return true;}
+ if(!current.length&&ready<0){
+  // Пока на шахматной доске остались чёрные фигуры, обычный ИИ должен довести их до входа.
+  // Поражение фиксируем только когда больше некому продолжать рейд.
+  if(board.some(p=>p?.team==="black"))return false;
+  restaurantPhase="raid-lost";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален.";active="white";sync();render();$("#status").textContent=restaurantNote;return true;
+ }
  botThinking=true;
  setTimeout(()=>{
   const live=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
@@ -441,7 +446,7 @@ function restaurantBotTurn(){
   }
   if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn();
   const botRaidersRemain=Object.values(restaurantRaiders).some(p=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
-  const botCanStillEnter=board.some((p,i)=>p?.team==="black"&&Math.floor(i/8)===4&&[3,4].includes(i%8));
+  const botCanStillEnter=board.some(p=>p?.team==="black");
   if(!["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)&&!botRaidersRemain&&!botCanStillEnter){restaurantPhase="raid-lost";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален."}
   restaurantSelected=-1;active="white";botThinking=false;sync();render();if(["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase))$("#status").textContent=restaurantNote;
  },450);
