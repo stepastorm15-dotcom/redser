@@ -1218,82 +1218,48 @@ document.getElementById('createGroupForm').addEventListener('submit',async e=>{
 });
 window.createGroup=createGroup;
 window.redserRenderGroups = async function(){
- const list=document.getElementById('chatList');list.innerHTML='';
- if(!activeUser){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Войди в аккаунт, чтобы увидеть группы.';list.append(empty);return}
+ const list=document.getElementById('chatList'),gen=++redserDirectoryGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
+ const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='groups';
+ list.innerHTML='';if(!uid){const e=document.createElement('div');e.className='directory-empty';e.textContent='Войди в аккаунт, чтобы увидеть группы.';list.append(e);return}
  const loading=document.createElement('div');loading.className='directory-empty';loading.textContent='Загружаем группы…';list.append(loading);
- try{
-  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
-  list.innerHTML='';let count=0;const meta=readChatMeta();
-  for(const item of snap.docs){
-   const data=item.data();if(data.type!=='group')continue;count++;
-   const name=data.title||'Группа';meta[name]=item.id;
+ try{const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',uid)));if(!current())return;list.innerHTML='';let count=0;const meta=readChatMeta();
+  for(const item of snap.docs){if(!current())return;const data=item.data();if(data.type!=='group')continue;count++;const name=data.title||'Группа';meta[name]=item.id;
    const row=document.createElement('button');row.type='button';row.className='chat-item';row.dataset.name=name;row.dataset.group='true';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
    const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=data.photoData?'':'♧';if(data.photoData){avatar.style.backgroundImage='url("'+data.photoData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
-   const copy=document.createElement('span');copy.className='chat-copy';
-   const top=document.createElement('span');top.className='chat-top';
-   const strong=document.createElement('strong');strong.textContent=name;top.append(strong);
-   const sub=document.createElement('span');sub.className='preview';sub.textContent=(data.members||[]).length+' участников';
-   copy.append(top,sub);row.append(avatar,copy);
-   row.addEventListener('click',()=>{saveChatMeta(meta);window.redserAddChat?.(name);openChat(name,'♧')});
-   list.append(row);
-  }
-  saveChatMeta(meta);
-  if(!count){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Группы пока не созданы. Нажми «＋», чтобы создать первую.';list.append(empty)}
- }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить группы. Проверь правила Firestore.';list.append(empty);console.error('Redser groups:',error)}
+   const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent=(data.members||[]).length+' участников';copy.append(top,sub);row.append(avatar,copy);
+   row.addEventListener('click',()=>{if(!current())return;saveChatMeta(meta);window.redserAddChat?.(name);openChat(name,'♧')});list.append(row)}
+  if(!current())return;saveChatMeta(meta);if(!count){const e=document.createElement('div');e.className='directory-empty';e.textContent='Группы пока не созданы. Нажми «＋», чтобы создать первую.';list.append(e)}
+ }catch(error){if(!current())return;list.innerHTML='';const e=document.createElement('div');e.className='directory-empty';e.textContent='Не удалось загрузить группы. Проверь правила Firestore.';list.append(e);console.error('Redser groups:',error)}
 };
-if(document.querySelector('[data-section="groups"].active'))window.redserRenderGroups();
 window.redserRenderContacts = async function(){
- const list=document.getElementById('chatList');
- list.innerHTML='';
- if(!activeUser){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Войди в аккаунт, чтобы увидеть свои контакты и переписки.';list.append(empty);return}
+ const list=document.getElementById('chatList'),gen=++redserDirectoryGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
+ const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='contacts';
+ list.innerHTML='';if(!uid){const e=document.createElement('div');e.className='directory-empty';e.textContent='Войди в аккаунт, чтобы увидеть свои контакты и переписки.';list.append(e);return}
  const loading=document.createElement('div');loading.className='directory-empty';loading.textContent='Загружаем контакты…';list.append(loading);
- try{
-  const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',activeUser.uid)));
-  list.innerHTML='';
-  const seen=new Set();
-  for(const item of snap.docs){
-   if(item.data().type==='group')continue;
-   const other=(item.data().members||[]).find(id=>id!==activeUser.uid);
-   if(!other||seen.has(other))continue;seen.add(other);
-   const profile=await getDoc(doc(db,'publicProfiles',other));
-   const p=profile.exists()?profile.data():{};
-   const name=p.displayName||'Пользователь Redser';
+ try{const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',uid)));if(!current())return;list.innerHTML='';const seen=new Set();
+  for(const item of snap.docs){if(!current())return;if(item.data().type==='group')continue;const other=(item.data().members||[]).find(id=>id!==uid);if(!other||seen.has(other))continue;seen.add(other);
+   const profile=await getDoc(doc(db,'publicProfiles',other));if(!current())return;const p=profile.exists()?profile.data():{},name=p.displayName||'Пользователь Redser';
    const row=document.createElement('button');row.type='button';row.className='chat-item';row.dataset.name=name;row.dataset.group='false';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
-   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0].toUpperCase();
-   if(p.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+p.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
-   const copy=document.createElement('span');copy.className='chat-copy';
-   const top=document.createElement('span');top.className='chat-top';
-   const strong=document.createElement('strong');strong.textContent=name;top.append(strong);
-   const sub=document.createElement('span');sub.className='preview';sub.textContent='Открыть переписку';
-   copy.append(top,sub);row.append(avatar,copy);
-   row.addEventListener('click',()=>{const meta=readChatMeta();meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);document.querySelectorAll('.chat-item.selected').forEach(x=>x.classList.remove('selected'));row.classList.add('selected');openChat(name,avatar.textContent);});
-   list.append(row);
-  }
-  if(!seen.size){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(empty)}
- }catch(error){list.innerHTML='';const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Не удалось загрузить контакты. Проверь правила Firestore.';list.append(empty);console.error('Redser contacts:',error)}
+   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0].toUpperCase();if(p.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+p.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
+   const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent='Открыть переписку';copy.append(top,sub);row.append(avatar,copy);
+   row.addEventListener('click',()=>{if(!current())return;const meta=readChatMeta();meta[name]=item.id;saveChatMeta(meta);window.redserAddChat?.(name);document.querySelectorAll('.chat-item.selected').forEach(x=>x.classList.remove('selected'));row.classList.add('selected');openChat(name,avatar.textContent)});list.append(row)}
+  if(!current())return;if(!seen.size){const e=document.createElement('div');e.className='directory-empty';e.textContent='Контактов пока нет. Нажми «＋», чтобы найти пользователя и начать переписку.';list.append(e)}
+ }catch(error){if(!current())return;list.innerHTML='';const e=document.createElement('div');e.className='directory-empty';e.textContent='Не удалось загрузить контакты. Проверь правила Firestore.';list.append(e);console.error('Redser contacts:',error)}
 };
-let redserContactSearchGeneration=0;
+let redserContactSearchGeneration=0,redserDirectoryGeneration=0;
 window.redserSearchContacts=async function(term){
- const list=document.getElementById('chatList');const value=String(term||'').trim().toLowerCase();
- if(!value){window.redserRenderContacts();return}
- if(!activeUser){list.innerHTML='<div class="directory-empty">Войди в аккаунт, чтобы искать пользователей.</div>';return}
- const generation=++redserContactSearchGeneration;
+ const list=document.getElementById('chatList'),value=String(term||'').trim().toLowerCase();if(!value){window.redserRenderContacts();return}
+ const gen=++redserDirectoryGeneration,searchGen=++redserContactSearchGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
+ const current=()=>gen===redserDirectoryGeneration&&searchGen===redserContactSearchGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='contacts';
+ if(!uid){list.innerHTML='<div class="directory-empty">Войди в аккаунт, чтобы искать пользователей.</div>';return}
  list.innerHTML='<div class="directory-empty">Ищем пользователей Redser…</div>';
- try{
-  const snap=await getDocs(collection(db,'publicProfiles'));
-  if(generation!==redserContactSearchGeneration)return;
-  const matches=snap.docs.filter(d=>d.id!==activeUser.uid).map(d=>({id:d.id,data:d.data()})).filter(x=>String(x.data.displayName||'').toLowerCase().includes(value)||String(x.data.email||'').toLowerCase().includes(value)).slice(0,30);
-  list.innerHTML='';
-  if(!matches.length){const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Ничего не найдено. Пользователь должен хотя бы раз войти в Redser. Если почта скрыта в настройках приватности, ищи по имени.';list.append(empty);return}
-  for(const item of matches){
-   const name=item.data.displayName||'Пользователь Redser';
-   const row=document.createElement('button');row.type='button';row.className='chat-item';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
-   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0]?.toUpperCase()||'R';
-   if(item.data.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+item.data.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
-   const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent=item.data.email||'Профиль Redser';copy.append(top,sub);row.append(avatar,copy);
-   row.addEventListener('click',()=>startDirectChat(item.data.email||name));list.append(row);
-  }
- }catch(error){if(generation!==redserContactSearchGeneration)return;list.innerHTML='<div class="directory-empty">Не удалось выполнить поиск. Проверь подключение и доступ к профилям.</div>';console.error('Redser contact search:',error)}
+ try{const snap=await getDocs(collection(db,'publicProfiles'));if(!current())return;
+  const matches=snap.docs.filter(d=>d.id!==uid).map(d=>({id:d.id,data:d.data()})).filter(x=>String(x.data.displayName||'').toLowerCase().includes(value)||String(x.data.email||'').toLowerCase().includes(value)).slice(0,30);
+  list.innerHTML='';if(!matches.length){const e=document.createElement('div');e.className='directory-empty';e.textContent='Ничего не найдено. Пользователь должен хотя бы раз войти в Redser. Если почта скрыта в настройках приватности, ищи по имени.';list.append(e);return}
+  for(const item of matches){if(!current())return;const name=item.data.displayName||'Пользователь Redser';const row=document.createElement('button');row.type='button';row.className='chat-item';row.style.cssText='width:100%;text-align:left;color:inherit;border:0;cursor:pointer';
+   const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=name[0]?.toUpperCase()||'R';if(item.data.avatarData){avatar.textContent='';avatar.style.backgroundImage='url("'+item.data.avatarData+'")';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center'}
+   const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent=item.data.email||'Профиль Redser';copy.append(top,sub);row.append(avatar,copy);row.addEventListener('click',()=>{if(current())startDirectChat(item.data.email||name)});list.append(row)}
+ }catch(error){if(!current())return;list.innerHTML='<div class="directory-empty">Не удалось выполнить поиск. Проверь подключение и доступ к профилям.</div>';console.error('Redser contact search:',error)}
 };
 async function ensureDirectConversation(userA,userB,titleA){
  const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',userA)));
