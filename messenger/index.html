@@ -1261,18 +1261,20 @@ window.redserSearchContacts=async function(term){
    const copy=document.createElement('span');copy.className='chat-copy';const top=document.createElement('span');top.className='chat-top';const strong=document.createElement('strong');strong.textContent=name;top.append(strong);const sub=document.createElement('span');sub.className='preview';sub.textContent=item.data.email||'Профиль Redser';copy.append(top,sub);row.append(avatar,copy);row.addEventListener('click',()=>{if(current())startDirectChat(item.data.email||name)});list.append(row)}
  }catch(error){if(!current())return;list.innerHTML='<div class="directory-empty">Не удалось выполнить поиск. Проверь подключение и доступ к профилям.</div>';console.error('Redser contact search:',error)}
 };
-async function ensureDirectConversation(userA,userB,titleA){
+async function ensureDirectConversation(userA,userB,titleA,isCurrent=()=>true){
  const existing=await getDocs(query(collection(db,'conversations'),where('members','array-contains',userA)));
+ if(!isCurrent())return null;
  const found=existing.docs.find(d=>{const members=d.data().members||[];return d.data().type!=='group'&&members.includes(userB)});
  if(found)return found.id;
  const pair=[userA,userB].sort();
  const conversationId='direct_'+pair.join('_');
  const ref=doc(db,'conversations',conversationId);
  const current=await getDoc(ref);
+ if(!isCurrent())return null;
  if(current.exists())return conversationId;
  const payload={members:pair,title:titleA||'Новый чат',type:'direct',createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:''};
- try{await setDoc(ref,payload);}catch(error){const raced=await getDoc(ref);if(!raced.exists())throw error;}
- return conversationId;
+ try{if(!isCurrent())return null;await setDoc(ref,payload)}catch(error){if(!isCurrent())return null;const raced=await getDoc(ref);if(!isCurrent())return null;if(!raced.exists())throw error;}
+ return isCurrent()?conversationId:null;
 }
 async function redserEmailLookupKey(email){
  const normalized=String(email||'').trim().toLowerCase();
@@ -1282,29 +1284,35 @@ async function redserEmailLookupKey(email){
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function startDirectChat(searchValue){
- if(!activeUser){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
+ const initiatingUser=activeUser,initiatingGeneration=redserAuthGeneration;
+ const isCurrent=()=>!!initiatingUser&&activeUser?.uid===initiatingUser.uid&&redserAuthGeneration===initiatingGeneration;
+ if(!isCurrent()){notice.textContent='Сначала войди в аккаунт, чтобы начать переписку.';return}
  const searchText=searchValue;
  if(!searchText||!searchText.trim())return;
  const normalized=searchText.trim().toLowerCase();
- if(normalized===String(activeUser.email||'').toLowerCase()){notice.textContent='Нельзя начать диалог с самим собой.';return}
+ if(normalized===String(initiatingUser.email||'').toLowerCase()){notice.textContent='Нельзя начать диалог с самим собой.';return}
  try{
   const profiles=await getDocs(collection(db,'publicProfiles'));
-  const candidates=profiles.docs.filter(d=>d.id!==activeUser.uid).map(d=>({doc:d,data:d.data()}));
+  if(!isCurrent())return;
+  const candidates=profiles.docs.filter(d=>d.id!==initiatingUser.uid).map(d=>({doc:d,data:d.data()}));
   let privateEmailMatch=null;
   if(normalized.includes('@')){
    try{
     const lookupKey=await redserEmailLookupKey(normalized);
+    if(!isCurrent())return;
     const lookup=await getDoc(doc(db,'contactLookup',lookupKey));
+    if(!isCurrent())return;
     if(lookup.exists()){
      const lookupData=lookup.data();
-     if(lookupData.uid&&lookupData.uid!==activeUser.uid){
+     if(lookupData.uid&&lookupData.uid!==initiatingUser.uid){
       const profile=candidates.find(x=>x.doc.id===lookupData.uid);
       if(profile)privateEmailMatch=profile;
       else privateEmailMatch={doc:{id:lookupData.uid,data:()=>lookupData},data:lookupData};
      }
     }
-   }catch(lookupError){console.warn('Redser private email lookup:',lookupError)}
+   }catch(lookupError){if(!isCurrent())return;console.warn('Redser private email lookup:',lookupError)}
   }
+  if(!isCurrent())return;
   const exactEmail=candidates.find(x=>String(x.data.email||'').trim().toLowerCase()===normalized);
   const exactName=candidates.find(x=>String(x.data.displayName||'').trim().toLowerCase()===normalized);
   const partial=candidates.filter(x=>String(x.data.displayName||'').toLowerCase().includes(normalized));
@@ -1313,17 +1321,22 @@ async function startDirectChat(searchValue){
   if(matches.length>1){const message='Найдено несколько пользователей с таким именем. Уточни имя или введи электронную почту.';document.getElementById('addContactError').textContent=message;notice.textContent=message;return}
   const target=matches[0].doc,targetId=target.id,p=target.data(),name=p.displayName||'Пользователь Redser';
   if(p.chatConsent){
-   const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',activeUser.uid)));
-   if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending'))await addDoc(collection(db,'chatRequests'),{fromId:activeUser.uid,toId:targetId,fromName:activeUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
+   const pending=await getDocs(query(collection(db,'chatRequests'),where('fromId','==',initiatingUser.uid)));
+   if(!isCurrent())return;
+   if(!pending.docs.some(d=>d.data().toId===targetId&&d.data().status==='pending')){
+    await addDoc(collection(db,'chatRequests'),{fromId:initiatingUser.uid,toId:targetId,fromName:initiatingUser.displayName||'Пользователь Redser',status:'pending',createdAt:serverTimestamp()});
+    if(!isCurrent())return;
+   }
    notice.textContent='Запрос отправлен. Чат появится, когда пользователь даст согласие.';closeAddContactScreen();return;
   }
-  const conversationId=await ensureDirectConversation(activeUser.uid,targetId,name);
+  const conversationId=await ensureDirectConversation(initiatingUser.uid,targetId,name,isCurrent);
+  if(!isCurrent()||!conversationId)return;
   const meta=readChatMeta();meta[name]=conversationId;saveChatMeta(meta);
   window.redserAddChat?.(name);
   const item=[...document.querySelectorAll('.chat-item')].find(x=>x.dataset.name===name);
-  if(item)item.click();
+  if(item&&isCurrent())item.click();
   notice.textContent='Беседа создана. Теперь можно отправлять сообщения.';closeAddContactScreen();
- }catch(error){const message='Не удалось создать беседу ('+(error?.code||'ошибка')+'). Проверь подключение и правила Firestore.';document.getElementById('addContactError').textContent=message;notice.textContent=message;console.error('Redser chat:',error)}
+ }catch(error){if(!isCurrent())return;const message='Не удалось создать беседу ('+(error?.code||'ошибка')+'). Проверь подключение и правила Firestore.';document.getElementById('addContactError').textContent=message;notice.textContent=message;console.error('Redser chat:',error)}
 }
 // Кнопки создания обрабатываются выше через newChat() с учётом выбранного раздела.
 
