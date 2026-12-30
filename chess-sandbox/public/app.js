@@ -58,6 +58,7 @@ function restaurantRaidAction(action){
  renderRestaurant();renderCaptured();sync();render();
 }
 function spawnRestaurantCooks(){
+ if(Object.values(restaurantRaiders).some(p=>p?.type==="cook")||["boss","raid-won","manager-arrested"].includes(restaurantPhase))return;
  for(const index of [43,44,45])if(!restaurantRaiders[index])restaurantRaiders[index]={type:"cook",team:restaurantTeam,hp:50};
 }
 function restaurantCookTurn(){
