@@ -467,3 +467,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .board .physical-piece.piece-archer>b{left:25%;right:25%;top:0;height:32%;border-radius:35% 35% 12% 12%}
 .board .physical-piece.piece-flagbearer>b{left:25%;right:25%;top:0;height:42%;border-radius:2px 2px 40% 40%}
 @media(max-width:520px){.board .physical-piece{width:80%;height:86%}}
+
+
+/* True alternating restaurant checkerboard; row and column parity both matter. */
+.board.restaurant-expanded>.restaurant-cell.restaurant-light{background:#e8c99a!important}
+.board.restaurant-expanded>.restaurant-cell.restaurant-dark{background:#b77a52!important}
+/* Levi is a sculpted chessman too, with glowing laser eyes. */
+.board .physical-piece.piece-levi>b{left:25%;right:25%;top:0;height:39%;border-radius:35% 35% 18% 18%;clip-path:polygon(0 100%,8% 30%,30% 0,70% 0,92% 30%,100% 100%)}
+.board.restaurant-expanded>.restaurant-cell .physical-piece{width:78%;height:88%;margin:auto}
