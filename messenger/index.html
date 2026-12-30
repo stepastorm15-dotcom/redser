@@ -1654,7 +1654,7 @@ async function handleRedserPhoto(file){
  if(!file||!file.type.startsWith('image/'))return;
  const sendContext={uid:activeUser?.uid,conversationId:activeConversationId,isFavorite:window.current==='Избранное'};
  const generation=redserAuthGeneration;
- const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid;
+ const isCurrent=()=>generation===redserAuthGeneration&&activeUser?.uid===sendContext.uid&&(sendContext.isFavorite?window.current==='Избранное':activeConversationId===sendContext.conversationId);
  try{const data=await compressRedserImage(file);await sendRedserMedia('image',data,'',sendContext)}
  catch(error){if(isCurrent())notice.textContent='Не удалось подготовить фото. Выбери изображение поменьше.';console.error(error)}
 }
