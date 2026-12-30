@@ -425,6 +425,9 @@ function restaurantBotTurn(){
    if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
   }
   if(!["raid-won","manager-arrested"].includes(restaurantPhase)&&Object.values(restaurantRaiders).some(p=>p?.type==="cook"))restaurantCookTurn();
+  const botRaidersRemain=Object.values(restaurantRaiders).some(p=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
+  const botCanStillEnter=board.some((p,i)=>p?.team==="black"&&Math.floor(i/8)===4&&[3,4].includes(i%8));
+  if(!["raid-won","manager-arrested"].includes(restaurantPhase)&&!botRaidersRemain&&!botCanStillEnter){restaurantPhase="manager-arrested";restaurantBotLossPending=false;restaurantNote="Все налётчики бота выбыли. Повара защитили ресторан — рейд провален."}
   restaurantSelected=-1;active="white";botThinking=false;sync();render();if(["raid-won","manager-arrested"].includes(restaurantPhase))$("#status").textContent=restaurantNote;
  },450);
  return true;
