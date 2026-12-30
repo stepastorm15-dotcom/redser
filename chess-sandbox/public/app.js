@@ -71,7 +71,7 @@ function restaurantCookTurn(){
   const target=targets[0],dx=Math.sign(target.index%8-from%8),dy=Math.sign(Math.floor(target.index/8)-Math.floor(from/8));
   if(Math.max(Math.abs(target.index%8-from%8),Math.abs(Math.floor(target.index/8)-Math.floor(from/8)))<=1){
    const hp=Math.max(0,(target.piece.hp??100)-10);target.piece.hp=hp;
-   if(hp===0){delete restaurantRaiders[target.index];restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
+   if(hp===0){capturedPieces.push({...target.piece});delete restaurantRaiders[target.index];restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
    else restaurantNote="Повар атаковал! У налётчика осталось "+hp+" HP.";
   }else{
    const nx=from%8+dx,ny=Math.floor(from/8)+dy,to=ny*8+nx;
@@ -412,7 +412,7 @@ function restaurantBotTurn(){
     restaurantNote="Бот заказал бургер и большую картошку. Восстановлено фигур: "+restored+".";
    }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
     const target=restaurantRaiders[targetIndex];
-    if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}\n    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){capturedPieces.push({...actor});delete restaurantRaiders[from]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
+    if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}\n    else if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0){delete restaurantRaiders[targetIndex]}restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
     else if(target.type==="boss"&&restaurantPhase==="boss"){saveUndo();target.hp=Math.max(0,(target.hp??100)-10);actor.hp=Math.max(0,(actor.hp??100)-10);if(target.hp===0){delete restaurantRaiders[targetIndex];delete restaurantRaiders[from];restaurantPhase="raid-won";restaurantNote="Бот победил босса! РЕЙД УДАЛСЯ."}else if(actor.hp===0){capturedPieces.push({...actor});delete restaurantRaiders[from];restaurantNote="Босс победил фигуру бота. У босса осталось "+target.hp+" HP."}else restaurantNote="Бот атаковал босса. Босс: "+target.hp+" HP."}
    }else if(targetIndex===66||targetIndex===67){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот попался управляющему и проиграл рейд."}
    else{
