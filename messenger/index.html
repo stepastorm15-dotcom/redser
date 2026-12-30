@@ -126,7 +126,7 @@ body.redser-chat-active>.global-topbar{display:none!important}
   <header class="chat-header"><button class="back mobile-top" id="back">‹</button><div class="avatar" id="headerAvatar" role="button" tabindex="0" aria-label="Открыть профиль собеседника">★</div><div class="chat-header-person" id="headerPerson"><strong id="headerName">Избранное</strong><small id="chatSubtitle">Избранное · локально</small></div><div class="header-actions"><button title="Аудиозвонок" id="voiceCallButton" type="button" aria-label="Аудиозвонок">☎</button><button title="Видеозвонок" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button><button title="Меню чата" id="conversationInfoButton" type="button" aria-label="Меню чата">⋯</button></div><div class="rs-chat-menu" id="chatMoreMenu" hidden><button type="button" id="chatMenuSearch">Найти сообщение</button></div></header><div class="message-search" id="messageSearchBar" hidden><input id="messageSearchInput" type="search" placeholder="Найти в этой переписке…" autocomplete="off"><button type="button" id="clearMessageSearch" aria-label="Очистить поиск">×</button></div>
   <div class="messages" id="messages"><div class="day">Избранное</div><div class="bubble">Добро пожаловать в «Избранное»! Здесь можно сохранять важные заметки и сообщения.<small>сейчас</small></div></div>
   <div id="stickerPanel" class="rs-sticker-panel" hidden><div class="rs-sticker-head"><strong>Стикеры</strong><button type="button" id="createSticker">＋ Создать</button><button type="button" id="closeStickers" aria-label="Закрыть">×</button></div><div id="stickerGrid" class="rs-sticker-grid"></div><p class="rs-sticker-hint">Выбирай готовые стикеры, создавай свои или сохраняй те, что присылают друзья.</p></div><div id="emojiPanel" class="rs-emoji-panel" hidden><div class="rs-sticker-head"><strong>Эмодзи</strong><button type="button" id="closeEmoji" aria-label="Закрыть">×</button></div><div class="rs-emoji-grid"></div></div><form class="composer" id="composer"><div class="composer-tools"><button class="media-tool" id="openEmoji" type="button" title="Эмодзи" aria-label="Эмодзи">☺</button><button class="media-tool sticker-tool" id="openStickers" type="button" title="Стикеры" aria-label="Стикеры">▣</button><button class="media-tool" id="attachPhoto" type="button" title="Галерея фотографий" aria-label="Прикрепить фото">📎</button></div><input id="messageInput" placeholder="Написать сообщение…" autocomplete="off" maxlength="5000"><button class="media-tool voice-tool" id="voiceMessage" type="button" title="Удерживай для записи голоса; нажми для режима видеокружка" aria-label="Голосовое или видеосообщение">🎙</button><button class="send" aria-label="Отправить">➤</button></form><input id="photoPicker" type="file" accept="image/*" hidden><input id="cameraPicker" type="file" accept="image/*" capture="environment" hidden><input id="videoPicker" type="file" accept="video/*" hidden><input id="videoCameraPicker" type="file" accept="video/*" capture="environment" hidden><input id="stickerPicker" type="file" accept="image/*" hidden>
-  <div class="notice">Демо-режим: сообщения пока сохраняются только на этой странице и не доставляются другим людям.</div>
+  <div class="notice" id="sendNotice" aria-live="polite">Сообщения отправляются через Firebase, когда открыт подключённый чат.</div>
  </section>
 <div id="redserCallModal" class="rs-call-modal" hidden role="dialog" aria-modal="true" aria-label="Звонок"><div class="rs-call-card"><div class="rs-call-status" id="redserCallStatus">Подключение…</div><div class="rs-call-peer" id="redserCallPeer">Собеседник</div><video id="redserRemoteCallMedia" autoplay playsinline></video><video id="redserLocalCallMedia" autoplay muted playsinline></video><button type="button" id="redserHangup" class="rs-call-hangup">Завершить звонок</button></div></div>
 <div id="photoViewer" class="rs-photo-viewer" role="dialog" aria-modal="true" aria-label="Просмотр фотографии"><button class="rs-photo-close" id="photoViewerClose" type="button" aria-label="Закрыть">×</button><img id="photoViewerImage" alt="Фото на весь экран"></div>
@@ -1913,7 +1913,10 @@ document.getElementById('composer').addEventListener('submit', async event => {
   }
   const sendingUid=activeUser.uid;
   const sendingGeneration=redserAuthGeneration;
-  const sendingConversationId=activeConversationId;
+  // Recover the Firebase conversation ID from saved chat metadata if the
+  // active view was opened before its metadata finished restoring.
+  const sendingConversationId=activeConversationId||readChatMeta()[window.current]||null;
+  if(sendingConversationId&&!activeConversationId)activeConversationId=sendingConversationId;
   const sendingFavorites=window.current==='Избранное';
   const isTextSendCurrent=()=>activeUser?.uid===sendingUid&&redserAuthGeneration===sendingGeneration&&(sendingFavorites?window.current==='Избранное':activeConversationId===sendingConversationId);
   if(sendingFavorites){
@@ -1938,6 +1941,7 @@ document.getElementById('composer').addEventListener('submit', async event => {
   if(conversationSending)return;
   conversationSending=true;
   try{
+    notice.textContent='Отправляем сообщение…';
     await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{
       senderId:sendingUid,text:value,createdAt:serverTimestamp(),type:'text'
     });
@@ -1948,6 +1952,7 @@ document.getElementById('composer').addEventListener('submit', async event => {
         });
       }catch(metaError){console.warn('Redser text chat preview update:',metaError)}
       if(isTextSendCurrent()&&input.value.trim()===value)input.value='';
+      if(isTextSendCurrent())notice.textContent='Сообщение отправлено.';
     }
   }catch(error){
     if(isTextSendCurrent())notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
