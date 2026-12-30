@@ -481,8 +481,8 @@ $('#composer').addEventListener('submit',e=>{e.preventDefault()});
 let redserContactSearchTimer=null;$('#search').addEventListener('input',e=>{const value=e.target.value.trim();if(activeSection==='contacts'&&window.redserSearchContacts){clearTimeout(redserContactSearchTimer);redserContactSearchTimer=setTimeout(()=>window.redserSearchContacts(value),250);return}$('.chat-item').forEach(item=>item.style.display=item.dataset.name.toLowerCase().includes(value.toLowerCase())?'flex':'none')});
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===btn));$$('.chat-item').forEach(item=>{const group=item.dataset.group==='true';item.style.display=(filter==='groups'&&!group)?'none':(filter==='unread'&&!item.querySelector('.unread'))?'none':'flex'})}));
 function renderDirectory(section){$('#chatList').innerHTML='';const renderer=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof renderer==='function'){renderer();return}const empty=document.createElement('div');empty.className='directory-empty';empty.textContent='Загружаем раздел…';$('#chatList').append(empty);let attempts=0;const retry=()=>{const ready=section==='contacts'?window.redserRenderContacts:window.redserRenderGroups;if(typeof ready==='function'){ready();return}if(++attempts<30)setTimeout(retry,150);else empty.textContent='Раздел не загрузился. Обнови страницу и попробуй снова.'};setTimeout(retry,150)}
-let activeSection='chats';
-function setSection(s){document.body.classList.remove('redser-chat-active');document.getElementById('chatMoreMenu')?.setAttribute('hidden','');activeSection=s;$$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);pinBuiltinChats();if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
+let activeSection='chats';window.redserActiveSection='chats';
+function setSection(s){document.body.classList.remove('redser-chat-active');document.getElementById('chatMoreMenu')?.setAttribute('hidden','');activeSection=s;window.redserActiveSection=s;$$('[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===s));$('#listTitle').textContent=({chats:'Чаты',contacts:'Контакты',groups:'Группы'})[s]||'Чаты';$('#search').placeholder=s==='contacts'?'Найти контакт':'Поиск';$('.filters').style.display=s==='chats'?'':'none';if(s==='contacts'||s==='groups')renderDirectory(s);else{$('#chatList').innerHTML='';const chats=readChats();if(!chats.includes('Избранное'))chats.unshift('Избранное');if(!chats.includes('Сэм'))chats.splice(Math.max(1,chats.indexOf('Избранное')+1),0,'Сэм');saveChats(chats);chats.forEach(n=>addChatToList(n));const favorite=$('#chatList .chat-item[data-name="Избранное"]'),sam=$('#chatList .chat-item[data-name="Сэм"]');if(favorite&&sam&&favorite.nextElementSibling!==sam)favorite.after(sam);pinBuiltinChats();if(!$('#chatList .chat-item'))$('#chatList').innerHTML='<div class="directory-empty">Пока нет чатов.</div>'}showList()}
 // Capture section navigation taps before any other page handlers.
 document.addEventListener('click',e=>{
  const btn=e.target.closest?.('[data-section]');
@@ -1219,7 +1219,7 @@ document.getElementById('createGroupForm').addEventListener('submit',async e=>{
 window.createGroup=createGroup;
 window.redserRenderGroups = async function(){
  const list=document.getElementById('chatList'),gen=++redserDirectoryGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
- const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='groups';
+ const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&window.redserActiveSection==='groups';
  list.innerHTML='';if(!uid){const e=document.createElement('div');e.className='directory-empty';e.textContent='Войди в аккаунт, чтобы увидеть группы.';list.append(e);return}
  const loading=document.createElement('div');loading.className='directory-empty';loading.textContent='Загружаем группы…';list.append(loading);
  try{const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',uid)));if(!current())return;list.innerHTML='';let count=0;const meta=readChatMeta();
@@ -1233,7 +1233,7 @@ window.redserRenderGroups = async function(){
 };
 window.redserRenderContacts = async function(){
  const list=document.getElementById('chatList'),gen=++redserDirectoryGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
- const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='contacts';
+ const current=()=>gen===redserDirectoryGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&window.redserActiveSection==='contacts';
  list.innerHTML='';if(!uid){const e=document.createElement('div');e.className='directory-empty';e.textContent='Войди в аккаунт, чтобы увидеть свои контакты и переписки.';list.append(e);return}
  const loading=document.createElement('div');loading.className='directory-empty';loading.textContent='Загружаем контакты…';list.append(loading);
  try{const snap=await getDocs(query(collection(db,'conversations'),where('members','array-contains',uid)));if(!current())return;list.innerHTML='';const seen=new Set();
@@ -1250,7 +1250,7 @@ let redserContactSearchGeneration=0,redserDirectoryGeneration=0;
 window.redserSearchContacts=async function(term){
  const list=document.getElementById('chatList'),value=String(term||'').trim().toLowerCase();if(!value){window.redserRenderContacts();return}
  const gen=++redserDirectoryGeneration,searchGen=++redserContactSearchGeneration,uid=activeUser?.uid||null,authGen=redserAuthGeneration;
- const current=()=>gen===redserDirectoryGeneration&&searchGen===redserContactSearchGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&activeSection==='contacts';
+ const current=()=>gen===redserDirectoryGeneration&&searchGen===redserContactSearchGeneration&&activeUser?.uid===uid&&redserAuthGeneration===authGen&&window.redserActiveSection==='contacts';
  if(!uid){list.innerHTML='<div class="directory-empty">Войди в аккаунт, чтобы искать пользователей.</div>';return}
  list.innerHTML='<div class="directory-empty">Ищем пользователей Redser…</div>';
  try{const snap=await getDocs(collection(db,'publicProfiles'));if(!current())return;
