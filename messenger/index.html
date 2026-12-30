@@ -259,6 +259,15 @@ function redserCreatePeer(type,localStream){
  };
  return pc;
 }
+async function redserFailCallTransport(callPc,ref,userId,message,incoming=false){
+ if(!callPc||redserCallPc!==callPc||redserCallRef!==ref)return;
+ document.getElementById('redserCallStatus').textContent=message;
+ try{
+  if(incoming)await redserAbortIncomingCallSetup(ref,userId);
+  else await redserEndOpenCall(ref,userId);
+ }catch(error){console.warn('Call transport cleanup:',error)}
+ if(redserCallPc===callPc&&redserCallRef===ref)redserCloseCallUi();
+}
 async function startRedserCall(type){
  if(!activeUser||!activeConversationId||window.current==='Избранное'){notice.textContent='Чтобы позвонить, открой личный чат с пользователем.';return}
  if(redserCallStarting||redserCallPc||redserCallRef){notice.textContent='Сначала заверши текущий звонок.';return}
@@ -301,7 +310,7 @@ async function startRedserCall(type){
   earlyCallerCandidates=[];
   if(!isCurrent()||redserCallPc!==callPc)return;
   let pending=[];const callRef=createdCallRef;
-  redserCallCandidateStop=onSnapshot(collection(db,'calls',callRef.id,'calleeCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added'){const c=new RTCIceCandidate(ch.doc.data());if(callPc.remoteDescription)callPc.addIceCandidate(c).catch(console.warn);else pending.push(c)}})});
+  redserCallCandidateStop=onSnapshot(collection(db,'calls',callRef.id,'calleeCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added'){const c=new RTCIceCandidate(ch.doc.data());if(callPc.remoteDescription)callPc.addIceCandidate(c).catch(error=>redserFailCallTransport(callPc,callRef,callUser.uid,'Не удалось обработать сетевые данные. Звонок завершён.'));else pending.push(c)}})},error=>{if(isCurrent()&&redserCallPc===callPc)redserFailCallTransport(callPc,callRef,callUser.uid,'Потеряно получение сетевых данных. Звонок завершён.')});
   redserCallDocStop=onSnapshot(callRef,async d=>{if(!isCurrent()||redserCallPc!==callPc||!d.exists())return;const data=d.data();if(data.answer&&!callPc.remoteDescription){try{await callPc.setRemoteDescription(new RTCSessionDescription(data.answer));if(!isCurrent()||redserCallPc!==callPc)return;for(const c of pending)await callPc.addIceCandidate(c);pending=[];if(!isCurrent()||redserCallPc!==callPc)return;document.getElementById('redserCallStatus').textContent='Соединяем…'}catch(e){if(isCurrent()&&redserCallPc===callPc)console.error('Call answer:',e)}}if(!isCurrent()||redserCallPc!==callPc)return;if(['ended','rejected'].includes(data.status)){notice.textContent=data.status==='rejected'?'Собеседник отклонил звонок.':'Звонок завершён.';redserCloseCallUi()}});
  }catch(error){if(!isCurrent())return;const failedCallRef=redserCallRef;if(failedCallRef){try{await redserEndOpenCall(failedCallRef,callUser.uid)}catch(cleanupError){console.warn('Failed call cleanup:',cleanupError)}}if(!isCurrent())return;if(!failedCallRef||redserCallRef===failedCallRef)redserCloseCallUi();notice.textContent=error.name==='NotAllowedError'?'Разреши доступ к микрофону и камере для звонка.':'Не удалось начать звонок. Проверь подключение и разрешения.';console.error('Redser call start:',error)}finally{if(callAttempt===redserCallAttempt)redserCallStarting=false}
 }
@@ -346,7 +355,7 @@ async function acceptRedserCall(callId,data){
   if(!isCurrent()||redserCallPc!==callPc){if(redserCallRef===ref)redserCloseCallUi();return}
   if(!accepted){redserCloseCallUi();return}
   redserCallUi(data.callerName||'Собеседник','Соединяем…',redserCallMode);
-  redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added')callPc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(console.warn)})});
+  redserCallCandidateStop=onSnapshot(collection(db,'calls',callId,'callerCandidates'),snap=>{if(!isCurrent()||redserCallPc!==callPc)return;snap.docChanges().forEach(ch=>{if(ch.type==='added')callPc.addIceCandidate(new RTCIceCandidate(ch.doc.data())).catch(error=>redserFailCallTransport(callPc,ref,callUser.uid,'Не удалось обработать сетевые данные. Звонок завершён.',true))})},error=>{if(isCurrent()&&redserCallPc===callPc)redserFailCallTransport(callPc,ref,callUser.uid,'Потеряно получение сетевых данных. Звонок завершён.',true)});
   redserCallDocStop=onSnapshot(ref,d=>{if(!isCurrent()||redserCallPc!==callPc)return;if(d.exists()&&['ended','rejected'].includes(d.data().status)){notice.textContent='Звонок завершён.';redserCloseCallUi()}});
  }catch(error){
   if(!isCurrent())return;
