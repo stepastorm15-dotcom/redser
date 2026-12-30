@@ -1419,18 +1419,24 @@ onAuthStateChanged(auth, async user => {
     const req=change.doc.data();if(req.status!=='pending')continue;
     handledChatRequests.add(change.doc.id);
     const accept=window.confirm((req.fromName||'Пользователь')+' хочет начать с тобой чат. Принять запрос?');
+    const isRequestOwnerCurrent=()=>authGeneration===redserAuthGeneration&&activeUser?.uid===user.uid;
+    if(!isRequestOwnerCurrent())return;
     try{
      if(accept){
-      const conversationId=await ensureDirectConversation(user.uid,req.fromId,req.fromName||'Новый чат');
-      if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid)return;
+      const conversationId=await ensureDirectConversation(user.uid,req.fromId,req.fromName||'Новый чат',isRequestOwnerCurrent);
+      if(!isRequestOwnerCurrent()||!conversationId)return;
       const meta=readChatMeta();meta[req.fromName||'Новый чат']=conversationId;saveChatMeta(meta);window.redserAddChat?.(req.fromName||'Новый чат');
+      if(!isRequestOwnerCurrent())return;
       await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'accepted',conversationId,updatedAt:serverTimestamp()});
+      if(!isRequestOwnerCurrent())return;
       notice.textContent='Запрос принят. Новый чат создан.';
      }else{
+      if(!isRequestOwnerCurrent())return;
       await updateDoc(doc(db,'chatRequests',change.doc.id),{status:'rejected',updatedAt:serverTimestamp()});
+      if(!isRequestOwnerCurrent())return;
       notice.textContent='Запрос отклонён.';
      }
-    }catch(error){handledChatRequests.delete(change.doc.id);notice.textContent='Не удалось обработать запрос. Проверь правила Firestore.';console.error(error)}
+    }catch(error){if(!isRequestOwnerCurrent())return;handledChatRequests.delete(change.doc.id);notice.textContent='Не удалось обработать запрос. Проверь правила Firestore.';console.error(error)}
    }
   },error=>{console.error('Redser chat requests:',error)});
   stopOutgoingRequests?.();
