@@ -1,4 +1,5 @@
 name: Build Redser AI Mini APK
+run-name: Build Redser AI Mini APK (latest overlay controls)
 on:
   push:
     paths:
