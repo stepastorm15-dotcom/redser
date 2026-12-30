@@ -819,8 +819,13 @@ body.arg-blood:after{
     else{stage=3;localStorage.setItem(stageKey,'3');addBubble('Ладно. Тогда, когда захочешь, просто напиши: да.',false)}
    };row.appendChild(q)});b.appendChild(row);
   }
-  document.getElementById('messages').appendChild(b);document.getElementById('messages').scrollTop=999999;
+  // Keep Sam's history independent from whichever conversation is currently visible.
   saveSamLine(text,mine);
+  const activeName=(document.getElementById('headerName')?.textContent||'').trim();
+  if(activeName==='Сэм'){
+   const messages=document.getElementById('messages');
+   if(messages){messages.appendChild(b);messages.scrollTop=messages.scrollHeight;}
+  }
  }
  function applyBlood(){
   document.body.classList.add('arg-blood');document.title='Blood';
@@ -1001,7 +1006,7 @@ body.arg-blood:after{
   addBubble(value,true);input.value='';
   let reply;
   try{reply=botReply(value)}catch(error){console.error('Redser Sam reply error:',error);reply='Я получил сообщение, но не смог подготовить ответ. Попробуй ещё раз.'}
-  setTimeout(function(){if((document.getElementById('headerName')?.textContent||'').trim()==='Сэм')addBubble(reply,false)},350);
+  setTimeout(function(){addBubble(reply,false)},350);
  }
  if(samForm){
   samForm.addEventListener('submit',handleSamSend,true);
