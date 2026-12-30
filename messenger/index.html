@@ -328,8 +328,17 @@ async function acceptRedserCall(callId,data){
   redserCallPc=callPc;
   const local=document.getElementById('redserLocalCallMedia');local.srcObject=stream;local.style.display=redserCallMode==='video'?'block':'none';local.play().catch(()=>{});
   await callPc.setRemoteDescription(new RTCSessionDescription(data.offer));if(!isCurrent()||redserCallPc!==callPc)return;
+  let calleeCandidateWriteFailed=false;
   callPc.onicecandidate=e=>{
-   if(e.candidate&&isCurrent()&&redserCallPc===callPc)addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(console.error);
+   if(!e.candidate||!isCurrent()||redserCallPc!==callPc||calleeCandidateWriteFailed)return;
+   addDoc(collection(db,'calls',callId,'calleeCandidates'),e.candidate.toJSON()).catch(async error=>{
+    if(calleeCandidateWriteFailed||!isCurrent()||redserCallPc!==callPc||redserCallRef!==ref)return;
+    calleeCandidateWriteFailed=true;
+    console.error('Redser incoming ICE candidate:',error);
+    document.getElementById('redserCallStatus').textContent='Не удалось передать сетевые данные. Звонок завершён.';
+    try{await redserAbortIncomingCallSetup(ref,callUser.uid)}catch(cleanupError){console.warn('Incoming ICE failure cleanup:',cleanupError)}
+    if(isCurrent()&&redserCallPc===callPc&&redserCallRef===ref)redserCloseCallUi();
+   });
   };
   const answer=await callPc.createAnswer();if(!isCurrent()||redserCallPc!==callPc)return;
   await callPc.setLocalDescription(answer);if(!isCurrent()||redserCallPc!==callPc)return;
