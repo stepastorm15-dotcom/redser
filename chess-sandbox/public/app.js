@@ -411,7 +411,7 @@ function restaurantBotTurn(){
    restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
   }else if(live.length){
    const injured=live.filter(([,p])=>(p.hp??100)<=50);const candidates=injured.length?injured:live;const [key,actor]=candidates.sort((a,b)=>injured.length?(a[1].hp??100)-(b[1].hp??100):(b[1].hp??100)-(a[1].hp??100))[0],from=Number(key);
-   const capturedBlack=capturedPieces.filter(p=>p?.team==="black"),shouldBuy=(actor.hp??100)<=50;
+   const shouldBuy=(actor.hp??100)<=50;
    let targetIndex=shouldBuy?28:-1;
    const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
    if(targetIndex<0&&cooks.length){
@@ -422,7 +422,7 @@ function restaurantBotTurn(){
    if(from===28&&shouldBuy){
     saveUndo();let restored=0;
     for(let i=0;i<capturedPieces.length&&restored<2;){if(capturedPieces[i]?.team==="black"){const slot=board.findIndex((p,n)=>!p&&!dead.has(n));if(slot<0)break;board[slot]={...capturedPieces[i]};capturedPieces.splice(i,1);restored++}else i++}
-    actor.hp=100;restaurantNote="Бот заказал бургер и большую картошку. Здоровье восстановлено до 100 HP; возвращено фигур: "+restored+".";
+    delete restaurantRaiders[from];restaurantNote="Бот обменял одного налётчика на бургер и большую картошку. Возвращено фигур: "+restored+".";
    }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
     const target=restaurantRaiders[targetIndex];
     if(target.type==="manager"){saveUndo();delete restaurantRaiders[from];restaurantBotLossPending=false;restaurantPhase="manager-arrested";restaurantNote="Бот выбрал опасный путь и был пойман управляющим."}
