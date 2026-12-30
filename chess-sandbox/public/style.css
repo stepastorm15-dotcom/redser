@@ -180,3 +180,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Keep the two special sandbox modes side by side. */
 .special-modes{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 10px}.special-modes button{min-width:0;min-height:44px;font-size:clamp(11px,1.8vw,14px);padding:9px 7px;line-height:1.25;white-space:normal}
+
+
+/* Restaurant mode is part of the chessboard: the owner side becomes a tiled restaurant and the board grows downward. */
+.board.restaurant-expanded{aspect-ratio:2/3;grid-template-rows:repeat(12,minmax(0,1fr));height:auto;overflow:hidden;border-radius:8px 8px 10px 10px}
+.board.restaurant-expanded>.restaurant-cell{min-width:0;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden;padding:2px;border:1px solid #8e765d;color:#4a3428;text-align:center;font-size:clamp(9px,1.8vw,16px);font-weight:850;line-height:1.05;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #fff5}
+.restaurant-cell>span{display:grid;place-items:center;width:100%;height:100%;padding:2px;text-shadow:0 1px 0 #fff8}
+.restaurant-front{background:linear-gradient(145deg,#c83231,#8f1d26);color:#fff7e9!important}
+.restaurant-r0.restaurant-c2{background:#e8c34e;color:#a51e26!important;border-radius:0}
+.restaurant-r0.restaurant-c3,.restaurant-r0.restaurant-c4{background:linear-gradient(#c93432,#941b25);color:#fff!important;font-size:clamp(9px,1.8vw,17px);letter-spacing:.03em}
+.restaurant-lobby{background:repeating-linear-gradient(45deg,#e7d9c4 0 8px,#d8c6ad 8px 16px)}
+.restaurant-counter{background:linear-gradient(145deg,#f6e8d0,#cbb697)}
+.restaurant-kitchen{background:linear-gradient(145deg,#dce8df,#aebfb2)}
+.restaurant-seating{background:repeating-linear-gradient(45deg,#e8d6b8 0 9px,#d8c3a0 9px 18px)}
+.restaurant-service{background:linear-gradient(145deg,#cbbda9,#a18e78)}
+.restaurant-r2.restaurant-c0,.restaurant-r2.restaurant-c2,.restaurant-r2.restaurant-c3,.restaurant-r2.restaurant-c4,.restaurant-r2.restaurant-c5{background:linear-gradient(#d94a3f 0 22%,#b52c2c 22% 100%);color:#fff!important}
+.restaurant-r3.restaurant-c3,.restaurant-r3.restaurant-c4,.restaurant-r3.restaurant-c5{background:#53675d;color:#fff!important}
+.restaurant-r4.restaurant-c1,.restaurant-r4.restaurant-c4,.restaurant-r4.restaurant-c7{background:#b88c5d;color:#fff!important}
+.restaurant-r5.restaurant-c5,.restaurant-r5.restaurant-c6{background:#705b4d;color:#fff!important}
+.restaurant-spot{margin:10px 0 0;padding:10px 12px;border:1px solid #d6b14b88;border-radius:10px;background:#1b2820;text-align:center}
+.restaurant-spot>b{display:block;color:#fff0d9;font-size:15px}.restaurant-spot>small{display:block;color:#d9c3a0;font-size:11px}.restaurant-spot p{margin:7px 0;color:#e3ecdf;font-size:12px}
+@media(max-width:420px){.board.restaurant-expanded{aspect-ratio:2/3}.board.restaurant-expanded>.restaurant-cell{font-size:clamp(8px,2.1vw,12px);padding:1px}}
