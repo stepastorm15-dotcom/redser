@@ -35,3 +35,5 @@ jobs:
           node --check server.js
           node --check server.test.js
           node --check public/app.js
+          node --check public/firebase-multiplayer.js
+          node --check public/lobby-ui.js
