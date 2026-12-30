@@ -396,7 +396,7 @@ function restaurantBotTurn(){
    restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
   }else if(live.length){
    const [key,actor]=live.sort((a,b)=>(b[1].hp??100)-(a[1].hp??100))[0],from=Number(key);
-   const capturedBlack=capturedPieces.filter(p=>p?.team==="black"),shouldBuy=(actor.hp??100)<=50&&capturedBlack.length>0;
+   const capturedBlack=capturedPieces.filter(p=>p?.team==="black"),shouldBuy=(actor.hp??100)<=50;
    let targetIndex=shouldBuy?28:-1;
    const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
    if(targetIndex<0&&cooks.length){
