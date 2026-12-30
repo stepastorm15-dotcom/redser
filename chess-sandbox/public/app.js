@@ -87,7 +87,7 @@ function restaurantCookTurn(raidingTeam= (restaurantTeam==="white"?"black":"whit
     for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
      if(!ox&&!oy)continue;
      const x=at%8+ox,y=Math.floor(at/8)+oy,to=y*8+x;
-     if(x<0||x>=8||y<0||y>=9||prev.has(to)||(restaurantRaiders[to]&&to!==target.index))continue;
+     if(x<0||x>=8||y<0||y>=9||(y===3&&x!==3&&x!==4)||prev.has(to)||(restaurantRaiders[to]&&to!==target.index))continue;
      prev.set(to,at);queue.push(to);
     }
    }
@@ -112,7 +112,7 @@ function restaurantCookTurn(raidingTeam= (restaurantTeam==="white"?"black":"whit
 function restaurantOrder(){
  if(!restaurantEnabled)return;
  const raidTeam=mode==="multi"?team:$("#team").value;
- if(restaurantSelected!==4||!restaurantRaiders[4]||restaurantRaiders[4].team!==raidTeam||["cook","boss","manager"].includes(restaurantRaiders[28].type)){
+ if(restaurantSelected!==4||!restaurantRaiders[4]||restaurantRaiders[4].team!==raidTeam||["cook","boss","manager"].includes(restaurantRaiders[4].type)){
   $("#status").textContent="Чтобы заказать, поставь свою фигуру на клетку кассира и дважды нажми на неё.";return;
  }
  if(["raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)){return}
@@ -159,7 +159,7 @@ function restaurantCellClick(index){
    if(index===4){restaurantOrder();return}
    render();return
   }
-  if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}
+  if(Math.max(dx,dy)!==1){$("#status").textContent="Внутри ресторана можно идти на одну клетку за ход.";return}if(Math.floor(index/8)===3&&![3,4].includes(index%8)){$("#status").textContent="Здесь сплошная стена. Проход только через D3–E3.";return}
   if(guard){$("#status").textContent="Сначала нужно победить охранника снаружи.";return}
   const mover=restaurantRaiders[from];if(!mover)return;
   if(restaurantRaiders[index]){
@@ -510,7 +510,7 @@ function restaurantBotTurn(){
     const goals=targetIndex===4?[targetIndex]:Array.from({length:72},(_,i)=>i!==7&&dist(i,targetIndex)===1);
     const queue=[from],prev=new Map([[from,-1]]);let goal=-1;
     for(let q=0;q<queue.length&&goal<0;q++){const at=queue[q];if(goals.includes(at)){goal=at;break}
-     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=at%8+dx,y=Math.floor(at/8)+dy,to=y*8+x;if(x<0||x>7||y<0||y>8||prev.has(to)||to===7||(restaurantRaiders[to]&&to!==targetIndex))continue;prev.set(to,at);queue.push(to)}
+     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=at%8+dx,y=Math.floor(at/8)+dy,to=y*8+x;if(x<0||x>7||y<0||y>8||(y===3&&x!==3&&x!==4)||prev.has(to)||to===7||(restaurantRaiders[to]&&to!==targetIndex))continue;prev.set(to,at);queue.push(to)}
     }
     if(goal>=0&&goal!==from){let step=goal;while(prev.get(step)!==from&&prev.get(step)!==-1)step=prev.get(step);if(prev.get(step)===from){saveUndo();delete restaurantRaiders[from];restaurantRaiders[step]=actor;restaurantNote="Бот продвигается по ресторану."}}
    }
