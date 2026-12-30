@@ -80,7 +80,7 @@
    setTimeout(()=>screen.classList.add("hidden"),900);
   }
  }
- nav.onclick=()=>{openSetup()};
+ const previousNavClick=nav.onclick;nav.onclick=()=>{if(previousNavClick)previousNavClick.call(nav);openSetup()};
  $("#lobbyClose").onclick=closeFlow;
  $("#lobbyTeamCount").addEventListener("change",renderSlots);
  $("#lobbyCreate").onclick=()=>{
