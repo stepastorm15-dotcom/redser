@@ -1085,7 +1085,8 @@ Object.assign(window,{db,getDoc,doc,updateDoc,serverTimestamp,showPublicProfile:
 let redserAuthGeneration = 0;
 let stopChatRequests=null, stopOutgoingRequests=null;
 const handledChatRequests=new Set(), handledOutgoingRequests=new Set();
-let stopConversation = null, activeConversationId = null, conversationSending = false;
+let stopConversation = null, activeConversationId = null;
+const redserTextSending = new Set();
 const chatMetaKey = () => 'redser_chat_meta_v1_' + (activeUser?.uid || 'guest');
 function readChatMeta(){try{return JSON.parse(localStorage.getItem(chatMetaKey())||'{}')}catch(e){return {}}}
 function saveChatMeta(v){try{localStorage.setItem(chatMetaKey(),JSON.stringify(v))}catch(e){}}
@@ -2029,8 +2030,9 @@ document.getElementById('composer').addEventListener('submit', async event => {
     notice.textContent='Эта беседа ещё не подключена. Открой существующий чат или создай новый.';
     return;
   }
-  if(conversationSending)return;
-  conversationSending=true;
+  const textSendLockKey=sendingUid+':'+sendingConversationId;
+  if(redserTextSending.has(textSendLockKey))return;
+  redserTextSending.add(textSendLockKey);
   try{
     notice.textContent='Отправляем сообщение…';
     await addDoc(collection(db,'conversations',sendingConversationId,'messages'),{
@@ -2048,7 +2050,7 @@ document.getElementById('composer').addEventListener('submit', async event => {
   }catch(error){
     if(isTextSendCurrent())notice.textContent='Сообщение не отправлено ('+(error?.code||'ошибка')+'). Проверь правила Firestore и подключение.';
     console.error('Redser conversation send:',error);
-  }finally{conversationSending=false}
+  }finally{redserTextSending.delete(textSendLockKey)}
 }, true);
 </script>
 
