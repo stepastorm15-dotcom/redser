@@ -76,6 +76,7 @@ body[data-rs-theme="blue-white"] .sub,body[data-rs-theme="red-white"] .sub,body[
 <h3>Настройки приложения</h3><p class="sub">Эти параметры действуют в Redser на этом устройстве.</p>
 <label class="setting-row"><span><strong>Компактный список чатов</strong><small>Показывать больше диалогов на экране.</small></span><input id="compactChats" type="checkbox"></label>
 <label class="setting-row"><span><strong>Подтверждать выход из аккаунта</strong><small>Показывать дополнительный вопрос перед выходом.</small></span><input id="confirmSignOut" type="checkbox" checked></label>
+<label class="setting-row"><span><strong>🟢 Плекатив</strong><small>Включить третью ветвь чисел и плекативный режим в сообщениях и звонках.</small></span><input id="plectiveMode" type="checkbox"></label>
 <div class="message" id="appSettingsMessage" role="status"></div>
 </div>
 <p class="muted" style="margin:18px 0 0;font-size:11px">Не вводи здесь пароль от других сайтов. Данные авторизации обрабатываются Firebase.</p>
@@ -136,11 +137,11 @@ $('saveProfile').onclick=async()=>{const user=auth.currentUser,name=$('newName')
 async function savePrivacyPrefs(){const user=auth.currentUser;if(!user)return;profilePrefs={chatConsent:$('chatConsent').checked,emailVisible:$('emailVisible').checked};try{await setDoc(doc(db,'publicProfiles',user.uid),{email:profilePrefs.emailVisible?(user.email||'').toLowerCase():'',...profilePrefs,updatedAt:serverTimestamp()},{merge:true});$('privacyMessage').textContent='Настройки приватности сохранены.';$('privacyMessage').className='message ok'}catch(e){$('privacyMessage').textContent='Не удалось сохранить настройки. Проверь правила Firestore.';$('privacyMessage').className='message'}}
 ['chatConsent','emailVisible'].forEach(id=>$(id).addEventListener('change',savePrivacyPrefs));
 const appPrefsKey='redser_app_prefs_v1';
-let appPrefs={compactChats:false,confirmSignOut:true};
+let appPrefs={compactChats:false,confirmSignOut:true,plective:false};
 try{appPrefs={...appPrefs,...JSON.parse(localStorage.getItem(appPrefsKey)||'{}')}}catch(e){}
-$('compactChats').checked=!!appPrefs.compactChats;$('confirmSignOut').checked=appPrefs.confirmSignOut!==false;
-function saveAppPrefs(){appPrefs={compactChats:$('compactChats').checked,confirmSignOut:$('confirmSignOut').checked};localStorage.setItem(appPrefsKey,JSON.stringify(appPrefs));$('appSettingsMessage').textContent='Настройки приложения сохранены.';$('appSettingsMessage').className='message ok'}
-['compactChats','confirmSignOut'].forEach(id=>$(id).addEventListener('change',saveAppPrefs));
+$('compactChats').checked=!!appPrefs.compactChats;$('confirmSignOut').checked=appPrefs.confirmSignOut!==false;$('plectiveMode').checked=!!appPrefs.plective;
+function saveAppPrefs(){appPrefs={compactChats:$('compactChats').checked,confirmSignOut:$('confirmSignOut').checked,plective:$('plectiveMode').checked};localStorage.setItem(appPrefsKey,JSON.stringify(appPrefs));$('appSettingsMessage').textContent='Настройки приложения сохранены.';$('appSettingsMessage').className='message ok'}
+['compactChats','confirmSignOut','plectiveMode'].forEach(id=>$(id).addEventListener('change',saveAppPrefs));
 $('signOut').onclick=()=>{if(appPrefs.confirmSignOut&&!confirm('Выйти из аккаунта Redser?'))return;signOut(auth)};
 const themeKey='redser_theme_v1';
 const themePresets={
