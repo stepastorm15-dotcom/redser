@@ -77,7 +77,7 @@ function snakeStep(to){
  saveUndo();
  let next,parts=snakePieces.map(p=>({...p}));
  if(captured&&captured.team!==snakeTeam){next=[to,...snakeBody];parts.push({...captured,team:snakeTeam});capturedPieces.push({...captured})}
- else if(ownBody){next=[to,...snakeBody.filter(sq=>sq!==to)]}
+ else if(ownBody){const segment=snakeBody.indexOf(to);next=[to,...snakeBody.filter(sq=>sq!==to)];parts=[parts[segment],...parts.filter((p,i)=>i!==segment)]}
  else{next=[to,...snakeBody.slice(0,-1)]}
  const oldBody=[...snakeBody];for(const sq of oldBody)board[sq]=null;
  snakeBody=next;snakePieces=parts.slice(0,snakeBody.length);
