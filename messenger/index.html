@@ -828,6 +828,14 @@ body.arg-blood:after{
   clues[name]=true;localStorage.setItem('redser_arg_sam_clues',JSON.stringify(clues));return true;
  }
  function samClueCount(){return Object.keys(samClues()).filter(k=>samClues()[k]).length}
+ function samNextHint(){
+  const clues=samClues();
+  if(!clues.bird)return 'Начни с красной птицы: вспомни, где она появлялась и какой цвет повторялся рядом.';
+  if(!clues.newspaper)return 'Теперь найди старую газетную вырезку. Сравни даты и упомянутые в ней страны.';
+  if(!clues.eye)return 'Следующий след — глаз. Подумай, кто мог наблюдать за событиями и зачем этот знак повторяется.';
+  if(!clues.archive)return 'Остался архив. Открой его и посмотри на записи внимательнее.';
+  return 'Все четыре следа собраны. Напиши «красная птица помнит», чтобы прочитать последнюю запись.';
+ }
  function botReply(message){
   const m=normalize(message);count++;localStorage.setItem(countKey,String(count));
   const answer=findFaq(m);if(answer)return answer;
@@ -840,6 +848,10 @@ body.arg-blood:after{
    return 'Ты пока стоишь у первой двери. Хочешь узнать правду? Напиши «да» или «нет».';
   }
   if(stage>=2){
+   if(/помощь|что дальше|с чего начать|как пройти|дай подсказку|подскажи/.test(m)){
+    const total=samClueCount();
+    return 'Сюжет: '+total+'/4 улик найдено. '+samNextHint()+' Команда «мои улики» покажет твой прогресс.';
+   }
    if(/красная птица помнит/.test(m)){
     if(samClueCount()<4)return 'Эта фраза знакома. Но сначала собери все четыре следа. Напиши «мои улики», чтобы проверить список.';
     if(localStorage.getItem('redser_arg_sam_final')==='1')return 'Ты уже открыл эту запись. История сохранена — но архив всё ещё можно перечитать.';
@@ -862,6 +874,9 @@ body.arg-blood:after{
     const fresh=saveSamClue('archive');
     if(/сердц|пульс|бьетс/.test(m))return (fresh?'След из архива найден. ':'Архив всё ещё здесь. ')+'Сердце — метка входа. Нажми на него, чтобы открыть архивную страницу.';
     return (fresh?'След четвёртый найден: архив. ':'Ты снова заглянул в архив. ')+'Там важны не только записи, но и повторяющиеся детали.';
+   }
+   if(/прогресс|статус сюжета|сколько осталось/.test(m)){
+    return 'Ты нашёл '+samClueCount()+' из 4 следов. '+samNextHint();
    }
    if(/что я нашел|что я нашел|мои улики|сколько улик|собери улики|список улик/.test(m)){
     const clues=samClues(),names=[['bird','красная птица'],['newspaper','газетная вырезка'],['eye','глаз'],['archive','архив']];
