@@ -201,3 +201,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .restaurant-spot{margin:10px 0 0;padding:10px 12px;border:1px solid #d6b14b88;border-radius:10px;background:#1b2820;text-align:center}
 .restaurant-spot>b{display:block;color:#fff0d9;font-size:15px}.restaurant-spot>small{display:block;color:#d9c3a0;font-size:11px}.restaurant-spot p{margin:7px 0;color:#e3ecdf;font-size:12px}
 @media(max-width:420px){.board.restaurant-expanded{aspect-ratio:2/3}.board.restaurant-expanded>.restaurant-cell{font-size:clamp(8px,2.1vw,12px);padding:1px}}
+
+
+/* Snake mode: a broad green connector follows the actual locations of the team pieces. */
+.board{position:relative}
+.snake-path-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.snake-path-line{fill:none;stroke:#21c45b;stroke-width:.34;stroke-linecap:round;stroke-linejoin:round;opacity:.82;filter:drop-shadow(0 0 2px #0a6b31)}
+.board>.sq{z-index:3}
