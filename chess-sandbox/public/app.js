@@ -410,7 +410,7 @@ function restaurantBotTurn(){
    restaurantRaiders[entryCell]=attacker;if(!restaurantBotRiskRolled){restaurantBotRiskRolled=true;restaurantBotLossPending=Math.random()<risk}spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:"white",hp:100};
    restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
   }else if(live.length){
-   const [key,actor]=live.sort((a,b)=>(b[1].hp??100)-(a[1].hp??100))[0],from=Number(key);
+   const injured=live.filter(([,p])=>(p.hp??100)<=50);const candidates=injured.length?injured:live;const [key,actor]=candidates.sort((a,b)=>injured.length?(a[1].hp??100)-(b[1].hp??100):(b[1].hp??100)-(a[1].hp??100))[0],from=Number(key);
    const capturedBlack=capturedPieces.filter(p=>p?.team==="black"),shouldBuy=(actor.hp??100)<=50;
    let targetIndex=shouldBuy?28:-1;
    const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
