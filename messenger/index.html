@@ -1636,6 +1636,25 @@ onAuthStateChanged(auth, async user => {
   profileAvatar.style.backgroundSize='cover';
   profileAvatar.style.backgroundPosition='center';
   if(user){
+    // Ensure every signed-in account has a searchable public profile.
+    // New-contact and group-member discovery both query this collection.
+    getDoc(doc(db,'publicProfiles',user.uid)).then(profileSnap=>{
+      if(authGeneration!==redserAuthGeneration||activeUser?.uid!==user.uid||profileSnap.exists())return;
+      const fallbackName=(user.displayName||user.email?.split('@')[0]||'Пользователь Redser').trim().slice(0,50)||'Пользователь Redser';
+      return setDoc(doc(db,'publicProfiles',user.uid),{
+        email:user.email||'',
+        displayName:fallbackName,
+        updatedAt:serverTimestamp(),
+        emailVisible:false,
+        chatConsent:false,
+        notificationsEnabled:true
+      });
+    }).catch(error=>{
+      if(authGeneration===redserAuthGeneration&&activeUser?.uid===user.uid){
+        notice.textContent='Не удалось зарегистрировать профиль ('+(error?.code||'ошибка')+'). Проверь правила publicProfiles.';
+      }
+      console.error('Redser public profile registration:',error);
+    });
     redserEmailLookupKey(user.email).then(key=>setDoc(doc(db,'contactLookup',key),{
       uid:user.uid,displayName:user.displayName||'Пользователь Redser',updatedAt:serverTimestamp()
     },{merge:true})).catch(error=>console.warn('Redser email lookup registration:',error));
