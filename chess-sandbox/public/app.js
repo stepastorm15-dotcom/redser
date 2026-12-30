@@ -328,9 +328,9 @@ function finishTurn(){
 }
 const pieceValue={pawn:100,knight:320,bishop:335,rook:500,queen:900,king:20000,rider:350,archer:240};
 function archerShotTarget(pos,from,side){
-  const step=side==="white"?-8:8;
+  const step=side==="white"?-8:side==="black"?8:side==="green"?1:-1;
   for(let to=from+step;to>=0&&to<64;to+=step){
-    if(Math.floor(to/8)<0||Math.floor(to/8)>7)break;
+    if(side==="green"&&to%8===0||side==="red"&&to%8===7)break;
     if(pos[to])return to;
   }
   return -1;
