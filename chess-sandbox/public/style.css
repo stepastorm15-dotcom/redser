@@ -259,3 +259,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 
 .restaurant-cell{appearance:none;cursor:pointer;font:inherit}.restaurant-cell.restaurant-selected{outline:3px solid #21c45b;outline-offset:-4px;box-shadow:inset 0 0 0 3px #ffffffaa}.restaurant-cell.restaurant-occupied{font-size:clamp(18px,3vw,30px);text-shadow:0 1px 3px #fff}
+
+/* Restaurant raid ending cutscene: an animated police arrival banner. */
+.restaurant-cutscene{display:none;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px;padding:10px;border:1px solid #e5c46b;border-radius:10px;background:linear-gradient(110deg,#172b25,#263d32);color:#fff;text-align:center;overflow:hidden}
+.restaurant-cutscene.active{display:flex;animation:raid-scene-in .45s ease-out both}
+.restaurant-cutscene b{font-size:14px;letter-spacing:.04em}
+.restaurant-cutscene small{flex-basis:100%;font-size:11px;color:#f0dfc2}
+.restaurant-cutscene .police-car{display:inline-block;font-size:30px;animation:police-arrive 1.15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes police-arrive{0%{transform:translateX(-150px) scale(.7);opacity:0}65%{transform:translateX(8px) scale(1.08);opacity:1}100%{transform:translateX(0) scale(1);opacity:1}}
+@keyframes raid-scene-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
