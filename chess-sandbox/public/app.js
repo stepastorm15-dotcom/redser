@@ -73,7 +73,7 @@ function restaurantCookTurn(){
   const target=targets[0],dx=Math.sign(target.index%8-from%8),dy=Math.sign(Math.floor(target.index/8)-Math.floor(from/8));
   if(Math.max(Math.abs(target.index%8-from%8),Math.abs(Math.floor(target.index/8)-Math.floor(from/8)))<=1){
    const hp=Math.max(0,(target.piece.hp??100)-10);target.piece.hp=hp;
-   if(hp===0){capturedPieces.push({...target.piece});delete restaurantRaiders[target.index];restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
+   if(hp===0){capturedPieces.push({...target.piece});delete restaurantRaiders[target.index];if(restaurantSelected===target.index)restaurantSelected=-1;restaurantNote="Повар ударил на 10 HP: фигура выбыла из рейда."}
    else restaurantNote="Повар атаковал! У налётчика осталось "+hp+" HP.";
   }else{
    const goalCells=new Set();
@@ -93,6 +93,13 @@ function restaurantCookTurn(){
    }
    if(goal>=0){let step=goal;while(prev.get(step)!==from&&prev.get(step)!==-1)step=prev.get(step);if(prev.get(step)===from){delete restaurantRaiders[from];restaurantRaiders[step]=cook}}
   }
+ }
+ const raidersStillInside=Object.values(restaurantRaiders).some(p=>p&&p.team!==restaurantTeam&&p.type!=="cook"&&p.type!=="boss"&&p.type!=="manager");
+ const raidersStillOnBoard=board.some(p=>p&&p.team!==restaurantTeam);
+ if(!raidersStillInside&&!raidersStillOnBoard){
+  restaurantPhase="raid-lost";restaurantSelected=-1;
+  restaurantNote="Все налётчики выбыли. Повара защитили ресторан.";
+  return;
  }
  if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")){
   if(!["boss","raid-won","manager-arrested","raid-lost"].includes(restaurantPhase)){
