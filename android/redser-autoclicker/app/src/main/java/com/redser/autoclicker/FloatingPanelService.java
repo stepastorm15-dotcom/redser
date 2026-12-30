@@ -20,6 +20,7 @@ public class FloatingPanelService extends Service {
     private TextView status, shortsButton;
     private long interval=1000;
     private long shortsDuration=350;
+    private final Runnable shortsTask=()->performShortsSwipe();
 
     static class Point { float x,y; Point(float a,float b){x=a;y=b;} }
     static class Swipe { float x1,y1,x2,y2; long duration,delay; View startMarker,endMarker; Swipe(float a,float b,float c,float d,long e,long f){x1=a;y1=b;x2=c;y2=d;duration=e;delay=f;} }
@@ -43,7 +44,7 @@ public class FloatingPanelService extends Service {
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(14,12,14,12);box.setBackground(round(0xE6202633,24));
         TextView head=text("＋ REDSER AUTOCLICKER",18);box.addView(head);
         Button play=button("▶  Старт / Пауза");box.addView(play);
-        Button shorts=button(shortsMode?"⏸  Автопролистывание Shorts: ВКЛ":"▶  Автопролистывание Shorts: ВЫКЛ");box.addView(shorts);
+        Button shorts=button(shortsMode?"⏸  Автосвайп Shorts: ВКЛ":"▶  Автосвайп Shorts: ВЫКЛ");box.addView(shorts);
         shortsButton=text("",14);
         Button addTap=button("＋  Добавить клик");box.addView(addTap);
         Button addSwipe=button("↕  Добавить свайп");box.addView(addSwipe);
@@ -57,9 +58,9 @@ public class FloatingPanelService extends Service {
         addTap.setOnClickListener(v->{if(taps.size()<100){int[] xy=new int[2];bubble.getLocationOnScreen(xy);taps.add(new Point(xy[0]+34,xy[1]+34));refreshStatus();}});
         addSwipe.setOnClickListener(v->addSwipeMarkers());
         remove.setOnClickListener(v->removeLastSwipe());
-        shorts.setOnClickListener(v->{shortsMode=!shortsMode;shorts.setText(shortsMode?"⏸  Автопролистывание Shorts: ВКЛ":"▶  Автопролистывание Shorts: ВЫКЛ");if(shortsMode){stopRun();if(status!=null)status.setText("Жду окончания Shorts в YouTube…");}else if(status!=null)refreshStatus();});
+        shorts.setOnClickListener(v->{shortsMode=!shortsMode;shorts.setText(shortsMode?"⏸  Автосвайп Shorts: ВКЛ":"▶  Автосвайп Shorts: ВЫКЛ");if(shortsMode){stopRun();performShortsSwipe();if(status!=null)status.setText("Автосвайп работает. Закрытие панели его не остановит.");}else{handler.removeCallbacks(shortsTask);if(status!=null)refreshStatus();}});
         play.setOnClickListener(v->{if(running){running=false;handler.removeCallbacks(runTask);play.setText("▶  Старт / Пауза");}else{shortsMode=false;shorts.setText("▶  Автопролистывание Shorts: ВЫКЛ");running=true;sequenceIndex=0;play.setText("Ⅱ  Пауза");runNext();}});
-        close.setOnClickListener(v->{stopRun();shortsMode=false;if(panel!=null){wm.removeView(panel);panel=null;}expanded=false;});
+        close.setOnClickListener(v->{if(panel!=null){wm.removeView(panel);panel=null;}expanded=false;});
         panel=box;WindowManager.LayoutParams p=params();p.gravity=Gravity.TOP|Gravity.START;p.x=55;p.y=150;wm.addView(panel,p);
     }
     private void refreshStatus(){if(status!=null)status.setText("Клики: "+taps.size()+"/100   Свайпы: "+swipes.size()+"/100");}
@@ -83,14 +84,17 @@ public class FloatingPanelService extends Service {
     private void removeLastSwipe(){if(swipes.isEmpty())return;Swipe s=swipes.remove(swipes.size()-1);if(s.startMarker!=null)wm.removeView(s.startMarker);if(s.endMarker!=null)wm.removeView(s.endMarker);refreshStatus();}
     private void stopRun(){running=false;handler.removeCallbacks(runTask);}
     private final Runnable runTask=()->runNext();
-    private void advanceShorts(){
+    private void advanceShorts(){ if(shortsMode)performShortsSwipe(); }
+    private void performShortsSwipe(){
         if(!shortsMode)return;
-        GestureService g=GestureService.get();if(g==null){if(status!=null)status.setText("Включи службу специальных возможностей");return;}
-        long duration=350;
-        if(speedInput!=null)duration=readValue(speedInput,350,80,10000);
+        GestureService g=GestureService.get();
+        if(g==null){if(status!=null)status.setText("Включи службу специальных возможностей");handler.postDelayed(shortsTask,1500);return;}
+        long duration=speedInput!=null?readValue(speedInput,350,80,10000):350;
+        long delay=delayInput!=null?readValue(delayInput,1000,250,60000):1000;
         int w=screenWidth(),h=screenHeight();
         g.swipe(w*.5f,h*.80f,w*.5f,h*.30f,duration);
-        if(status!=null)status.setText("Shorts: обнаружен конец ролика — листаю");
+        if(status!=null)status.setText("Автосвайп включён · интервал "+delay+" мс");
+        handler.removeCallbacks(shortsTask);handler.postDelayed(shortsTask,delay);
     }
     private void runNext(){
         if(!running)return;GestureService g=GestureService.get();if(g==null){stopRun();if(status!=null)status.setText("Включи службу специальных возможностей");return;}
@@ -101,6 +105,6 @@ public class FloatingPanelService extends Service {
         handler.postDelayed(runTask,wait);
     }
     @Override public int onStartCommand(Intent i,int f,int id){return START_STICKY;}
-    @Override public void onDestroy(){active=null;stopRun();if(bubble!=null)wm.removeView(bubble);if(panel!=null)wm.removeView(panel);for(Swipe s:swipes){if(s.startMarker!=null)wm.removeView(s.startMarker);if(s.endMarker!=null)wm.removeView(s.endMarker);}super.onDestroy();}
+    @Override public void onDestroy(){active=null;stopRun();shortsMode=false;handler.removeCallbacks(shortsTask);if(bubble!=null)wm.removeView(bubble);if(panel!=null)wm.removeView(panel);for(Swipe s:swipes){if(s.startMarker!=null)wm.removeView(s.startMarker);if(s.endMarker!=null)wm.removeView(s.endMarker);}super.onDestroy();}
     @Override public IBinder onBind(Intent i){return null;}
 }
