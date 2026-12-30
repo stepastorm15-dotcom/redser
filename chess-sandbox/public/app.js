@@ -431,7 +431,7 @@ function restaurantBotTurn(){
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   if(restaurantBotTurn())return;
-  botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.01},strong:{depth:2,blunder:.27},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.01};
+  botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:0},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.01};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
   for(const m of moves){const state=applyBotMove(root,m);let score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);if(restaurantEnabled&&restaurantTeam==="white"){const entryDist=pos=>{let best=99;for(let i=0;i<64;i++)if(pos[i]?.team==="black")for(const e of [35,36])best=Math.min(best,Math.max(Math.abs(i%8-e%8),Math.abs(Math.floor(i/8)-Math.floor(e/8))));return best};score+=(entryDist(root.board)-entryDist(state.board))*85;}ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
   if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
