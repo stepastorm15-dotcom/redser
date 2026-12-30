@@ -157,7 +157,7 @@ function chooseAIMove(room,moves){
 function newRoom(code,m) {
   const count=[2,3,4].includes(Number(m.teamCount))?Number(m.teamCount):4;
   const ai=validAI(m.ai)?{...EMPTY_AI(),...m.ai}:EMPTY_AI();
-  return {code,board:validBoard(m.board)?copyBoard(m.board):null,dead:[],active:"white",teamCount:count,ai,players:[],ownerId:null,enPassant:null,castleRights:validBoard(m.board)?rightsFor(m.board):null,castleHistoryStarted:false};
+  return {code,board:validBoard(m.board)?copyBoard(m.board):null,dead:[],active:"white",teamCount:count,ai,players:[],ownerId:null,enPassant:null,castleRights:validBoard(m.board)?rightsFor(m.board):null,castleHistoryStarted:false,boardResetAt:0};
 }
 export default {
   async fetch(request,env) {
@@ -173,7 +173,7 @@ export class ChessRoom extends DurableObject {
   constructor(ctx,env){super(ctx,env);this.ctx=ctx}
   async room(){return await this.ctx.storage.get("room")||null}
   send(ws,m){try{ws.send(JSON.stringify(m))}catch{}}
-  snapshot(r){return {serverAI:true,board:r.board,dead:r.dead,active:r.active,teamCount:r.teamCount,ai:r.ai,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:r.castleHistoryStarted,players:r.players.map(p=>({name:p.name,team:p.team,owner:p.id===r.ownerId}))}}
+  snapshot(r){return {serverAI:true,board:r.board,dead:r.dead,active:r.active,teamCount:r.teamCount,ai:r.ai,epTarget:r.enPassant?.target??-1,castleRights:r.castleRights,castleHistoryStarted:r.castleHistoryStarted,boardResetAt:r.boardResetAt||0,players:r.players.map(p=>({name:p.name,team:p.team,owner:p.id===r.ownerId}))}}
   broadcast(r,type,extra={}){for(const ws of this.ctx.getWebSockets()){const a=ws.deserializeAttachment()||{};this.send(ws,{type,...extra,owner:a.id===r.ownerId})}}
   async fetch(request){if(request.headers.get("Upgrade")!=="websocket")return new Response("Expected WebSocket",{status:426});const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);return new Response(null,{status:101,webSocket:client})}
   async webSocketMessage(ws,raw){
@@ -197,7 +197,7 @@ export class ChessRoom extends DurableObject {
       if(!validBoard(m.board)||!validDead(m.dead||[]))return;
       r.board=copyBoard(m.board);r.dead=m.dead||[];const inferred=rightsFor(r.board);
       if(!r.castleHistoryStarted||!r.castleRights)r.castleRights=inferred;else for(const k of Object.keys(r.castleRights))r.castleRights[k]=r.castleRights[k]&&inferred[k];
-      r.active=TEAMS.includes(m.active)?m.active:"white";r.enPassant=null;await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return;
+      r.active=TEAMS.includes(m.active)?m.active:"white";r.enPassant=null;if(Number.isFinite(m.boardResetAt)&&m.boardResetAt>0)r.boardResetAt=Math.max(r.boardResetAt||0,m.boardResetAt);await this.ctx.storage.put("room",r);this.broadcast(r,"state",{state:this.snapshot(r)});await this.scheduleAI(r);return;
     }
     if(m.type==="move"){
       if(meta.id===r.ownerId||player.team!==r.active||!validBoard(m.board)||!validDead(m.dead||[])||JSON.stringify([...m.dead].sort((a,b)=>a-b))!==JSON.stringify([...r.dead].sort((a,b)=>a-b)))return;
