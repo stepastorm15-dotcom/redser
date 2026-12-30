@@ -530,10 +530,10 @@ $("#botBtn").onclick=()=>{botEnabled=!botEnabled;botThinking=false;$("#botBtn").
   if(mode==="chess"&&(gameOver||p.team!==active||(botEnabled&&active==="black"))){alert("Сейчас нельзя использовать эту фигуру.");return}
   if(mode==="multi"&&!owner&&p.team!==team){alert("Можно стрелять только своим лучником.");return}
   if(p.reload>0||p.ammo<=0){alert("Лучник перезаряжается.");return}
-  const step=p.team==="white"?-8:8;
+  const step=p.team==="white"?-8:p.team==="black"?8:p.team==="green"?1:-1;
   let target=selected+step;
-  while(target>=0&&target<64&&Math.floor(target/8)>=0&&Math.floor(target/8)<8&&!board[target])target+=step;
-  if(target<0||target>=64||Math.floor(target/8)<0||Math.floor(target/8)>7){alert("На линии огня нет цели.");return}
+  while(target>=0&&target<64&&!(p.team==="green"&&target%8===0)&&!(p.team==="red"&&target%8===7)&&!board[target])target+=step;
+  if(target<0||target>=64||(p.team==="green"&&target%8===0)||(p.team==="red"&&target%8===7)){alert("На линии огня нет цели.");return}
   if(board[target]?.type==="king"&&mode==="chess"){alert("Короля нельзя брать: нужно поставить мат.");return}
   const next=board.slice();
   next[target]=null;
