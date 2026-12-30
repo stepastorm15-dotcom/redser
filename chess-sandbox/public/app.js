@@ -123,6 +123,7 @@ function restaurantOrder(){
   board[slot]={...piece};restored++;
  }
  restaurantNote="Заказ «Вкусно — и точка» готов! Один налётчик обменян на бургер и большую картошку. Возвращено фигур: "+restored+".";
+ restaurantCookTurn();active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
  $("#status").textContent=restaurantNote;renderCaptured();sync();render();
 }
 function restaurantCellClick(index){
@@ -152,6 +153,7 @@ function restaurantCellClick(index){
      if(mover.hp===0){delete restaurantRaiders[from];restaurantSelected=-1;restaurantNote="Босс контратаковал! Налётчик выбыл. У босса осталось "+target.hp+" HP."}
      else{restaurantSelected=from;restaurantNote="Налётчик нанёс боссу 10 урона. Босс: "+target.hp+" HP · налётчик: "+mover.hp+" HP."}
     }
+    active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
     $("#status").textContent=restaurantNote;sync();render();return;
    }
    if(target.type==="manager"){
@@ -163,7 +165,7 @@ function restaurantCellClick(index){
     target.hp=Math.max(0,(target.hp??50)-10);
     if(target.hp===0){delete restaurantRaiders[index];restaurantNote="Повар побеждён! Осталось поваров: "+Object.values(restaurantRaiders).filter(p=>p?.type==="cook").length}
     else restaurantNote="Удар по повару! У него осталось "+target.hp+" HP.";
-    restaurantSelected=-1;restaurantCookTurn();sync();render();return;
+    restaurantSelected=-1;restaurantCookTurn();active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;sync();render();return;
    }
    saveUndo();
    capturedPieces.push({...target});
@@ -184,6 +186,7 @@ function restaurantCellClick(index){
   const attacker={...board[selected]};
   if(guard){restaurantDefeatedGuards.push(index);capturedPieces.push({type:"rook",team:restaurantTeam});restaurantNote="Охранник побеждён. Проход открыт."; }
   restaurantRaiders[index]=attacker;board[selected]=null;selected=-1;restaurantSelected=index;spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:restaurantTeam,hp:100};restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
+  restaurantCookTurn();active=active===raidTeam?(restaurantTeam==="white"?"black":"white"):raidTeam;
   $("#status").textContent=restaurantNote||"Фигура вошла в ресторан.";
   sync();render();return;
  }
