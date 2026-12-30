@@ -554,6 +554,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAddContactScree
 document.getElementById('addContactForm').addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('addContactQuery'),button=document.getElementById('addContactSubmit'),error=document.getElementById('addContactError');const value=input.value.trim();if(!value){error.textContent='Введи имя или электронную почту.';return}button.disabled=true;button.textContent='Ищем…';error.textContent='';try{await startDirectChat(value);if(!document.getElementById('addContactScreen').hidden)error.textContent=notice.textContent||'Не удалось найти пользователя.';else closeAddContactScreen()}catch(err){console.error(err);error.textContent='Не удалось выполнить поиск. Попробуй ещё раз.'}finally{button.disabled=false;button.textContent='Найти пользователя'}});
 /* The new-chat dialog must live outside #contentPanel: on portrait phones that panel is hidden. */
 document.body.appendChild(document.getElementById('newChatMenu'));
+// Keep all full-screen creation dialogs outside responsive panels. Their ancestors
+// can be hidden or transformed in either phone orientation, blocking taps/submission.
+document.body.appendChild(document.getElementById('addContactScreen'));
+document.body.appendChild(document.getElementById('createGroupScreen'));
 function openNewChatMenu(){
  const menu=document.getElementById('newChatMenu');
  if(!menu)return;
