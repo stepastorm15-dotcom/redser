@@ -379,9 +379,59 @@ function inCheckWithState(state,side){
   const result=inCheck(state.board,side);
   board=liveBoard;epTarget=liveEp;castleRights=liveRights;return result;
 }
+function restaurantBotTurn(){
+ if(!botEnabled||!restaurantEnabled||mode!=="chess"||restaurantTeam!=="white"||active!=="black"||["raid-won","manager-arrested"].includes(restaurantPhase))return false;
+ const level=$("#botLevel")?.value||"genius",risk={human:.82,strong:.27,genius:.01}[level]??.01;
+ const ready=board.findIndex((p,i)=>p?.team==="black"&&Math.floor(i/8)===4&&[3,4].includes(i%8));
+ const current=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
+ if(!current.length&&ready<0)return false;
+ botThinking=true;
+ setTimeout(()=>{
+  const live=Object.entries(restaurantRaiders).filter(([,p])=>p?.team==="black"&&!["cook","boss","manager"].includes(p.type));
+  const entryCell=ready>=0?(ready%8===3?3:4):-1;
+  if(ready>=0&&restaurantDefeatedGuards.length<2&&!restaurantRaiders[entryCell]&&board[ready]?.team==="black"){
+   saveUndo();const attacker={...board[ready]};board[ready]=null;
+   if(!restaurantDefeatedGuards.includes(entryCell)){restaurantDefeatedGuards.push(entryCell);capturedPieces.push({type:"rook",team:"white"});restaurantNote="Бот победил охранника и вошёл в ресторан."}
+   restaurantRaiders[entryCell]=attacker;spawnRestaurantCooks();if(!restaurantRaiders[66])restaurantRaiders[66]={type:"manager",team:"white",hp:100};
+   restaurantPhase=restaurantDefeatedGuards.length>=2?"inside":"guards";
+  }else if(live.length){
+   const [key,actor]=live.sort((a,b)=>(a[1].hp??100)-(b[1].hp??100))[0],from=Number(key);
+   const capturedBlack=capturedPieces.filter(p=>p?.team==="black"),shouldBuy=(actor.hp??100)<=50&&capturedBlack.length>0;
+   let targetIndex=shouldBuy?28:-1;
+   const cooks=Object.entries(restaurantRaiders).filter(([,p])=>p?.type==="cook");
+   if(targetIndex<0&&cooks.length){
+    targetIndex=Number(cooks.sort((a,b)=>Math.max(Math.abs(Number(a[0])%8-from%8),Math.abs(Math.floor(Number(a[0])/8)-Math.floor(from/8)))-Math.max(Math.abs(Number(b[0])%8-from%8),Math.abs(Math.floor(Number(b[0])/8)-Math.floor(from/8))))[0][0]);
+   }else if(targetIndex<0)targetIndex=69;
+   const dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs(Math.floor(a/8)-Math.floor(b/8)));
+   if(level==="human"&&Math.random()<risk){targetIndex=[66,67].find(i=>dist(from,i)<=1&&!restaurantRaiders[i])??targetIndex;restaurantNote="Бот («Автор сайта») растерялся и выбрал плохой ход."}
+   else if(level==="strong"&&Math.random()<risk){targetIndex=[66,67].find(i=>dist(from,i)<=1&&!restaurantRaiders[i])??targetIndex}
+   else if(level==="genius"&&Math.random()<risk){restaurantNote="Бот «Играет как Леви» выбрал рискованный манёвр."}
+   if(from===28&&shouldBuy){
+    saveUndo();delete restaurantRaiders[from];let restored=0;
+    for(let i=0;i<capturedPieces.length&&restored<2;){if(capturedPieces[i]?.team==="black"){const slot=board.findIndex((p,n)=>!p&&!dead.has(n));if(slot<0)break;board[slot]={...capturedPieces[i]};capturedPieces.splice(i,1);restored++}else i++}
+    restaurantNote="Бот заказал бургер и большую картошку. Восстановлено фигур: "+restored+".";
+   }else if(dist(from,targetIndex)<=1&&restaurantRaiders[targetIndex]&&targetIndex!==from){
+    const target=restaurantRaiders[targetIndex];
+    if(target.type==="cook"){saveUndo();target.hp=Math.max(0,(target.hp??50)-10);if(target.hp===0)delete restaurantRaiders[targetIndex];restaurantNote="Бот атаковал повара. У повара осталось "+target.hp+" HP.";restaurantCookTurn()}
+    else if(target.type==="boss"&&restaurantPhase==="boss"){saveUndo();target.hp=Math.max(0,(target.hp??100)-10);actor.hp=Math.max(0,(actor.hp??100)-10);if(target.hp===0){delete restaurantRaiders[targetIndex];delete restaurantRaiders[from];restaurantPhase="raid-won";restaurantNote="Бот победил босса! РЕЙД УДАЛСЯ."}else if(actor.hp===0){delete restaurantRaiders[from];restaurantNote="Босс победил фигуру бота. У босса осталось "+target.hp+" HP."}else restaurantNote="Бот атаковал босса. Босс: "+target.hp+" HP."}
+   }else if(targetIndex===66||targetIndex===67){saveUndo();delete restaurantRaiders[from];restaurantPhase="manager-arrested";restaurantNote="Бот попался управляющему и проиграл рейд."}
+   else{
+    const goals=targetIndex===28?[targetIndex]:Array.from({length:72},(_,i)=>i).filter(i=>i!==66&&i!==67&&dist(i,targetIndex)===1);
+    const queue=[from],prev=new Map([[from,-1]]);let goal=-1;
+    for(let q=0;q<queue.length&&goal<0;q++){const at=queue[q];if(goals.includes(at)){goal=at;break}
+     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=at%8+dx,y=Math.floor(at/8)+dy,to=y*8+x;if(x<0||x>7||y<0||y>8||prev.has(to)||to===66||to===67||(restaurantRaiders[to]&&to!==targetIndex))continue;prev.set(to,at);queue.push(to)}
+    }
+    if(goal>=0&&goal!==from){let step=goal;while(prev.get(step)!==from&&prev.get(step)!==-1)step=prev.get(step);if(prev.get(step)===from){saveUndo();delete restaurantRaiders[from];restaurantRaiders[step]=actor;restaurantNote="Бот продвигается по ресторану."}}
+   }
+   if(!Object.values(restaurantRaiders).some(p=>p?.type==="cook")&&restaurantPhase!=="raid-won"&&restaurantPhase!=="manager-arrested"){restaurantPhase="boss";if(!restaurantRaiders[69])restaurantRaiders[69]={type:"boss",team:"white",hp:100}}
+  }
+  restaurantSelected=-1;active="white";botThinking=false;sync();render();if(["raid-won","manager-arrested"].includes(restaurantPhase))$("#status").textContent=restaurantNote;
+ },450);
+ return true;
+}
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
-  botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.045},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.3}}[level]||{depth:3,blunder:.045};
+  botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:.01},strong:{depth:2,blunder:.27},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.045};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
   for(const m of moves){const state=applyBotMove(root,m),score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
   if(!ranked.length){botThinking=false;$("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return}
@@ -402,7 +452,7 @@ function botMove(){
   }
   saveUndo();if(root.board[choice.m.to])capturedPieces.push({...root.board[choice.m.to]});recordMove(choice.m.from,choice.m.to,root.board[choice.m.from],root.board[choice.m.to],"black");
   lastMove={from:choice.m.from,to:choice.m.to};board=choice.state.board;epTarget=choice.state.epTarget;castleRights=choice.state.castleRights;active="white";botThinking=false;finishTurn();
-  const labels={genius:"Гений",strong:"Сильный",human:"Тупой — автор сайта"};
+  const labels={genius:"Гений · играет как Леви",strong:"Нормальный",human:"Глупый — автор сайта"};
   if(!gameOver)$("#status").textContent="Бот («"+labels[level]+"») сделал ход. Твой ход.";render();
 }
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{const requested=b.dataset.mode;mode=requested==="battle"?"chess":requested;if(requested==="battle"){botEnabled=true;active="white";gameOver=false;botThinking=false;selected=-1}else if(botEnabled){botEnabled=false;botThinking=false}$("#botBtn").textContent=botEnabled?"Завершить битву":"Начать битву";document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x.dataset.mode===(botEnabled&&mode==="chess"?"battle":mode)));$("#lobby").classList.toggle("hidden",mode!=="multi");$("#status").textContent=mode==="multi"?"Онлайн-режим":mode==="chess"?(botEnabled?"Битва против ИИ · ты играешь белыми":"Классические шахматы"):"Локальная песочница";tool="move";document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x.dataset.tool==="move"));render();if(mode==="chess"&&botEnabled&&active==="black")setTimeout(botMove,350)});document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;selected=-1;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b))});$("#turnBtn").onclick=()=>{const previous=active;tickArcherReload(board,previous);active=nextOccupiedTeam(previous);sync();render()};
