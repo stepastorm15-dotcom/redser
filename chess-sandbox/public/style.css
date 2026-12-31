@@ -580,3 +580,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .piece-sprite.rider.white{background-position:0 0}.piece-sprite.rider.black{background-position:33.3333% 0}.piece-sprite.rider.red{background-position:66.6667% 0}.piece-sprite.rider.green{background-position:100% 0}
 .piece-sprite.archer.white{background-position:0 100%}.piece-sprite.archer.black{background-position:33.3333% 100%}.piece-sprite.archer.red{background-position:66.6667% 100%}.piece-sprite.archer.green{background-position:100% 100%}
 .captured-piece.piece-sprite{width:26px;height:26px;flex:0 0 26px;background-size:400% 200%;}
+
+/* Additional chess-sandbox pieces: compact icon-like sprites and status cues. */
+.piece-eye,.piece-tower,.piece-crown,.piece-scales,.piece-flower,.piece-potion,.piece-trident,.piece-horn{font-size:clamp(20px,5.6vw,48px);font-weight:900;line-height:1;filter:drop-shadow(0 2px 1px #0005)}
+.sq:has(.piece-eye),.sq:has(.piece-tower),.sq:has(.piece-crown),.sq:has(.piece-scales),.sq:has(.piece-flower),.sq:has(.piece-potion),.sq:has(.piece-trident),.sq:has(.piece-horn){overflow:visible}
+.sq:has([data-frozen="true"]){filter:saturate(.45)}
