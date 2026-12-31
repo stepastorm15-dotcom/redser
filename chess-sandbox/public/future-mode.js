@@ -54,7 +54,7 @@ function useAbility(to){const from=selected,p=units[from];if(!p)return;let ok=fa
  else if(p.role==="cityCop"){if(units[to]?.team==="mafia"&&Math.max(Math.abs(xy(to).x-xy(from).x),Math.abs(xy(to).y-xy(from).y))<=2){units[to].stunned=1;finishAction();ok=true}}
  else if(p.role==="pistolCop")ok=shoot(from,to,false,2);
  if(!ok)$("#futureStatus").textContent="Эта цель недоступна для выбранной способности.";return ok}
-function clickCell(i){if(!active||ended)return;const p=units[i];if(p?.role==="wife"&&p.team==="mafia"&&turn==="mafia"&&!ability){wifeTap(i);if(tapCount<4){if(selected===i)selected=-1;else selected=i;render();return}}
+function clickCell(i){if(!active||ended)return;const p=units[i];if(p?.role==="wife"&&p.team==="mafia"&&turn==="mafia"&&!ability){wifeTap(i);if(tapCount===2||tapCount===0){selected=-1;render();return}selected=i;render();return}
  if(ability){useAbility(i);return}
  if(selected<0){if(p&&p.team===turn){selected=i;render()}return}
  if(selected===i){selected=-1;render();return}
