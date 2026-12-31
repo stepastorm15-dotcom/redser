@@ -570,3 +570,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .levi-final-beam{stroke:#ff1717;stroke-width:.025;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 2px #ff1717);animation:leviFinalBlast 3.6s ease-in-out both}
 @keyframes leviHaloAppear{0%{opacity:0;transform:translate(-50%,-20%) scale(.3)}35%{opacity:1;transform:translate(-50%,-115%) scale(1.25)}55%{transform:translate(-50%,-115%) scale(1)}100%{opacity:1}}
 @keyframes leviFinalBlast{0%,30%{opacity:0;stroke-width:.015}38%{opacity:1;stroke-width:.12}55%{opacity:1;stroke-width:.28}85%{opacity:1;stroke-width:.24}100%{opacity:0;stroke-width:.06}}
+
+/* SCP-096 — Скромник */
+.scp096-piece{display:flex;align-items:center;justify-content:center;font-size:clamp(23px,6.1vw,48px);line-height:1;filter:grayscale(.72) drop-shadow(0 2px 3px #0009);animation:scp096Breath 1.8s ease-in-out infinite alternate;}
+@keyframes scp096Breath{from{transform:translateY(1px) scale(.97)}to{transform:translateY(-2px) scale(1.04)}}
