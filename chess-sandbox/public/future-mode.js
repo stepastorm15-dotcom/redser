@@ -2,10 +2,10 @@
 "use strict";
 const $=s=>document.querySelector(s),SIZE=10,COUNT=100;
 let units=Array(COUNT).fill(null),selected=-1,turn="mafia",active=false,ended=false,ability="",winnerColor="white",forward={x:0,y:1},tapCount=0,tapTimer=0,hintTimer=0,turnNo=0,backupCooldown=0,history=[];
-const assets={businessman:"https://mint.gg/free-3d-models/png/low-poly-businessman-character.png?v=2026-12-18",police:"https://mint.gg/free-3d-models/png/low-poly-police-officer.png?v=2026-12-09",swat:"https://mint.gg/free-3d-models/png/low-poly-swat-officer.png?v=2026-12-18"};
+const assets={businessman:"https://mint.gg/free-3d-models/png/low-poly-businessman-character.png?v=2026-12-18",woman:"https://mint.gg/free-3d-models/png/low-poly-young-woman.png?v=2026-12-09",police:"https://mint.gg/free-3d-models/png/low-poly-police-officer.png?v=2026-12-09",swat:"https://mint.gg/free-3d-models/png/low-poly-swat-officer.png?v=2026-12-18"};
 const defs={
  boss:{name:"Босс мафии",asset:"businessman",team:"mafia",move:"king",ability:"Пистолет · выстрел вперёд"},
- wife:{name:"Жена босса",asset:"businessman",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
+ wife:{name:"Жена босса",asset:"woman",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
  fixer:{name:"Помощник по отмыванию",asset:"businessman",team:"mafia",move:"rook",ability:"Выстрел / телепортация"},
  truck:{name:"Бронированный грузовик",vehicle:"armored",team:"mafia",move:"bishop",ability:"Пулемёт по прямой"},
  agent:{name:"Спецагент мафии",asset:"swat",team:"mafia",move:"knight",ability:"Обмен местами"},
