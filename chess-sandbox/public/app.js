@@ -483,10 +483,11 @@ function legal(a,b,p){
 let futureMateStarted=false;
 function startFutureAfterMate(loser){
   if(mode!=="chess"||futureMateStarted||restaurantEnabled)return;
-  const winner=nextOccupiedTeam(loser),kingIndex=board.findIndex(p=>p?.type==="king"&&p.team===loser);
-  if(!["white","black","green","red"].includes(winner)||kingIndex<0)return;
+  const kingIndex=board.findIndex(p=>p?.type==="king"&&p.team===loser);
+  const winner=board[lastMove?.to]?.team||nextOccupiedTeam(loser);
+  if(!["white","black","green","red"].includes(winner)||winner===loser||kingIndex<0)return;
   futureMateStarted=true;
-  window.dispatchEvent(new CustomEvent("chess-king-captured",{detail:{board:board.map(p=>p?{...p}:null),winner,capturedIndex:kingIndex,loser}}));
+  window.dispatchEvent(new CustomEvent("chess-checkmate",{detail:{board:board.map(p=>p?{...p}:null),winner,capturedIndex:kingIndex,loser}}));
 }
 function finishTurn(){
   const side=active;if(board.some(q=>q?.team===side&&q.frozen>0)){for(const q of board)if(q?.team===side&&q.frozen>0)q.frozen=0;active=nextOccupiedTeam(side);$("#status").textContent="Команда пропускает ход: фигуры оглушены!";finishTurn();return}const moves=movesFor(board,side);
@@ -695,7 +696,7 @@ function botMove(){
   if(!ranked.length){
     botThinking=false;
     if(restaurantEnabled){active="white";$("#status").textContent="У бота нет шахматных ходов, но рейд продолжается. Твой ход." ;sync();render();return}
-    $("#status").textContent=inCheck(board,"black")?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;return
+    const botMated=inCheck(board,"black");$("#status").textContent=botMated?"Мат! Белые победили.":"У бота нет доступных ходов";gameOver=true;if(botMated)startFutureAfterMate("black");return
   }
   ranked.sort((a,b)=>b.score-a.score);
   let choice=ranked[0];
