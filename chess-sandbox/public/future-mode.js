@@ -78,7 +78,21 @@ function abilityButtons(){const p=units[selected],wrap=$("#futureAbilities");wra
 let scene3d=null,camera3d=null,renderer3d=null,raycaster3d=null,boardObjects=[],pieceObjects=[],selectedRing=null,resizeObserver3d=null,frame3d=0,orbit={theta:0.72,phi:0.88,radius:19},drag3d=null;
 const tileGroup=new Map();
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
-function box(parent,x,y,z,w,h,d,material,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const roundedGeometryCache=new Map();
+function roundedBoxGeometry(w,h,d){
+ const key=[w,h,d].map(v=>Number(v.toFixed(4))).join("|");
+ if(roundedGeometryCache.has(key))return roundedGeometryCache.get(key);
+ const radius=Math.min(w,d)*.13,bevel=Math.min(w,h,d)*.12;
+ const x=-w/2,z=-d/2,r=radius,shape=new THREE.Shape();
+ shape.moveTo(x+r,z);shape.lineTo(x+w-r,z);shape.quadraticCurveTo(x+w,z,x+w,z+r);
+ shape.lineTo(x+w,z+d-r);shape.quadraticCurveTo(x+w,z+d,x+w-r,z+d);
+ shape.lineTo(x+r,z+d);shape.quadraticCurveTo(x,z+d,x,z+d-r);
+ shape.lineTo(x,z+r);shape.quadraticCurveTo(x,z,x+r,z);
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth:Math.max(.001,h-2*bevel),bevelEnabled:bevel>.001,bevelSegments:3,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:5});
+ geometry.translate(0,0,-h/2+bevel);geometry.rotateX(-Math.PI/2);geometry.computeVertexNormals();
+ roundedGeometryCache.set(key,geometry);return geometry;
+}
+function box(parent,x,y,z,w,h,d,material,rx=0,ry=0,rz=0){const m=new THREE.Mesh(roundedBoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cyl(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 
@@ -138,8 +152,8 @@ function addCity(){
  box(scene3d,0,-.08,-5.18,10.7,.18,.28,curb);box(scene3d,0,-.08,5.18,10.7,.18,.28,curb);
  box(scene3d,-5.18,-.08,0,.28,.18,10.7,curb);box(scene3d,5.18,-.08,0,.28,.18,10.7,curb);
 
- for(let y=-5;y<5;y++)for(let x=-5;x<5;x++){const road=(x%4===0||y%4===0),m=new THREE.Mesh(new THREE.BoxGeometry(1.96,.08,1.96),road?((x+y)%2?roadA:roadB):sidewalk);m.position.set(x,-.18,y);m.receiveShadow=true;scene3d.add(m);boardObjects.push(m);if(road&&(x%4===0||y%4===0)){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.48),line);stripe.position.set(x,-.125,y);scene3d.add(stripe)}}
- for(let i=0;i<14;i++){const angle=i/14*Math.PI*2,dist=10+Math.random()*2,x=Math.cos(angle)*dist,z=Math.sin(angle)*dist,h=3+Math.random()*7,w=1.6+Math.random()*2,d=1.6+Math.random()*2,b=box(scene3d,x,h/2-.2,z,w,h,d,buildingMats[i%buildingMats.length]);b.castShadow=true;for(let yy=1;yy<h-.6;yy+=1.15)for(let xx=-w/2+.35;xx<w/2-.2;xx+=.65){const win=new THREE.Mesh(new THREE.BoxGeometry(.28,.35,.025),window);win.position.set(x+xx,yy,z-d/2-.02);scene3d.add(win)}}
+ for(let y=-5;y<5;y++)for(let x=-5;x<5;x++){const road=(x%4===0||y%4===0),m=new THREE.Mesh(roundedBoxGeometry(1.96,.08,1.96),road?((x+y)%2?roadA:roadB):sidewalk);m.position.set(x,-.18,y);m.receiveShadow=true;scene3d.add(m);boardObjects.push(m);if(road&&(x%4===0||y%4===0)){const stripe=new THREE.Mesh(roundedBoxGeometry(.07,.012,.48),line);stripe.position.set(x,-.125,y);scene3d.add(stripe)}}
+ for(let i=0;i<14;i++){const angle=i/14*Math.PI*2,dist=10+Math.random()*2,x=Math.cos(angle)*dist,z=Math.sin(angle)*dist,h=3+Math.random()*7,w=1.6+Math.random()*2,d=1.6+Math.random()*2,b=box(scene3d,x,h/2-.2,z,w,h,d,buildingMats[i%buildingMats.length]);b.castShadow=true;for(let yy=1;yy<h-.6;yy+=1.15)for(let xx=-w/2+.35;xx<w/2-.2;xx+=.65){const win=new THREE.Mesh(roundedBoxGeometry(.28,.35,.025),window);win.position.set(x+xx,yy,z-d/2-.02);scene3d.add(win)}}
  for(let x=-5;x<=5;x+=5)for(let z=-5;z<=5;z+=5){cyl(scene3d,x,.8,z,.055,.07,1.8,mat(0x252b2d));box(scene3d,x,1.75,z,.45,.07,.18,mat(0xe6d69c))}
 }
 function ensure3d(){
@@ -156,7 +170,7 @@ function ensure3d(){
 }
 function updateCamera(){if(!camera3d)return;camera3d.position.set(Math.sin(orbit.theta)*Math.sin(orbit.phi)*orbit.radius,Math.cos(orbit.phi)*orbit.radius,Math.cos(orbit.theta)*Math.sin(orbit.phi)*orbit.radius);camera3d.lookAt(0,0,0)}
 function animate3d(){frame3d=requestAnimationFrame(animate3d);const t=performance.now()*.001;pieceObjects.forEach((o,i)=>{o.position.y=.02+Math.sin(t*2+o.userData.bob)*.018;o.rotation.y+=.001});if(renderer3d)renderer3d.render(scene3d,camera3d)}
-function render3dPieces(){if(!ensure3d())return;for(const o of pieceObjects)scene3d.remove(o);pieceObjects=[];tileGroup.clear();for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const tile=new THREE.Mesh(new THREE.BoxGeometry(.94,.1,.94),mat((x+y)%2?0x42494a:0x666d68));tile.position.set(x-4.5,-.05,y-4.5);tile.userData.cell=idx(x,y);tile.receiveShadow=true;scene3d.add(tile);tileGroup.set(tile.uuid,tile)}
+function render3dPieces(){if(!ensure3d())return;for(const o of pieceObjects)scene3d.remove(o);pieceObjects=[];tileGroup.clear();for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const tile=new THREE.Mesh(roundedBoxGeometry(.94,.1,.94),mat((x+y)%2?0x42494a:0x666d68));tile.position.set(x-4.5,-.05,y-4.5);tile.userData.cell=idx(x,y);tile.receiveShadow=true;scene3d.add(tile);tileGroup.set(tile.uuid,tile)}
  units.forEach((u,i)=>{if(!u)return;const {x,y}=xy(i),piece=createPiece(u);piece.position.set(x-4.5,.02,y-4.5);piece.userData.cell=i;piece.userData.bob=Math.random()*6;scene3d.add(piece);pieceObjects.push(piece);piece.traverse(child=>{child.userData.cell=i})});
  if(selected>=0){const {x,y}=xy(selected);selectedRing.position.set(x-4.5,.015,y-4.5);selectedRing.visible=true}else selectedRing.visible=false;
 }
