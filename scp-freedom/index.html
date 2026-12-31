@@ -100,15 +100,49 @@ function person(c,x,y,kind,dir=0,phase=0,scale=1){
  if(!is173&&!is096){c.strokeStyle='#ffffff25';c.lineWidth=1;c.beginPath();c.moveTo(-7,-3);c.lineTo(-4,8);c.moveTo(7,-3);c.lineTo(4,8);c.stroke()}
  c.restore();
 }
+function concreteBackdrop(c,w,h){
+ c.fillStyle='#414943';c.fillRect(0,0,w,h);
+ // Внешняя сторона стен — сплошной бетон, без просматриваемого пространства.
+ for(let y=0;y<h;y+=34)for(let x=0;x<w;x+=42){
+  const n=((x*7+y*13)%11);
+  c.fillStyle=n<3?'#4b534c':n<6?'#39423d':'#444c46';c.fillRect(x,y,42,34);
+  c.strokeStyle='#252e29';c.lineWidth=1;c.strokeRect(x+.5,y+.5,41,33);
+  c.fillStyle='#69716855';c.fillRect(x+4,y+4,((x+y)%17)+5,1);
+ }
+}
+function roomDecal(c,x,y,type='drain'){
+ c.save();if(type==='drain'){c.fillStyle='#3c4540';c.beginPath();c.ellipse(x,y,14,8,0,0,6.3);c.fill();c.strokeStyle='#92988a';c.lineWidth=1.5;for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(x-9,y+i*2);c.lineTo(x+9,y+i*2);c.stroke()}}
+ else if(type==='warning'){c.fillStyle='#d5b45f';c.fillRect(x-19,y-5,38,10);c.fillStyle='#2d342f';for(let i=-2;i<=2;i++)c.fillRect(x+i*8,y-5,4,10)}
+ else{c.fillStyle='#59635b';c.fillRect(x-15,y-9,30,18);c.strokeStyle='#9da395';c.strokeRect(x-15,y-9,30,18);c.fillStyle='#242d28';c.fillRect(x-10,y-4,20,8)}
+ c.restore();
+}
 function drawRoom(c,w,h){
- floor(c,w,h);let m=30;wall(c,m,m,w-2*m,17);wall(c,m,h-m-17,w-2*m,17);wall(c,m,m,17,h-2*m);wall(c,w-m-17,m,17,h-2*m);
+ concreteBackdrop(c,w,h);let m=30;
+ c.save();c.beginPath();c.rect(m+17,m+17,w-2*(m+17),h-2*(m+17));c.clip();floor(c,w,h);c.restore();
+ // Толстые бетонные стены перекрывают всё, что находится снаружи камеры.
+ wall(c,m,m,w-2*m,34);wall(c,m,h-m-34,w-2*m,34);wall(c,m,m,34,h-2*m);wall(c,w-m-34,m,34,h-2*m);
+ roomDecal(c,w*.18,h*.43,'drain');roomDecal(c,w*.82,h*.58,'warning');
  const doorOpen=arrivalTime>0&&arrivalTime<3.6;
  prop(c,w*.43,m-1,w*.14,22,doorOpen?'#b18c68':'#42574b',doorOpen?'ДВЕРЬ ОТКРЫТА':'ДВЕРЬ');
  c.fillStyle='#e0c47e';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('SCP FOUNDATION · CONTAINMENT',w/2,m+45);
- if(state.scp==='049'){prop(c,w*.16,h*.24,112,58,'#806d58','КРОВАТЬ');prop(c,w*.34,h*.25,42,38,'#9b876c','ТУМБА');prop(c,w*.72,h*.2,72,100,'#594e43','ШКАФ')}
- else if(state.scp==='035'){prop(c,w*.4,h*.2,120,58,'#6e5945','ВИТРИНА');prop(c,w*.43,h*.18,64,28,'#c7c1ad','МАСКА')}
- else if(state.scp==='173'){prop(c,w*.17,h*.68,112,72,'#696f68','БЕТОННЫЙ БЛОК');prop(c,w*.72,h*.68,90,54,'#5e675f','КАМЕРА')}
- else{prop(c,w*.2,h*.7,92,55,'#727a72','ЛАВКА');prop(c,w*.72,h*.22,90,58,'#53645a','НАБЛЮДЕНИЕ')}
+ // Разные детали камер: вентиляция, кабель-каналы, светильники и маркировка.
+ prop(c,w*.08,m+54,54,24,'#59645c','ВЕНТ.');prop(c,w*.84,m+54,54,24,'#4c5851','КАМЕРА');
+ c.fillStyle='#c9c4a8';c.fillRect(w*.12,m+91,3,44);c.fillRect(w*.12+7,m+91,2,44);
+ c.fillStyle='#d7bd78';c.fillRect(w*.5-22,m+7,44,4);
+ roomDecal(c,w*.5,h*.83,'panel');
+ if(state.scp==='049'){
+  prop(c,w*.16,h*.24,112,58,'#806d58','КРОВАТЬ');prop(c,w*.34,h*.25,42,38,'#9b876c','ТУМБА');prop(c,w*.72,h*.2,72,100,'#594e43','ШКАФ');
+  prop(c,w*.17,h*.39,52,30,'#66746a','МЕД.ЯЩИК');prop(c,w*.82,h*.43,42,54,'#52645b','РАКОВИНА');roomDecal(c,w*.54,h*.72,'drain');
+ }else if(state.scp==='035'){
+  prop(c,w*.4,h*.2,120,58,'#6e5945','ВИТРИНА');prop(c,w*.43,h*.18,64,28,'#c7c1ad','МАСКА');
+  prop(c,w*.14,h*.24,62,70,'#6d6657','СТЕНД');prop(c,w*.75,h*.7,86,35,'#594f43','ТУМБА');roomDecal(c,w*.62,h*.45,'panel');
+ }else if(state.scp==='173'){
+  prop(c,w*.17,h*.68,112,72,'#696f68','БЕТОННЫЙ БЛОК');prop(c,w*.72,h*.68,90,54,'#5e675f','КАМЕРА');
+  prop(c,w*.14,h*.22,70,34,'#5d6860','ВЕНТИЛЯЦИЯ');prop(c,w*.76,h*.22,58,40,'#4b5750','ЩИТОК');roomDecal(c,w*.5,h*.72,'warning');
+ }else{
+  prop(c,w*.2,h*.7,92,55,'#727a72','ЛАВКА');prop(c,w*.72,h*.22,90,58,'#53645a','НАБЛЮДЕНИЕ');
+  prop(c,w*.16,h*.22,58,38,'#657168','ШКАФЧИК');prop(c,w*.76,h*.72,70,42,'#4d5a52','КОНТЕЙНЕР');roomDecal(c,w*.5,h*.73,'drain');
+ }
  if(arrivalTime>0&&arrivalTime<4.2){
   const t=arrivalTime,entryX=w/2,travel=Math.min(1,t/2.7),py=m+48+travel*118,px=entryX;
   // Two guards escort the new arrival through the open blast door, flanking and steering them inward.
