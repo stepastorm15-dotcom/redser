@@ -520,7 +520,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Deltarune Knight: large 2x2-cell sprite, levitation and roar particles. */
 .sq.dark-knight-anchor{z-index:6;overflow:visible}
-.dark-knight-piece{position:absolute;z-index:9;left:-50%;top:0;width:200%;height:200%;display:block;pointer-events:none;animation:darkKnightHover 1.45s ease-in-out infinite alternate}
+.dark-knight-piece{position:absolute;z-index:9;left:0;top:0;width:200%;height:200%;display:block;pointer-events:none;animation:darkKnightHover 1.45s ease-in-out infinite alternate}
 .dark-knight-piece img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px #000b)}
 .sq.dark-knight-eating .dark-knight-piece img{content:url("https://deltarune.wiki/images/Knight_battle_roaring.gif");animation:darkKnightRoar .8s steps(2,end) infinite}
 .sq.dark-knight-eating::before{content:"✦ · ✧ · ✦";position:absolute;z-index:12;left:-35%;right:-35%;top:8%;font-size:clamp(10px,2vw,18px);letter-spacing:.3em;color:#d9b8ff;text-shadow:0 0 8px #c28cff;animation:darkKnightParticles .8s ease-out both;pointer-events:none}
@@ -530,7 +530,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes darkKnightRoar{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @keyframes darkKnightParticles{0%{opacity:0;transform:translateY(14px) scale(.5)}35%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.35)}}
 
-.board.flipped .dark-knight-piece{top:auto;bottom:0}
+.board.flipped .dark-knight-piece{left:auto;right:0;top:auto;bottom:0}
 
 .dark-knight-piece::before,.dark-knight-piece::after{content:"";position:absolute;inset:0;background:url("https://deltarune.wiki/images/Knight_battle_afterimage.gif") center/contain no-repeat;opacity:.22;z-index:-1;pointer-events:none;animation:darkKnightEcho 1.2s ease-in-out infinite}
 .dark-knight-piece::after{opacity:.13;transform:translateY(-9%) scale(.96);animation-delay:-.6s}
