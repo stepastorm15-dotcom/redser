@@ -531,3 +531,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes darkKnightParticles{0%{opacity:0;transform:translateY(14px) scale(.5)}35%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.35)}}
 
 .board.flipped .dark-knight-piece{top:auto;bottom:0}
+
+.dark-knight-piece::before,.dark-knight-piece::after{content:"";position:absolute;inset:0;background:url("https://deltarune.wiki/wiki/Special:Redirect/file/Knight_battle_afterimage.gif") center/contain no-repeat;opacity:.22;z-index:-1;pointer-events:none;animation:darkKnightEcho 1.2s ease-in-out infinite}
+.dark-knight-piece::after{opacity:.13;transform:translateY(-9%) scale(.96);animation-delay:-.6s}
+.sq.dark-knight-slashing .dark-knight-piece img{content:url("https://deltarune.wiki/wiki/Special:Redirect/file/Knight_battle_slash.gif")}
+.sq.dark-knight-slashing .dark-knight-piece{animation:darkKnightSlash 1.3s ease-in-out both}
+@keyframes darkKnightEcho{0%,100%{opacity:.08;transform:translateY(-3%)}50%{opacity:.32;transform:translateY(6%)}}
+@keyframes darkKnightSlash{0%,100%{transform:translateY(0)}35%{transform:translateY(-3%) rotate(-7deg)}70%{transform:translateY(1%) rotate(5deg)}}
