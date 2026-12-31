@@ -572,5 +572,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes leviFinalBlast{0%,30%{opacity:0;stroke-width:.015}38%{opacity:1;stroke-width:.12}55%{opacity:1;stroke-width:.28}85%{opacity:1;stroke-width:.24}100%{opacity:0;stroke-width:.06}}
 
 /* SCP-096 — Скромник */
-.scp096-piece{display:flex;align-items:center;justify-content:center;font-size:clamp(23px,6.1vw,48px);line-height:1;filter:grayscale(.72) drop-shadow(0 2px 3px #0009);animation:scp096Breath 1.8s ease-in-out infinite alternate;}
+.scp096-piece{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;filter:drop-shadow(0 2px 3px #0009);animation:scp096Breath 1.8s ease-in-out infinite alternate;overflow:visible}.scp096-piece img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none}.captured-piece.scp096{width:26px;height:30px;display:inline-flex;align-items:center;justify-content:center}.captured-piece.scp096 img{width:100%;height:100%;object-fit:contain}
 @keyframes scp096Breath{from{transform:translateY(1px) scale(.97)}to{transform:translateY(-2px) scale(1.04)}}
