@@ -560,3 +560,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .levi-final-revenge{position:absolute;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;overflow:visible}
 .levi-final-beam{stroke:#ff1010;stroke-width:.34;stroke-linecap:round;filter:drop-shadow(0 0 4px #ff1717);animation:leviFinalBlast .78s ease-out both}
 @keyframes leviFinalBlast{0%{stroke-width:.02;opacity:0}18%{stroke-width:.48;opacity:1}72%{stroke-width:.3;opacity:1}100%{stroke-width:.08;opacity:0}}
+
+/* Levi's gentle halo and long, aimed final-revenge sequence */
+.board.levi-revenge-active .levi-piece::before,.board.levi-revenge-active .levi-piece::after{display:none!important;animation:none!important}
+.levi-final-scene{position:absolute;inset:0;z-index:45;pointer-events:none;overflow:visible}
+.levi-revenge-halo{position:absolute;z-index:3;width:7%;height:3.2%;min-height:5px;border:clamp(2px,.45vw,4px) solid #fff4a8;border-radius:50%;transform:translate(-50%,-115%);box-shadow:0 0 7px 3px #ffe66b,0 0 18px 6px #fff3a6;animation:leviHaloAppear 1.2s ease-out both}
+.levi-revenge-halo:before{content:"";position:absolute;left:50%;top:50%;width:180%;height:180%;border-radius:50%;border:1px solid #fff8cc;transform:translate(-50%,-50%);opacity:.8}
+.levi-final-revenge{position:absolute;inset:0;width:100%;height:100%;z-index:4;overflow:visible}
+.levi-final-beam{stroke:#ff1717;stroke-width:.025;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 2px #ff1717);animation:leviFinalBlast 3.6s ease-in-out both}
+@keyframes leviHaloAppear{0%{opacity:0;transform:translate(-50%,-20%) scale(.3)}35%{opacity:1;transform:translate(-50%,-115%) scale(1.25)}55%{transform:translate(-50%,-115%) scale(1)}100%{opacity:1}}
+@keyframes leviFinalBlast{0%,30%{opacity:0;stroke-width:.015}38%{opacity:1;stroke-width:.12}55%{opacity:1;stroke-width:.28}85%{opacity:1;stroke-width:.24}100%{opacity:0;stroke-width:.06}}
