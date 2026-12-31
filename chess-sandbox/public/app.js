@@ -480,12 +480,20 @@ function legal(a,b,p){
   const hasKing=next.some(q=>q?.type==="king"&&q.team===p.team);
   return (!hasKing||!inCheck(next,p.team))&&(p.type!=="king"||Math.abs(b-a)!==2||canCastle(a,b,p));
 }
+let futureMateStarted=false;
+function startFutureAfterMate(loser){
+  if(mode!=="chess"||futureMateStarted||restaurantEnabled)return;
+  const winner=nextOccupiedTeam(loser),kingIndex=board.findIndex(p=>p?.type==="king"&&p.team===loser);
+  if(!["white","black","green","red"].includes(winner)||kingIndex<0)return;
+  futureMateStarted=true;
+  window.dispatchEvent(new CustomEvent("chess-king-captured",{detail:{board:board.map(p=>p?{...p}:null),winner,capturedIndex:kingIndex,loser}}));
+}
 function finishTurn(){
   const side=active;if(board.some(q=>q?.team===side&&q.frozen>0)){for(const q of board)if(q?.team===side&&q.frozen>0)q.frozen=0;active=nextOccupiedTeam(side);$("#status").textContent="Команда пропускает ход: фигуры оглушены!";finishTurn();return}const moves=movesFor(board,side);
   // В рейде шахматный мат не должен завершать отдельную миссию в ресторане.
   if(!moves.length&&restaurantEnabled){
     $("#status").textContent=restaurantNote||"Продолжай рейд в ресторане.";
-  }else if(!moves.length){gameOver=true;const names={white:"белых",black:"чёрных",green:"зелёных",red:"красных"};$("#status").textContent=inCheck(board,side)?"Мат! Нет ходов у "+names[side]+" команды.":"Пат! Нет доступных ходов у "+names[side]+" команды."}
+  }else if(!moves.length){gameOver=true;const names={white:"белых",black:"чёрных",green:"зелёных",red:"красных"};const mate=inCheck(board,side);$("#status").textContent=mate?"Мат! Нет ходов у "+names[side]+" команды.":"Пат! Нет доступных ходов у "+names[side]+" команды.";if(mate)startFutureAfterMate(side)}
   else if(inCheck(board,side))$("#status").textContent="Шах "+({white:"белому",black:"чёрному",green:"зелёному",red:"красному"}[side]||"")+" королю!";
   else $("#status").textContent=botEnabled?"Против бота · твой ход":"Ход "+({white:"белых",black:"чёрных",green:"зелёных",red:"красных"}[side]||side);
 }
