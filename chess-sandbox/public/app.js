@@ -401,7 +401,7 @@ if(tool==="move"&&selected>=0&&board[selected]?.type==="cat"&&catAiming&&catLase
   const dx=b%8-a%8,dy=Math.floor(b/8)-Math.floor(a/8),x=Math.abs(dx),y=Math.abs(dy);
   const forward=p.team==="white"?{x:0,y:-1}:p.team==="black"?{x:0,y:1}:p.team==="green"?{x:1,y:0}:{x:-1,y:0};
   if(a===b||board[b]?.team===p.team)return false;
-  if(p.boost>0){const f=p.team==="white"?{x:0,y:-1}:p.team==="black"?{x:0,y:1}:p.team==="green"?{x:1,y:0}:{x:-1,y:0};if(dx===2*f.x&&dy===2*f.y&&!board[a+f.y*8+f.x]&&!board[b])return true;}
+  if(p.boost>0){const f=p.team==="white"?{x:0,y:-1}:p.team==="black"?{x:0,y:1}:p.team==="green"?{x:1,y:0}:{x:-1,y:0};if(dx===2*f.x&&dy===2*f.y&&!board[a+f.y*8+f.x]&&!board[b])return true;}if(p.crownAura>0&&Math.max(x,y)===2&&(!dx||!dy||x===y)&&!board[a+Math.sign(dx)+Math.sign(dy)*8]&&!board[b])return true;
   const clear=(sx,sy)=>{let cx=a%8+sx,cy=Math.floor(a/8)+sy;while(cx!==b%8||cy!==Math.floor(b/8)){const at=cy*8+cx;if(board[at]&&!(p.type==="darkKnight"&&darkKnightCells(a).includes(at)))return false;if(darkKnightAnchorAt(at)>=0&&darkKnightAnchorAt(at)!==a)return false;cx+=sx;cy+=sy}return true};
   switch(p.type){
     case"knight":return x*y===2;
