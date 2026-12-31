@@ -95,7 +95,8 @@ function person(c,x,y,kind,dir=0,phase=0,scale=1){
    c.fillStyle=skin;c.beginPath();c.arc(-9,-17,2,0,6.3);c.arc(9,-17,2,0,6.3);c.fill();
  }
  // fabric seams, folds and surface texture
- if(human&&state?.scp==='173'&&Math.sin(phase*.22)>.98){c.strokeStyle='#594a3e';c.lineWidth=2;c.beginPath();c.moveTo(-6,-18);c.lineTo(-2,-18);c.moveTo(2,-18);c.lineTo(6,-18);c.stroke()}\n if(!is173&&!is096){c.strokeStyle='#ffffff25';c.lineWidth=1;c.beginPath();c.moveTo(-7,-3);c.lineTo(-4,8);c.moveTo(7,-3);c.lineTo(4,8);c.stroke()}
+ if(human&&state?.scp==='173'&&Math.sin(phase*.22)>.98){c.strokeStyle='#594a3e';c.lineWidth=2;c.beginPath();c.moveTo(-6,-18);c.lineTo(-2,-18);c.moveTo(2,-18);c.lineTo(6,-18);c.stroke()}
+ if(!is173&&!is096){c.strokeStyle='#ffffff25';c.lineWidth=1;c.beginPath();c.moveTo(-7,-3);c.lineTo(-4,8);c.moveTo(7,-3);c.lineTo(4,8);c.stroke()}
  c.restore();
 }
 function drawRoom(c,w,h){
