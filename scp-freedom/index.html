@@ -26,30 +26,77 @@ function floor(c,w,h,type='room'){c.fillStyle=type==='outside'?'#718073':type===
 function prop(c,x,y,w,h,color,label=''){c.save();c.shadowColor='#17251b66';c.shadowBlur=8;c.shadowOffsetY=4;rr(c,x,y,w,h,7,color,'#25352b99');c.restore();if(label){c.fillStyle='#f4ead6';c.font='bold 10px system-ui';c.textAlign='center';c.fillText(label,x+w/2,y+h/2+3)}}
 function wall(c,x,y,w,h){rr(c,x,y,w,h,5,'#a8aa98','#515c51');rr(c,x+4,y+4,w-8,h-8,3,'#858d80')}
 function person(c,x,y,kind,dir=0,phase=0,scale=1){
- c.save();c.translate(x,y);if(kind==='player'&&state?.scp==='096')c.translate(Math.sin(phase*2)*1.8,Math.cos(phase*2)*1.2);c.rotate(dir);c.scale(scale,scale);
- const id=kind==='player'?(state?.scp||'096'):'human',moving=kind!=='player'||Math.abs(Math.sin(phase))>.04;
- const coat=kind==='guard'?'#53695d':kind==='D-class'?'#b18c68':id==='096'?'#dedbd2':id==='173'?'#999b91':id==='049'?'#263c3a':'#743d3b';
- const skin=id==='173'?'#b9b8ad':id==='096'?'#e7e2d9':id==='049'?'#202a29':'#c99b79';
- c.fillStyle='#18251c55';c.beginPath();c.ellipse(0,8,17,11,0,0,Math.PI*2);c.fill();
- // legs and boots: visibly alternate during walking
- const stride=(kind==='player'&&id==='173')?0:Math.sin(phase)*5;
- c.save();c.translate(0,7);c.rotate(stride*.035);rr(c,-9,3,7,13,3,coat);rr(c,2,3,7,13,3,coat);rr(c,-10,12,8,5,2,'#303a35');rr(c,2,12,8,5,2,'#303a35');c.restore();
- c.save();c.translate(0,0);c.rotate(-stride*.025);rr(c,-12,-8,24,24,8,coat,'#1c2a22');c.restore();
- const armSwing=Math.sin(phase)*4;
- c.save();c.translate(-12,-1);c.rotate(-.25-armSwing*.035);rr(c,-3,0,6,16,3,coat);c.restore();
- c.save();c.translate(12,-1);c.rotate(.25+armSwing*.035);rr(c,-3,0,6,16,3,coat);c.restore();
- c.beginPath();c.arc(0,-14,11,0,Math.PI*2);c.fillStyle=skin;c.fill();c.strokeStyle='#25352b';c.lineWidth=1.4;c.stroke();
- if(kind==='player'&&id==='049'){c.fillStyle='#e2d7bf';c.beginPath();c.moveTo(-5,-21);c.lineTo(0,-35);c.lineTo(5,-21);c.fill();c.fillStyle='#151d1c';c.fillRect(-10,-27,20,6)}
- else if(kind==='player'&&id==='035'){c.fillStyle='#e8dfd0';c.beginPath();c.arc(0,-14,11,0,Math.PI*2);c.fill();c.fillStyle='#372c2a';c.fillRect(-7,-18,4,8);c.fillRect(3,-18,4,8);c.fillStyle='#a53b36';c.fillRect(-3,-8,6,2)}
- else if(kind==='player'&&id==='173'){c.fillStyle='#777b70';c.beginPath();c.arc(0,-14,12,0,Math.PI*2);c.fill();c.fillStyle='#343a33';c.fillRect(-7,-18,4,7);c.fillRect(3,-18,4,7);c.fillStyle='#a9443b';c.fillRect(-4,-7,8,2)}
- else{c.fillStyle=kind==='player'?'#eeeae1':'#4a4038';c.beginPath();c.arc(0,-19,11,Math.PI,Math.PI*2);c.fill();c.fillStyle='#f7f1e7';c.fillRect(-6,-17,4,6);c.fillRect(2,-17,4,6);c.fillStyle='#202a25';c.fillRect(-5,-16,2,4);c.fillRect(3,-16,2,4);c.strokeStyle='#714a40';c.beginPath();c.arc(0,-8,4,.1,Math.PI-.1);c.stroke()}
- if(kind==='player'&&id==='096'){
-  // tears and trembling shoulders
-  c.strokeStyle='#9d3434';c.lineWidth=2;c.beginPath();c.moveTo(-5,-16);c.lineTo(-5,-8);c.moveTo(5,-16);c.lineTo(5,-8);c.stroke();
-  const tear=(phase*3)%8;c.fillStyle='#9bd5df';c.beginPath();c.ellipse(-7,-8+tear,1.8,3,0,0,Math.PI*2);c.ellipse(7,-8+(tear+4)%8,1.8,3,0,0,Math.PI*2);c.fill();
-  c.strokeStyle='#d5d0c4';c.lineWidth=2;c.beginPath();c.moveTo(-11,-1);c.lineTo(-14,4+Math.sin(phase*3)*2);c.moveTo(11,-1);c.lineTo(14,4-Math.sin(phase*3)*2);c.stroke();
+ c.save();c.translate(x,y);
+ if(kind==='player'&&state?.scp==='096')c.translate(Math.sin(phase*2)*1.5,Math.cos(phase*2)*1.1);
+ c.rotate(dir);c.scale(scale,scale);
+ const id=kind==='player'?(state?.scp||'096'):'human';
+ const is096=kind==='player'&&id==='096',is173=kind==='player'&&id==='173',is049=kind==='player'&&id==='049',is035=kind==='player'&&id==='035';
+ const human=kind!=='player',guard=kind==='guard',walk=Math.sin(phase)*5;
+ const skin=guard?'#c99a78':human?'#bd8e70':is096?'#e7e5df':is173?'#aaa99e':is049?'#252d2a':'#c6a18a';
+ const cloth=guard?'#43584e':human?'#b18b67':is096?'#e4e1d9':is173?'#999b91':is049?'#202c2b':'#78413e';
+ const shade=(col)=>col;
+ c.fillStyle='#111b1755';c.beginPath();c.ellipse(0,10,19,10,0,0,Math.PI*2);c.fill();
+ // SCP-096: emaciated torso, long hanging arms and narrow legs.
+ const armLen=is096?27:16, armW=is096?4.7:6;
+ c.save();c.translate(-8,5);c.rotate(-walk*.035);rr(c,-3,0,6,14,3,cloth,'#29332d');rr(c,-4,12,8,5,2,'#30332f');c.restore();
+ c.save();c.translate(3,5);c.rotate(walk*.035);rr(c,-3,0,6,14,3,cloth,'#29332d');rr(c,-4,12,8,5,2,'#30332f');c.restore();
+ if(is096){
+   const grad=c.createLinearGradient(-10,-5,10,17);grad.addColorStop(0,'#f2f0e9');grad.addColorStop(1,'#c7c5c0');
+   rr(c,-9,-8,18,28,7,grad,'#a8a7a1');
+ }else if(is173){
+   const grad=c.createLinearGradient(-12,-10,12,16);grad.addColorStop(0,'#c4c3b9');grad.addColorStop(1,'#777c74');
+   rr(c,-13,-10,26,28,8,grad,'#555d56');
+ }else{
+   const grad=c.createLinearGradient(-13,-10,13,18);grad.addColorStop(0,cloth);grad.addColorStop(1,guard?'#263c34':human?'#7d604a':is049?'#101b1b':'#492b2b');
+   rr(c,-12,-9,24,29,7,grad,'#25352c');
+   if(guard){c.fillStyle='#d5cbb4';c.fillRect(-2,-6,4,13);c.fillStyle='#293d34';c.fillRect(-9,-7,18,3)}
+   if(human){c.fillStyle='#d7c6a7';c.fillRect(-8,3,16,2)}
  }
- c.restore()
+ // arms, hands and fingers
+ for(const side of [-1,1]){
+  c.save();c.translate(side*(is096?8:11),-2);c.rotate(side*(.18+Math.sin(phase)*.025));
+  const len=armLen,armGrad=c.createLinearGradient(0,0,0,len);armGrad.addColorStop(0,cloth);armGrad.addColorStop(1,is096?'#d8d6cf':cloth);
+  rr(c,-armW/2,0,armW,len,3,armGrad,'#354139');
+  c.fillStyle=skin;c.beginPath();c.ellipse(0,len+2,is096?3.3:4,4,0,0,Math.PI*2);c.fill();
+  if(!is096){c.strokeStyle='#8c6754';c.lineWidth=.8;for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(k*1.7,len+3);c.lineTo(k*2,len+6);c.stroke()}}
+  c.restore();
+ }
+ // head / distinctive SCP silhouettes
+ if(is096){
+   const head=c.createRadialGradient(-3,-21,1,0,-18,12);head.addColorStop(0,'#fffefa');head.addColorStop(1,'#d0cec8');
+   c.fillStyle=head;c.beginPath();c.ellipse(0,-18,9.5,12,0,0,Math.PI*2);c.fill();c.strokeStyle='#aaa9a4';c.stroke();
+   c.fillStyle='#7d2929';c.beginPath();c.ellipse(-4,-18,1.3,1.8,0,0,Math.PI*2);c.ellipse(4,-18,1.3,1.8,0,0,Math.PI*2);c.fill();
+   c.strokeStyle='#5d3030';c.lineWidth=2;c.beginPath();c.moveTo(-4,-10);c.quadraticCurveTo(0,-7,4,-10);c.stroke();
+   // long, bony fingers and visible tears
+   c.strokeStyle='#d8d5ce';c.lineWidth=1.5;c.beginPath();c.moveTo(-11,20);c.lineTo(-14,27);c.moveTo(11,20);c.lineTo(14,27);c.stroke();
+   const tear=(phase*3)%8;c.fillStyle='#8bcbd9';c.beginPath();c.ellipse(-5,-13+tear,1.5,3,0,0,6.3);c.ellipse(5,-13+(tear+4)%8,1.5,3,0,0,6.3);c.fill();
+ }else if(is173){
+   c.fillStyle='#aaa99e';c.beginPath();c.moveTo(-10,-19);c.quadraticCurveTo(-12,-34,0,-34);c.quadraticCurveTo(12,-33,10,-18);c.lineTo(8,-10);c.lineTo(-8,-10);c.closePath();c.fill();c.strokeStyle='#666b63';c.stroke();
+   c.fillStyle='#2c302b';c.beginPath();c.ellipse(-4,-23,2.1,3,0,0,6.3);c.ellipse(4,-23,2.1,3,0,0,6.3);c.fill();
+   c.fillStyle='#a23b32';c.strokeStyle='#6f302b';c.lineWidth=2;c.beginPath();c.moveTo(-5,-14);c.lineTo(0,-10);c.lineTo(5,-14);c.stroke();
+   c.fillStyle='#8b3c32';c.fillRect(-12,-7,4,5);c.fillRect(8,-7,4,5);
+   // rough concrete speckles
+   for(let n=0;n<16;n++){c.fillStyle=n%2?'#555c55':'#d0cec2';c.fillRect(((n*17)%23)-11,((n*11)%25)-9,1.5,1.5)}
+ }else if(is049){
+   c.fillStyle='#101918';c.beginPath();c.moveTo(-12,-20);c.quadraticCurveTo(-13,-36,0,-38);c.quadraticCurveTo(14,-35,12,-20);c.lineTo(9,-9);c.lineTo(-9,-9);c.closePath();c.fill();
+   c.fillStyle='#ddd2bb';c.beginPath();c.moveTo(-8,-23);c.lineTo(8,-23);c.lineTo(4,-14);c.lineTo(1,-5);c.lineTo(-1,-5);c.lineTo(-4,-14);c.closePath();c.fill();c.strokeStyle='#827b6a';c.stroke();
+   c.fillStyle='#171d1b';c.fillRect(-6,-21,12,2);c.fillStyle='#b9aa8d';c.fillRect(-2,-20,4,2);
+ }else if(is035){
+   c.fillStyle='#e7dfd0';c.beginPath();c.ellipse(0,-18,10,12,0,0,6.3);c.fill();c.strokeStyle='#8d8170';c.stroke();
+   c.fillStyle='#3b302b';c.beginPath();c.ellipse(-4,-20,2,3,0,0,6.3);c.ellipse(4,-20,2,3,0,0,6.3);c.fill();
+   c.strokeStyle='#a84b42';c.lineWidth=2;c.beginPath();c.moveTo(-5,-11);c.quadraticCurveTo(0,-6,5,-11);c.stroke();
+   c.fillStyle='#241e1b';c.fillRect(-10,-29,20,3);
+ }else{
+   // human faces, ears, hairline, eyes, nose, mouth and uniform details
+   c.fillStyle=skin;c.beginPath();c.ellipse(0,-18,9,11,0,0,6.3);c.fill();c.strokeStyle='#785d4a';c.lineWidth=.8;c.stroke();
+   c.fillStyle=guard?'#343b34':'#49372d';c.beginPath();c.arc(0,-21,9,Math.PI,Math.PI*2);c.lineTo(8,-18);c.quadraticCurveTo(0,-24,-8,-17);c.fill();
+   c.fillStyle='#f1e8d8';c.fillRect(-5,-19,3,2);c.fillRect(2,-19,3,2);c.fillStyle='#28302a';c.fillRect(-4,-19,1.5,2);c.fillRect(3,-19,1.5,2);
+   c.strokeStyle='#765044';c.beginPath();c.moveTo(0,-17);c.lineTo(-1,-13);c.moveTo(-3,-10);c.quadraticCurveTo(0,-8,3,-10);c.stroke();
+   c.fillStyle=skin;c.beginPath();c.arc(-9,-17,2,0,6.3);c.arc(9,-17,2,0,6.3);c.fill();
+ }
+ // fabric seams, folds and surface texture
+ if(!is173&&!is096){c.strokeStyle='#ffffff25';c.lineWidth=1;c.beginPath();c.moveTo(-7,-3);c.lineTo(-4,8);c.moveTo(7,-3);c.lineTo(4,8);c.stroke()}
+ c.restore();
 }
 function drawRoom(c,w,h){
  floor(c,w,h);let m=30;wall(c,m,m,w-2*m,17);wall(c,m,h-m-17,w-2*m,17);wall(c,m,m,17,h-2*m);wall(c,w-m-17,m,17,h-2*m);
@@ -100,15 +147,23 @@ function begin(id){state={scp:id,level:1,xp:0,trust:0,events:0,escaped:false};st
 
 function save(){if(state)localStorage.setItem('scp-freedom-save',JSON.stringify(state))}
 function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').textContent=state.level;$('trust').textContent=state.trust;$('xpbar').style.width=(state.xp/100*100)+'%';$('objective').textContent=state.level>=10?'Цель: найти выход из комплекса':'Цель: заслужить доверие и повысить уровень'}
-function showEvent(){if(!state||state.escaped||eventWaiting)return;eventWaiting=true;guestKind=state.scp==='049'?'D-class':state.scp==='035'?'D-class':'D-class';arrivalTime=.01;$('notice').textContent='За дверью слышны шаги. Сотрудники готовят доставку…';$('notice').classList.remove('hidden')}
-function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestVisible=true;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';ev[2].forEach((label,i)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>choose(i,label);$('actions').appendChild(b)});$('dialog').classList.remove('hidden');$('notice').classList.add('hidden')}
-function choose(i,label){let gain=0,trust=0,msg='';const id=state.scp;
-if(id==='096'){if(i===0){gain=12;trust=12;msg='Ты прячешь лицо. Сотрудники отмечают снижение риска.'}else if(i===1){gain=8;trust=8;msg='Ты отходишь от сотрудника. Напряжение спадает.'}else if(i===2){gain=5;trust=-15;msg='Охрана применяет усиленные меры содержания.'}else{gain=10;trust=10;msg='Спокойное ожидание повышает доверие.'}}
-if(id==='173'){if(i===0){gain=10;trust=12;msg='Ты не двигаешься, пока на тебя смотрят.'}else if(i===1){gain=15;trust=-4;msg='Ты мгновенно оказываешься за спиной наблюдателя. Тревога растёт.'}else if(i===2){gain=8;trust=6;msg='Медленное движение фиксируют как контролируемое.'}else{gain=9;trust=10;msg='Сотрудники записывают стук как попытку общения.'}}
-if(id==='049'){if(i===0){gain=10;trust=8;msg='Ты замечаешь заражение и объясняешь симптомы.'}else if(i===1){gain=5;trust=-12;msg='Пациент падает. Из него исчезают щупальца, но Фонд встревожен.'}else if(i===2){gain=18;trust=18;msg='Аккуратное лечение помогает пациенту. Фонд впечатлён.'}else{gain=8;trust=12;msg='Карантин защищает остальных.'}}
-if(id==='035'){if(i===0){gain=14;trust=16;msg='Ты успокаиваешь носителя и помогаешь ему сотрудничать.'}else if(i===1){gain=12;trust=8;msg='Видение помогает носителю понять опасность.'}else if(i===2){gain=7;trust=-15;msg='Носитель теряет контроль. Содержание ужесточают.'}else{gain=10;trust=10;msg='Ты отказываешься от носителя. Это считают безопасным.'}}
-state.xp=Math.min(100,state.xp+gain);state.trust=Math.max(-50,Math.min(100,state.trust+trust));state.events++;if(state.xp>=100&&state.level<10){state.level++;state.xp=0;msg+=' Новый уровень: '+state.level+'!'}$('dialog').classList.add('hidden');$('notice').textContent=msg;$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),3200);updateHud();save();if(state.level>=10&&state.trust>=65){setTimeout(offerEscape,1200)}else if(state.events%2===0){setTimeout(showEvent,5000)}}
-function offerEscape(){if(!state||state.escaped)return;$('eventTitle').textContent='Последняя проверка';$('eventText').textContent='Ты достиг максимального уровня. Доверие Фонда достаточно высокое. Сотрудники предлагают сопровождение за пределы комплекса.';$('actions').innerHTML='';for(const [label,yes] of [['Согласиться и выйти',true],['Остаться и изучить комплекс',false]]){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>{if(yes){state.escaped=true;save();$('eventTitle').textContent='Свобода!';$('eventText').textContent='Ты покидаешь комплекс как признанный и контролируемый член общества. История завершена.';$('actions').innerHTML='<button class="action" onclick="location.reload()">В меню</button>'}else{$('dialog').classList.add('hidden');state.trust=Math.min(100,state.trust+5);save()}};$('actions').appendChild(b)}$('dialog').classList.remove('hidden')}
+function showEvent(){if(!state||state.escaped||eventWaiting)return;eventWaiting=true;guestKind='D-class';arrivalTime=.01;$('notice').textContent='За дверью слышны шаги. Охранники приводят человека…';$('notice').classList.remove('hidden')}
+function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestVisible=true;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';
+ if(state.scp==='096'){
+  for(const [label,fn] of [['Плакать',()=>scp096Action('cry')],['Ударить',()=>scp096Action('hit')]]){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;$('actions').appendChild(b)}
+  $('dialog').classList.remove('hidden');
+ }else{
+  $('dialog').classList.remove('hidden');$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Ты наблюдаешь за происходящим. Реакция происходит автоматически…</div>';
+  const delay=state.scp==='173'?6500:5200;setTimeout(()=>{if(!state||$('dialog').classList.contains('hidden'))return;autoSCPAction();},delay);
+ }
+}
+function scp096Action(type){if(!state||state.scp!=='096')return;let msg='';if(type==='cry'){state.xp=Math.min(100,state.xp+12);state.trust=Math.min(100,state.trust+10);msg='Ты закрываешь лицо длинными руками и начинаешь дрожать и плакать. Сотрудники отступают и фиксируют спокойную реакцию.'}else{state.xp=Math.min(100,state.xp+8);state.trust=Math.max(-50,state.trust-18);msg='Ты резко вскакиваешь и ударяешь по двери. Охрана включает аварийный протокол.'}state.events++;$('dialog').classList.add('hidden');$('notice').textContent=msg;$('notice').classList.remove('hidden');updateHud();save();setTimeout(showEvent,7000)}
+function autoSCPAction(){if(!state||state.escaped)return;const id=state.scp;let msg='';if(id==='173'){const blink=Math.random()<.75; if(blink){player.x=clamp(player.x+(Math.random()-.5)*2,-5,5);player.z=clamp(player.z+(Math.random()-.5)*2,-5,5);state.xp=Math.min(100,state.xp+16);state.trust=Math.max(-50,state.trust-3);msg='D-класс моргнул! Пока его глаза закрыты, Статуя мгновенно переместилась ближе. Он в ужасе отступает.'}else{state.xp=Math.min(100,state.xp+8);state.trust=Math.min(100,state.trust+5);msg='D-класс не отводит взгляд. Статуя замирает и медленно поворачивает голову.'}}
+ if(id==='049'){const cured=Math.random()<.65;state.xp=Math.min(100,state.xp+(cured?18:8));state.trust=Math.min(100,state.trust+(cured?15:-6));msg=cured?'Ты самостоятельно осматриваешь пациента и проводишь лечение. Его состояние стабилизируется.':'Ты замечаешь признаки заразы, но пациент пугается и отшатывается.'}
+ if(id==='035'){state.xp=Math.min(100,state.xp+12);state.trust=Math.min(100,state.trust+8);msg='Ты шепчешь носителю спокойные слова. Он начинает доверять голосу из маски.'}
+ state.events++;$('eventText').textContent=msg;$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Событие завершено автоматически.</div>';updateHud();save();setTimeout(()=>{$('dialog').classList.add('hidden');if(state.level>=10&&state.trust>=65)offerEscape();else showEvent()},3500)
+}
+function choose(i,label){if(state?.scp==='096')scp096Action(i===0?'cry':'hit');else autoSCPAction()}
 function resume(){try{const s=JSON.parse(localStorage.getItem('scp-freedom-save'));if(!s||!defs[s.scp])return false;state=s;storyIndex=defs[s.scp].intro.length-1;$('select').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');player={x:0,z:0,dir:0};worldReady=true;cinemaActive=false;arrivalTime=0;guestVisible=false;eventWaiting=false;updateHud();if(state.level>=10&&state.trust>=65)offerEscape();else showEvent();return true}catch{return false}}
 document.querySelectorAll('[data-scp]').forEach(b=>b.onclick=()=>begin(b.dataset.scp));$('continue').onclick=()=>{if(!resume()){$('notice').textContent='Сохранение пока не найдено.';$('notice').classList.remove('hidden')}};$('reset').onclick=()=>{localStorage.removeItem('scp-freedom-save');state=null;$('notice').textContent='Сохранение сброшено.';$('notice').classList.remove('hidden')};$('back').onclick=()=>{save();$('select').classList.remove('hidden');$('hud').classList.add('hidden');$('dialog').classList.add('hidden');$('joystick').classList.add('hidden');worldReady=false};
 window.addEventListener('keydown',e=>keys[e.code]=true);window.addEventListener('keyup',e=>keys[e.code]=false);const stick=$('joystick'),nub=stick.querySelector('.nub');let drag=false;stick.addEventListener('pointerdown',e=>{drag=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(drag)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy)||1,m=Math.min(34,l);joy.x=dx/l*m/34;joy.y=dy/l*m/34;nub.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function stopJoy(){drag=false;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',stopJoy);stick.addEventListener('pointercancel',stopJoy);
