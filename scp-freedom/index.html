@@ -192,12 +192,12 @@ function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestV
   $('eventText').textContent='Скромник опускает голову и начинает тихо плакать. Ты можешь вмешаться кнопкой «Ударить» или ничего не делать.';
   $('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Наблюдай за происходящим. Реакция на твои действия учитывается автоматически.</div>';
   $('dialog').classList.remove('hidden');
-  encounter096Timer=setTimeout(()=>{if(state?.scp==='096'&&!hit096Used&&!$('dialog').classList.contains('hidden'))scp096CryAutomatically()},2600);
+  encounter096Timer=setTimeout(()=>{if(state?.scp==='096'&&!hit096Used)scp096CryAutomatically()},14000);
  }else{
   const hit=document.createElement('button');hit.className='action';hit.textContent='Ударить';hit.onclick=scpHitAction;$('actions').appendChild(hit);
   const info=document.createElement('div');info.className='small';info.style.cssText='grid-column:1/-1;text-align:center';info.textContent='Событие развивается самостоятельно…';$('actions').appendChild(info);
   $('dialog').classList.remove('hidden');
-  const delay=state.scp==='173'?6500:5200;setTimeout(()=>{if(!state||$('dialog').classList.contains('hidden'))return;autoSCPAction();},delay);
+  const delay=state.scp==='173'?14000:12500;setTimeout(()=>{if(state)autoSCPAction();},delay);
  }
 }
 function scheduleNextEvent(delay=22000){guestLeaving=true;leavingTime=0;guestVisible=false;const started=performance.now();const tick=()=>{if(!guestLeaving)return;leavingTime=(performance.now()-started)/1000;if(leavingTime>=3.6){guestLeaving=false;guestVisible=false;setTimeout(showEvent,delay)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)}
