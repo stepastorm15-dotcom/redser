@@ -2,19 +2,19 @@
 "use strict";
 const $=s=>document.querySelector(s),SIZE=10,COUNT=100;
 let units=Array(COUNT).fill(null),selected=-1,turn="mafia",active=false,ended=false,ability="",winnerColor="white",forward={x:0,y:1},tapCount=0,tapTimer=0,hintTimer=0,turnNo=0,backupCooldown=0,history=[];
-const defs={
- boss:{name:"Босс мафии",icon:"🕴️",team:"mafia",move:"king",ability:"Пистолет · выстрел вперёд"},
- wife:{name:"Жена босса",icon:"👩‍💼",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
- fixer:{name:"Помощник по отмыванию",icon:"💼",team:"mafia",move:"rook",ability:"Выстрел / телепортация"},
- truck:{name:"Бронированный грузовик",icon:"🚚",team:"mafia",move:"bishop",ability:"Пулемёт по прямой"},
- agent:{name:"Спецагент мафии",icon:"🕵️",team:"mafia",move:"knight",ability:"Обмен местами"},
- thug:{name:"Боец мафии",icon:"😎",team:"mafia",move:"pawn",ability:"Выстрел до 3 клеток"},
- commander:{name:"Командир полиции",icon:"👮‍♂️",team:"police",move:"king",ability:"Только обычный ход короля"},
- policeTruck:{name:"Броневик полиции с миниганом",icon:"🚔",team:"police",move:"queen",ability:"Миниган по прямой"},
- swat:{name:"Боец SWAT",icon:"🥷",team:"police",move:"bishop",ability:"Тактический выстрел по диагонали"},
- cityCop:{name:"Городской полицейский",icon:"👮",team:"police",move:"knight",ability:"Задержание"},
- pistolCop:{name:"Полицейский с пистолетом",icon:"👮🏻",team:"police",move:"rook",ability:"Выстрел до 2 клеток"},
- officer:{name:"Полицейский",icon:"🚓",team:"police",move:"pawn",ability:"Обычный ход"}
+const assets={businessman:"https://mint.gg/free-3d-models/png/low-poly-businessman-character.png?v=2026-12-18",police:"https://mint.gg/free-3d-models/png/low-poly-police-officer.png?v=2026-12-09",swat:"https://mint.gg/free-3d-models/png/low-poly-swat-officer.png?v=2026-12-18"};\nconst defs={
+ boss:{name:"Босс мафии",asset:"businessman",team:"mafia",move:"king",ability:"Пистолет · выстрел вперёд"},
+ wife:{name:"Жена босса",asset:"businessman",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
+ fixer:{name:"Помощник по отмыванию",asset:"businessman",team:"mafia",move:"rook",ability:"Выстрел / телепортация"},
+ truck:{name:"Бронированный грузовик",vehicle:"armored",team:"mafia",move:"bishop",ability:"Пулемёт по прямой"},
+ agent:{name:"Спецагент мафии",asset:"swat",team:"mafia",move:"knight",ability:"Обмен местами"},
+ thug:{name:"Боец мафии",asset:"businessman",team:"mafia",move:"pawn",ability:"Выстрел до 3 клеток"},
+ commander:{name:"Командир полиции",asset:"police",team:"police",move:"king",ability:"Только обычный ход короля"},
+ policeTruck:{name:"Броневик полиции с миниганом",vehicle:"police",team:"police",move:"queen",ability:"Миниган по прямой"},
+ swat:{name:"Боец SWAT",asset:"swat",team:"police",move:"bishop",ability:"Тактический выстрел по диагонали"},
+ cityCop:{name:"Городской полицейский",asset:"police",team:"police",move:"knight",ability:"Задержание"},
+ pistolCop:{name:"Полицейский с пистолетом",asset:"police",team:"police",move:"rook",ability:"Выстрел до 2 клеток"},
+ officer:{name:"Полицейский",asset:"police",team:"police",move:"pawn",ability:"Обычный ход"}
 };
 function idx(x,y){return y*SIZE+x}function xy(i){return{x:i%SIZE,y:Math.floor(i/SIZE)}}function inside(x,y){return x>=0&&x<SIZE&&y>=0&&y<SIZE}
 function makeUnit(role,extra={}){return {role,team:defs[role].team,hp:1,...extra}}
@@ -34,8 +34,8 @@ function build(d){
 function findFreeNear(x,y){for(let r=0;r<5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const xx=x+dx,yy=y+dy;if(inside(xx,yy)&&!units[idx(xx,yy)])return idx(xx,yy)}return -1}
 function show(){document.querySelector(".game")?.classList.add("hidden");document.querySelector(".learn")?.classList.add("hidden");document.querySelector(".history")?.classList.add("hidden");$("#futureMode")?.classList.remove("hidden");$("#futureToggle")?.classList.add("active")}
 function hide(){document.querySelector(".game")?.classList.remove("hidden");document.querySelector(".learn")?.classList.remove("hidden");document.querySelector(".history")?.classList.remove("hidden");$("#futureMode")?.classList.add("hidden");$("#futureToggle")?.classList.remove("active")}
-function hint(){const el=$("#futureHint");if(!el)return;el.textContent="🚚 Чтобы вызвать подкрепление, нажмите на королеву 4 раза подряд.";el.classList.add("visible");clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.classList.remove("visible"),30000)}
-function wifeTap(i){const now=Date.now();if(now-tapTimer>2500)tapCount=0;tapTimer=now;tapCount++;hint();if(tapCount===2){selected=-1;$("#futureStatus").textContent="Выбор королевы отменён. Нажмите ещё два раза для подкрепления."}if(tapCount>=4){tapCount=0;if(backupCooldown>0){$("#futureStatus").textContent="Подкрепление пока недоступно: подождите ещё "+backupCooldown+" хода(ов).";return}const w=xy(i),spots=[];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=w.x+dx,y=w.y+dy;if(inside(x,y)&&!units[idx(x,y)])spots.push(idx(x,y));if(spots.length===2)break}if(!spots.length){$("#futureStatus").textContent="Рядом с королевой нет места для грузовиков!";return}spots.forEach(s=>units[s]=makeUnit("truck",{reinforcement:true}));backupCooldown=5;selected=-1;$("#futureStatus").textContent="🚚 Подкрепление прибыло! Бронированные грузовики на месте.";render();}}
+function hint(){const el=$("#futureHint");if(!el)return;el.textContent="Чтобы вызвать подкрепление, нажмите на королеву 4 раза подряд.";el.classList.add("visible");clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.classList.remove("visible"),30000)}
+function wifeTap(i){const now=Date.now();if(now-tapTimer>2500)tapCount=0;tapTimer=now;tapCount++;hint();if(tapCount===2){selected=-1;$("#futureStatus").textContent="Выбор королевы отменён. Нажмите ещё два раза для подкрепления."}if(tapCount>=4){tapCount=0;if(backupCooldown>0){$("#futureStatus").textContent="Подкрепление пока недоступно: подождите ещё "+backupCooldown+" хода(ов).";return}const w=xy(i),spots=[];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=w.x+dx,y=w.y+dy;if(inside(x,y)&&!units[idx(x,y)])spots.push(idx(x,y));if(spots.length===2)break}if(!spots.length){$("#futureStatus").textContent="Рядом с королевой нет места для грузовиков!";return}spots.forEach(s=>units[s]=makeUnit("truck",{reinforcement:true}));backupCooldown=5;selected=-1;$("#futureStatus").textContent="Подкрепление прибыло! Бронированные грузовики на месте.";render();}}
 function rayClear(from,to){const a=xy(from),b=xy(to),dx=Math.sign(b.x-a.x),dy=Math.sign(b.y-a.y);let x=a.x+dx,y=a.y+dy;while(x!==b.x||y!==b.y){if(units[idx(x,y)])return false;x+=dx;y+=dy}return true}
 function legal(from,to){if(from===to||!units[from]||units[from].stunned>0||units[to]?.team===units[from].team)return false;const p=units[from],m=defs[p.role].move,a=xy(from),b=xy(to),dx=b.x-a.x,dy=b.y-a.y,ax=Math.abs(dx),ay=Math.abs(dy);if(m==="king")return Math.max(ax,ay)===1;if(m==="knight")return ax*ay===2;if(m==="queen"||m==="rook"||m==="bishop"){const ok=m==="queen"?(dx===0||dy===0||ax===ay):m==="rook"?(dx===0||dy===0):(ax===ay);return ok&&rayClear(from,to)}if(m==="pawn"){const dir=p.team==="mafia"?forward:{x:-forward.x,y:-forward.y};if(units[to])return dir.x===0?(ax===1&&dy===dir.y):(ay===1&&dx===dir.x);return dx===dir.x&&dy===dir.y}return false}
 function lineDirection(from,to,diagonal=false,max=9,forwardOnly=false,excludeForward=false){const a=xy(from),b=xy(to),dx=b.x-a.x,dy=b.y-a.y,ax=Math.abs(dx),ay=Math.abs(dy);if(diagonal?ax!==ay:!(dx===0||dy===0))return false;const dist=Math.max(ax,ay);if(!dist||dist>max)return false;const sx=Math.sign(dx),sy=Math.sign(dy);if(forwardOnly&&(sx!==forward.x||sy!==forward.y))return false;if(excludeForward&&sx===forward.x&&sy===forward.y)return false;return rayClear(from,to)}
@@ -64,22 +64,22 @@ function clickCell(i){if(!active||ended)return;const p=units[i];if(p?.role==="wi
  $("#futureStatus").textContent="Так сюда нельзя переместиться. Выбери подсвеченную клетку.";
 }
 function abilityButtons(){const p=units[selected],wrap=$("#futureAbilities");wrap.replaceChildren();if(!p||p.team!==turn)return;const add=(label,kind)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{ability=kind;$("#futureStatus").textContent="Выбери цель способности на поле.";};wrap.append(b)};
- if(p.role==="boss")add("🔫 Выстрел вперёд","shoot");
- if(p.role==="fixer"){add("🔫 Стрелять вбок / назад","shoot");add("🌀 Телепортировать врага","teleport")}
- if(p.role==="truck")add("🚚 Пулемёт","shoot");
- if(p.role==="agent")add("🔁 Обмен местами","swap");
- if(p.role==="thug")add("🔫 Выстрел до 3 клеток","shoot");
- if(p.role==="policeTruck")add("🔫 Миниган","shoot");
- if(p.role==="swat")add("🎯 Выстрел SWAT","shoot");
- if(p.role==="cityCop")add("⛓ Задержать","cuff");
- if(p.role==="pistolCop")add("🔫 Пистолет","shoot");
+ if(p.role==="boss")add("Выстрел вперёд","shoot");
+ if(p.role==="fixer"){add("Стрелять вбок / назад","shoot");add("Телепортировать врага","teleport")}
+ if(p.role==="truck")add("Пулемёт","shoot");
+ if(p.role==="agent")add("Обмен местами","swap");
+ if(p.role==="thug")add("Выстрел до 3 клеток","shoot");
+ if(p.role==="policeTruck")add("Миниган","shoot");
+ if(p.role==="swat")add("Выстрел SWAT","shoot");
+ if(p.role==="cityCop")add("Задержать","cuff");
+ if(p.role==="pistolCop")add("Пистолет","shoot");
 }
-function render(){const root=$("#futureBoard");if(!root)return;root.replaceChildren();for(let i=0;i<COUNT;i++){const c=document.createElement("button");c.type="button";c.className="future-cell "+((Math.floor(i/SIZE)+i%SIZE)%2?"road":"sidewalk");if(selected===i)c.classList.add("selected");const u=units[i];if(u){const d=defs[u.role],piece=document.createElement("span");piece.className="future-piece "+u.team;piece.textContent=d.icon;c.append(piece);c.title=d.name+(u.stunned?" · задержан":"")}c.setAttribute("aria-label",u?defs[u.role].name:"Городская клетка");c.onclick=()=>clickCell(i);root.append(c)}$("#futureTurn").textContent=turn==="mafia"?"Ход мафии":"Ход полиции";$("#futureMafiaCount").textContent=units.filter(u=>u?.team==="mafia").length;$("#futurePoliceCount").textContent=units.filter(u=>u?.team==="police").length;$("#futureStatus").textContent=$("#futureStatus").textContent||"Выбери свою фигуру.";abilityButtons()}
+function render(){const root=$("#futureBoard");if(!root)return;root.replaceChildren();for(let i=0;i<COUNT;i++){const c=document.createElement("button");c.type="button";c.className="future-cell "+((Math.floor(i/SIZE)+i%SIZE)%2?"road":"sidewalk");if(selected===i)c.classList.add("selected");const u=units[i];if(u){const d=defs[u.role],piece=document.createElement(d.vehicle?"span":"img");piece.className="future-piece "+u.team+(d.vehicle?" future-vehicle "+(d.vehicle==="police"?"police-vehicle":"armored-vehicle"):"");if(d.asset){piece.src=assets[d.asset];piece.alt=d.name;piece.loading="lazy";piece.draggable=false;}c.append(piece);c.title=d.name+(u.stunned?" · задержан":"")}c.setAttribute("aria-label",u?defs[u.role].name:"Городская клетка");c.onclick=()=>clickCell(i);root.append(c)}$("#futureTurn").textContent=turn==="mafia"?"Ход мафии":"Ход полиции";$("#futureMafiaCount").textContent=units.filter(u=>u?.team==="mafia").length;$("#futurePoliceCount").textContent=units.filter(u=>u?.team==="police").length;$("#futureStatus").textContent=$("#futureStatus").textContent||"Выбери свою фигуру.";abilityButtons()}
 function startFromCapture(e){const d=e.detail;if(!d||!d.board)return;build(d)}
 document.addEventListener("DOMContentLoaded",()=>{
- const panel=document.createElement("section");panel.id="futureMode";panel.className="future-panel hidden";panel.innerHTML='<div class="future-header"><div><p class="future-kicker">НОВАЯ ЭПОХА · ГОРОДСКОЙ КОНФЛИКТ</p><h2>Сотни лет спустя</h2><p>Победители стали мафией. Проигравшие — полицией.</p></div><button id="futureBack" type="button">Вернуться к шахматам</button></div><div id="futureHint" class="future-hint" role="status" aria-live="polite"></div><div class="future-score"><span>🕴️ Мафия: <b id="futureMafiaCount">0</b></span><span>🚔 Полиция: <b id="futurePoliceCount">0</b></span><b id="futureTurn">Ход мафии</b></div><div class="future-city"><div class="future-skyline"><span>▥</span><span>▤</span><span>▥</span><span>▦</span><span>▤</span><span>▥</span></div><div id="futureIntro" class="future-intro"><strong>СОТНИ ЛЕТ СПУСТЯ</strong><span>Шахматная война стала городской войной…</span></div><div id="futureBoard" class="future-board"></div></div><div id="futureAbilities" class="future-abilities"></div><p id="futureStatus" class="future-status" aria-live="polite">Ожидание окончания шахматной партии…</p><div id="futureResult" class="future-result hidden"></div><p class="future-help">Выбери свою фигуру, затем клетку для хода. Особые способности появляются под полем. Королева мафии вызывает два броневика четырьмя быстрыми нажатиями. Командир полиции ходит только как обычный король.</p>';
+ const panel=document.createElement("section");panel.id="futureMode";panel.className="future-panel hidden";panel.innerHTML='<div class="future-header"><div><p class="future-kicker">НОВАЯ ЭПОХА · ГОРОДСКОЙ КОНФЛИКТ</p><h2>Сотни лет спустя</h2><p>Победители стали мафией. Проигравшие — полицией.</p></div><button id="futureBack" type="button">Вернуться к шахматам</button></div><div id="futureHint" class="future-hint" role="status" aria-live="polite"></div><div class="future-score"><span>Мафия: <b id="futureMafiaCount">0</b></span><span>Полиция: <b id="futurePoliceCount">0</b></span><b id="futureTurn">Ход мафии</b></div><div class="future-city"><div class="future-skyline"><span>▥</span><span>▤</span><span>▥</span><span>▦</span><span>▤</span><span>▥</span></div><div id="futureIntro" class="future-intro"><strong>СОТНИ ЛЕТ СПУСТЯ</strong><span>Шахматная война стала городской войной…</span></div><div id="futureBoard" class="future-board"></div></div><div id="futureAbilities" class="future-abilities"></div><p id="futureStatus" class="future-status" aria-live="polite">Ожидание окончания шахматной партии…</p><div id="futureResult" class="future-result hidden"></div><p class="future-help">Выбери свою фигуру, затем клетку для хода. Особые способности появляются под полем. Королева мафии вызывает два броневика четырьмя быстрыми нажатиями. Командир полиции ходит только как обычный король.</p>';
  const game=document.querySelector(".game");if(game)game.after(panel);
- const tools=document.querySelector(".special-modes");if(tools){const b=document.createElement("button");b.id="futureToggle";b.type="button";b.textContent="🏙 Сотни лет спустя";b.title="Режим автоматически начинается после взятия короля";b.onclick=()=>{if(active)show();else $("#status").textContent="Этот режим начнётся автоматически, когда в партии будет взят король."};tools.append(b)}
+ const tools=document.querySelector(".special-modes");if(tools){const b=document.createElement("button");b.id="futureToggle";b.type="button";b.textContent="Сотни лет спустя";b.title="Режим автоматически начинается после взятия короля";b.onclick=()=>{if(active)show();else $("#status").textContent="Этот режим начнётся автоматически, когда в партии будет взят король."};tools.append(b)}
  $("#futureBack").onclick=hide;
 });
 window.addEventListener("chess-king-captured",startFromCapture);
