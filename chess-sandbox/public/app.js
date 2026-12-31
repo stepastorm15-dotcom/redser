@@ -320,7 +320,7 @@ function scp096AfterMove(){
   if(!found)continue;
   let step=target;while(came.get(step)!==from&&came.get(step)!==-1)step=came.get(step);
   if(step===target){
-   const victim=board[target];if(victim){capturedPieces.push({...victim});board[target]=null}
+   const victim=board[target];if(victim)capturedPieces.push({...victim});board[target]=hunter;board[from]=null;
    hunter.targetId=null;$("#status").textContent="SCP-096 догнал и уничтожил свою цель!";
   }else{
    board[step]=hunter;board[from]=null;$("#status").textContent="SCP-096 преследует свою цель…";
