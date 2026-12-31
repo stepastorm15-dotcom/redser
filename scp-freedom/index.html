@@ -35,54 +35,6 @@ function begin(id){state={scp:id,level:1,xp:0,trust:0,events:0,escaped:false};st
 function storyAdvance(){storyIndex++;if(storyIndex<defs[state.scp].intro.length){buildIntroStage()}else{cinemaActive=false;$('cinema').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');player={x:0,z:0,dir:0};worldReady=true;updateHud();$('notice').textContent='Ты остаёшься один в камере. Осмотрись и привыкни к месту.';$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),4200);setTimeout(showEvent,18000);save()}}
 function save(){if(state)localStorage.setItem('scp-freedom-save',JSON.stringify(state))}
 function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').textContent=state.level;$('trust').textContent=state.trust;$('xpbar').style.width=(state.xp/100*100)+'%';$('objective').textContent=state.level>=10?'Цель: найти выход из комплекса':'Цель: заслужить доверие и повысить уровень'}
-function cinematicText(){const line=defs[state.scp].intro[storyIndex];$('cinemaCount').textContent='3D-КАТСЦЕНА · '+(storyIndex+1)+'/'+defs[state.scp].intro.length;$('cinemaTitle').textContent=line[1];$('cinemaText').textContent=line[2];$('cinemaNext').textContent=storyIndex===defs[state.scp].intro.length-1?'Перейти в камеру':'Следующий эпизод'}
-function stageProp(geo,color,x,y,z,rx=0,ry=0,rz=0){return addMesh(scene,geo,color,x,y,z,rx,ry,rz)}
-function buildIntroStage(){
- clearWorld();cinemaActive=true;cinemaClock=0;cinemaActors=[];worldReady=false;
- scene.fog=new THREE.Fog(state.scp==='096'?'#9ca9a2':'#9c9b8d',18,55);
- scene.background=new THREE.Color(state.scp==='096'?'#9ca9a2':'#b8b09b');
- const floor=stageProp(new THREE.PlaneGeometry(70,70),'#77776c',0,-.12,0,-Math.PI/2);
- floor.receiveShadow=true;
- const id=state.scp;
- if(id==='096'){
-  for(let i=0;i<13;i++){const h=3+(i%4)*1.5;stageProp(new THREE.ConeGeometry(3.2,h,5),'#667b72',-17+i*3.1,h/2-0.1,-9-(i%3)*3,0,(i%3)*.4,0)}
-  stageProp(new THREE.ConeGeometry(2.5,4,5),'#d0d0c3',-2,1.8,-2);
-  player=human(-2,1,'#d7d4cb','player');player.position.y=-.42;player.rotation.x=-.5;
-  const rescue=human(4,2,'#53645a','guard');cinemaActors.push(rescue);
-  // search helicopter with cabin, skids and rotor
-  stageProp(new THREE.BoxGeometry(2.6,.8,1.25),'#35443f',4,7,-4);
-  stageProp(new THREE.SphereGeometry(.55,16,12),'#8da39b',4,7.15,-3.35);
-  stageProp(new THREE.CylinderGeometry(.08,.08,4,8),'#303a35',4,7.55,-4,0,0,Math.PI/2);
-  stageProp(new THREE.BoxGeometry(.12,.08,1.4),'#252d29',4,7.85,-4);
-  stageProp(new THREE.CylinderGeometry(.06,.06,2.7,8),'#303a35',4,6.45,-4,0,0,Math.PI/2);
-  camera.position.set(7,4,12);camera.lookAt(-2,1,0);
- }else if(id==='173'){
-  for(let i=0;i<5;i++){stageProp(new THREE.BoxGeometry(3,5,.3),'#716e63',-8+i*4,2.4,-8,0,0,(i%2)*.08)}
-  stageProp(new THREE.BoxGeometry(12,.3,1),'#514f48',0,4.8,-8);
-  for(let i=0;i<9;i++)stageProp(new THREE.BoxGeometry(.6,.5,.7),'#625d50',-7+(i*1.7)%14,.25,-4+(i%3)*2,0,i*.3,0);
-  player=human(0,0,'#aaa99d','player');const researcher=human(0,3,'#c7b69a','D-class');const second=human(-3,2,'#6d7770','guard');cinemaActors.push(researcher,second);
-  camera.position.set(7,3.8,11);camera.lookAt(0,1.2,0);
- }else if(id==='049'){
-  for(let i=0;i<6;i++){stageProp(new THREE.BoxGeometry(3,5+(i%2)*2,2),'#827f73',-10+i*4,2.3,-10,0,0,0)}
-  stageProp(new THREE.BoxGeometry(1.3,1.8,.12),'#d9cba9',-3,1.1,-1,0,.1,0);
-  stageProp(new THREE.BoxGeometry(1.1,.12,.08),'#5c5142',-3,1.65,-.9);
-  player=human(0,0,'#293b39','player');const passer=human(3,1,'#b5a58b','D-class');cinemaActors.push(passer);
-  camera.position.set(7,3.3,9);camera.lookAt(0,1.2,0);
- }else{
-  stageProp(new THREE.BoxGeometry(18,.4,14),'#8b806d',0,.1,0);
-  for(let x=-7;x<=7;x+=7)stageProp(new THREE.BoxGeometry(.25,5,.25),'#594f43',x,2, -4);
-  stageProp(new THREE.BoxGeometry(2.6,3,.18),'#7c9a9b',0,1.8,-3.2);
-  stageProp(new THREE.BoxGeometry(2.2,.2,1.6),'#6b5540',0,.7,-3.2);
-  stageProp(new THREE.BoxGeometry(2.4,.08,1.8),'#b6b3a5',0,2.1,-3.2);
-  player=human(0,-3,'#a98c70','player');const visitor=human(3,1,'#b6a48b','D-class');cinemaActors.push(visitor);
-  camera.position.set(7,3.4,8);camera.lookAt(0,1.2,-2);
- }
- const key=new THREE.DirectionalLight(0xffe0b5,2.8);key.position.set(-5,12,7);key.castShadow=true;scene.add(key);
- const fill=new THREE.PointLight(0xd7e6dc,20,30);fill.position.set(0,5,4);scene.add(fill);
- cinematicText();$('cinema').classList.remove('hidden');
-}
-function begin(id){state={scp:id,level:1,xp:0,trust:0,events:0,escaped:false};storyIndex=0;$('select').classList.add('hidden');$('hud').classList.add('hidden');$('dialog').classList.add('hidden');buildIntroStage();save()}
-function storyAdvance(){storyIndex++;if(storyIndex<defs[state.scp].intro.length){buildIntroStage()}else{cinemaActive=false;$('cinema').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');buildRoom();updateHud();$('notice').textContent='Ты остаёшься один в камере. Осмотрись и привыкни к месту.';$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),4200);setTimeout(showEvent,18000);save()}}
 function showEvent(){if(!state||state.escaped)return;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';ev[2].forEach((label,i)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>choose(i,label);$('actions').appendChild(b)});$('dialog').classList.remove('hidden')}
 function choose(i,label){let gain=0,trust=0,msg='';const id=state.scp;
 if(id==='096'){if(i===0){gain=12;trust=12;msg='Ты прячешь лицо. Сотрудники отмечают снижение риска.'}else if(i===1){gain=8;trust=8;msg='Ты отходишь от сотрудника. Напряжение спадает.'}else if(i===2){gain=5;trust=-15;msg='Охрана применяет усиленные меры содержания.'}else{gain=10;trust=10;msg='Спокойное ожидание повышает доверие.'}}
