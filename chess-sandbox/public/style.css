@@ -489,3 +489,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .board.restaurant-expanded>.restaurant-cell .decor-boss-office{inset:7%;border:4px solid #4d3025;border-radius:6px;background:linear-gradient(145deg,#563c31,#251e1b);box-shadow:inset 0 0 0 4px #c19a55,0 4px 6px #0008}
 .board.restaurant-expanded>.restaurant-cell .piece,.board.restaurant-expanded>.restaurant-cell .restaurant-actor{position:relative;z-index:4;display:grid;place-items:center;width:100%;height:100%;font-size:inherit;line-height:1;overflow:visible}
 .board.restaurant-expanded>.restaurant-cell .piece.white{color:#fff8e9}.board.restaurant-expanded>.restaurant-cell .piece.black{color:#202820}.board.restaurant-expanded>.restaurant-cell .piece.green{color:#17854d}.board.restaurant-expanded>.restaurant-cell .piece.red{color:#c92e37}
+
+/* Clear health bars for restaurant raid actors and damaged pieces. */
+.board.restaurant-expanded>.restaurant-cell .restaurant-actor[data-hp]::after,
+.board.restaurant-expanded>.restaurant-cell .piece[data-hp]::after{
+ content:"";position:absolute;left:12%;right:12%;bottom:5%;height:5px;border:1px solid #161616;
+ border-radius:5px;background:linear-gradient(90deg,#35bd62 0 var(--hp),#4a2525 var(--hp) 100%);
+ box-shadow:0 1px 3px #000b;z-index:6;pointer-events:none
+}
+.board.restaurant-expanded>.restaurant-cell .restaurant-actor[data-hp]::before,
+.board.restaurant-expanded>.restaurant-cell .piece[data-hp]::before{
+ content:attr(data-hp) " HP";position:absolute;z-index:7;bottom:12%;left:50%;transform:translateX(-50%);
+ padding:1px 3px;border-radius:3px;background:#171717d9;color:#fff;font:700 9px/1.2 system-ui;
+ white-space:nowrap;pointer-events:none
+}
