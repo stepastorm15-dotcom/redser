@@ -61,9 +61,11 @@ function drawRoom(c,w,h){
  else if(state.scp==='173'){prop(c,w*.17,h*.68,112,72,'#696f68','БЕТОННЫЙ БЛОК');prop(c,w*.72,h*.68,90,54,'#5e675f','КАМЕРА')}
  else{prop(c,w*.2,h*.7,92,55,'#727a72','ЛАВКА');prop(c,w*.72,h*.22,90,58,'#53645a','НАБЛЮДЕНИЕ')}
  if(arrivalTime>0&&arrivalTime<4.2){
-  const t=arrivalTime,entryX=w/2,travel=Math.min(1,t/2.7),gx=entryX-48+travel*65,px=entryX+52-travel*65,py=m+72+travel*65;
-  person(c,gx,py,'guard',Math.PI/2,walkPhase+1.1,1.05);
-  person(c,px,py+8,guestKind,Math.PI/2,walkPhase+.2,.98);
+  const t=arrivalTime,entryX=w/2,travel=Math.min(1,t/2.7),py=m+48+travel*118,px=entryX;
+  // Two guards escort the new arrival through the open blast door, flanking and steering them inward.
+  person(c,px-27,py-5,'guard',Math.PI,walkPhase+1.1,1.02);
+  person(c,px+27,py-5,'guard',Math.PI,walkPhase+2.1,1.02);
+  person(c,px,py+8,guestKind,Math.PI,walkPhase+.2,.98);
   if(t>2.2){c.fillStyle='#f0dfc1';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('СОТРУДНИКИ ФОНДА',w/2,h*.34)}
  }else if(guestVisible){person(c,w*.58,h*.52,guestKind,0,walkPhase,.98)}
  person(c,w/2+player.x*30,h/2+player.z*30,'player',player.dir,walkPhase,1.15);
