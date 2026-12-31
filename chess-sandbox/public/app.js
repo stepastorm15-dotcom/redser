@@ -297,33 +297,48 @@ function scp096AfterMove(){
  const hunters=board.map((p,i)=>p?.type==="scp096"?i:-1).filter(i=>i>=0);
  for(const from of hunters){
   const hunter=board[from];if(!hunter)continue;
-  let target=board.findIndex(p=>p&&p.huntId&&p.huntId===hunter.targetId);
+  let target=-1;
+  if(hunter.targetId)target=board.findIndex(p=>p&&p.huntId===hunter.targetId);
   if(target<0){
    hunter.targetId=null;
-   const [dx,dy]=dirs[hunter.team]||[0,-1];let x=from%8+dx,y=Math.floor(from/8)+dy;
-   while(x>=0&&x<8&&y>=0&&y<8){
-    const at=y*8+x,p=board[at];if(p){if(p.team!==hunter.team){p.huntId=p.huntId||("scp-"+Date.now()+"-"+at);hunter.targetId=p.huntId;target=at;}break}
-    x+=dx;y+=dy;
+   const [dx,dy]=dirs[hunter.team]||[0,-1];
+   for(let x=from%8+dx,y=Math.floor(from/8)+dy;x>=0&&x<8&&y>=0&&y<8;x+=dx,y+=dy){
+    const at=y*8+x,p=board[at];
+    if(!p)continue;
+    if(p.team!==hunter.team){
+     p.huntId="scp096-target-"+hunter.team+"-"+from;
+     hunter.targetId=p.huntId;target=at;
+    }
+    break;
    }
   }
   if(target<0)continue;
-  const tx=target%8,ty=Math.floor(target/8),queue=[from],came=new Map([[from,-1]]);let found=false;
+  const tx=target%8,ty=Math.floor(target/8),queue=[from],came=new Map([[from,-1]]);
+  let found=false;
   for(let n=0;n<queue.length&&!found;n++){
    const at=queue[n],x=at%8,y=Math.floor(at/8);
    for(const [dx,dy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){
     const nx=x+dx,ny=y+dy;if(nx<0||nx>7||ny<0||ny>7)continue;
-    const next=ny*8+nx;if(came.has(next)||dead.has(next))continue;
+    const next=ny*8+nx;
+    if(came.has(next)||dead.has(next))continue;
     if(board[next]&&next!==target)continue;
-    came.set(next,at);if(next===target){found=true;break}queue.push(next);
+    came.set(next,at);
+    if(next===target){found=true;break}
+    queue.push(next);
    }
   }
   if(!found)continue;
-  let step=target;while(came.get(step)!==from&&came.get(step)!==-1)step=came.get(step);
+  let step=target;
+  while(came.get(step)!==from&&came.get(step)!==-1)step=came.get(step);
   if(step===target){
-   const victim=board[target];if(victim)capturedPieces.push({...victim});board[target]=hunter;board[from]=null;
-   hunter.targetId=null;$("#status").textContent="SCP-096 догнал и уничтожил свою цель!";
+   const victim=board[target];
+   if(victim)capturedPieces.push({...victim});
+   board[target]=hunter;board[from]=null;
+   hunter.targetId=null;
+   $("#status").textContent="SCP-096 догнал и уничтожил свою цель!";
   }else{
-   board[step]=hunter;board[from]=null;$("#status").textContent="SCP-096 преследует свою цель…";
+   board[step]=hunter;board[from]=null;
+   $("#status").textContent="SCP-096 делает шаг к своей цели…";
   }
  }
 }
