@@ -183,5 +183,5 @@ document.addEventListener("DOMContentLoaded",()=>{
  const tools=document.querySelector(".special-modes");if(tools){const b=document.createElement("button");b.id="futureToggle";b.type="button";b.textContent="Сотни лет спустя";b.title="Режим автоматически начинается после шахматного мата";b.onclick=()=>{if(active)show();else $("#status").textContent="Этот режим начнётся автоматически только после шахматного мата."};tools.append(b)}
  $("#futureBack").onclick=hide;
 });
-window.addEventListener("chess-king-captured",startFromCapture);
+window.addEventListener("chess-checkmate",startFromCapture);
 })();
