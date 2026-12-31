@@ -522,7 +522,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sq.dark-knight-anchor{z-index:6;overflow:visible}
 .dark-knight-piece{position:absolute;z-index:9;left:0;top:0;width:100%;height:200%;display:block;pointer-events:none;animation:darkKnightHover 1.45s ease-in-out infinite alternate}
 .dark-knight-piece img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px #000b)}
-.sq.dark-knight-eating .dark-knight-piece img{content:url("https://deltarune.wiki/wiki/Special:Redirect/file/Knight_battle_roaring.gif");animation:darkKnightRoar .8s steps(2,end) infinite}
+.sq.dark-knight-eating .dark-knight-piece img{content:url("https://deltarune.wiki/w/Special:Redirect/file/Knight_battle_roaring.gif");animation:darkKnightRoar .8s steps(2,end) infinite}
 .sq.dark-knight-eating::before{content:"✦ · ✧ · ✦";position:absolute;z-index:12;left:-35%;right:-35%;top:8%;font-size:clamp(10px,2vw,18px);letter-spacing:.3em;color:#d9b8ff;text-shadow:0 0 8px #c28cff;animation:darkKnightParticles .8s ease-out both;pointer-events:none}
 .sq.dark-knight-flying .dark-knight-piece{animation:leviHover .8s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px #a77bff)}
 .sq.dark-knight-target{box-shadow:inset 0 0 0 3px #c48cff,inset 0 0 16px #b46cff88}
@@ -532,9 +532,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 .board.flipped .dark-knight-piece{top:auto;bottom:0}
 
-.dark-knight-piece::before,.dark-knight-piece::after{content:"";position:absolute;inset:0;background:url("https://deltarune.wiki/wiki/Special:Redirect/file/Knight_battle_afterimage.gif") center/contain no-repeat;opacity:.22;z-index:-1;pointer-events:none;animation:darkKnightEcho 1.2s ease-in-out infinite}
+.dark-knight-piece::before,.dark-knight-piece::after{content:"";position:absolute;inset:0;background:url("https://deltarune.wiki/w/Special:Redirect/file/Knight_battle_afterimage.gif") center/contain no-repeat;opacity:.22;z-index:-1;pointer-events:none;animation:darkKnightEcho 1.2s ease-in-out infinite}
 .dark-knight-piece::after{opacity:.13;transform:translateY(-9%) scale(.96);animation-delay:-.6s}
-.sq.dark-knight-slashing .dark-knight-piece img{content:url("https://deltarune.wiki/wiki/Special:Redirect/file/Knight_battle_slash.gif")}
+.sq.dark-knight-slashing .dark-knight-piece img{content:url("https://deltarune.wiki/w/Special:Redirect/file/Knight_battle_slash.gif")}
 .sq.dark-knight-slashing .dark-knight-piece{animation:darkKnightSlash 1.3s ease-in-out both}
 @keyframes darkKnightEcho{0%,100%{opacity:.08;transform:translateY(-3%)}50%{opacity:.32;transform:translateY(6%)}}
 @keyframes darkKnightSlash{0%,100%{transform:translateY(0)}35%{transform:translateY(-3%) rotate(-7deg)}70%{transform:translateY(1%) rotate(5deg)}}
