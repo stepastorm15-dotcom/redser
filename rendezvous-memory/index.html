@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090a0b"><title>Rendezvous — Memory</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08090a;color:#eee;font-family:Arial,Helvetica,sans-serif;touch-action:none}canvas{display:block}
+#game{position:fixed;inset:0}#top{position:absolute;top:0;left:0;right:0;height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(#050607d9,#05060755);z-index:4;pointer-events:none}
+#brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:1.6px;font-size:13px}.logo{width:22px;height:22px;background:#eee;transform:rotate(-12deg);position:relative;border-radius:2px}.logo:after{content:'';position:absolute;inset:5px;background:#171819}
+#topright{margin-left:auto;display:flex;gap:8px;pointer-events:auto}button{border:1px solid #ffffff3a;background:#17191bcc;color:#eee;border-radius:7px;padding:9px 13px;font-weight:700;letter-spacing:.5px}button:active{background:#444}
+#clock{font-size:11px;letter-spacing:2px;color:#ddd;opacity:.8}
+#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #eee;border-radius:50%;transform:translate(-50%,-50%);opacity:.5;pointer-events:none}
+#prompt{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);padding:11px 16px;background:#090a0bcc;border:1px solid #ffffff35;border-radius:7px;font-size:13px;letter-spacing:1px;display:none;text-align:center;max-width:90%;z-index:3}
+#hint{position:absolute;left:50%;top:64px;transform:translateX(-50%);font-size:10px;letter-spacing:3px;color:#bbb;text-shadow:0 1px 5px #000;white-space:nowrap;pointer-events:none}
+#menu,#terminal,#pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#252728e8,#050607f5);z-index:8}
+.panel{width:min(440px,90vw);padding:30px;background:#111314ed;border:1px solid #ffffff30;box-shadow:0 25px 90px #000;border-radius:10px;text-align:center}
+.panel h1{font-size:clamp(23px,6vw,36px);letter-spacing:4px;font-weight:400;margin:4px 0 10px}.panel p{font-size:12px;line-height:1.7;color:#aaa}.panel button{width:100%;margin-top:10px;padding:14px;letter-spacing:2px}.sub{font-size:9px!important;letter-spacing:3px;color:#777!important}
+#terminal{display:none;background:#000b;z-index:9}.terminalbox{width:min(500px,92vw);background:#101512;border:1px solid #60715d;padding:22px;box-shadow:0 0 60px #9db58c22;font-family:monospace}.terminalbox h2{font-size:14px;letter-spacing:3px;color:#c9d4c2}.terminalbox p{color:#8e9b88;font-size:12px;line-height:1.6}.terminalbox input{width:100%;background:#050806;border:1px solid #5b6b56;padding:13px;color:#d9e8d0;font:16px monospace;outline:none}.terminalbox button{width:100%;margin-top:12px}
+#touch{position:absolute;bottom:20px;left:18px;width:120px;height:120px;border:1px solid #ffffff38;border-radius:50%;background:#08090a55;display:none;z-index:5;touch-action:none}
+#nub{position:absolute;width:46px;height:46px;border-radius:50%;background:#ffffff35;border:1px solid #ffffff55;left:36px;top:36px}
+#act{position:absolute;bottom:35px;right:22px;width:76px;height:76px;border-radius:50%;background:#17191bcc;border:1px solid #ffffff55;display:none;z-index:5}
+#look{position:absolute;right:0;top:55px;bottom:125px;width:48%;z-index:2;display:none;touch-action:none}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7;transition:opacity 1.3s}
+@media(pointer:coarse){#touch,#act,#look{display:block}#hint{top:55px}#prompt{bottom:22%}}
+</style></head><body><div id="game"></div>
+<div id="top"><div id="brand"><span class="logo"></span><span>R / MEMORY</span></div><div id="clock">DAY 01 · 08:00</div><div id="topright"><button id="menuBtn">☰</button></div></div>
+<div id="cross"></div><div id="hint">A QUIET PLACE BETWEEN MEMORIES</div><div id="prompt"></div>
+<div id="touch"><div id="nub"></div></div><div id="look"></div><button id="act">E</button><div id="fade"></div>
+<div id="menu"><div class="panel"><div class="sub">A PLACE THAT REMEMBERS</div><h1>RENDEZVOUS<br>WITH MEMORY</h1><p>Somewhere between yesterday and tomorrow, a familiar place is waiting.</p><button id="start">ENTER EXPERIENCE</button><p class="sub">AN UNOFFICIAL FAN-MADE EXPERIENCE</p></div></div>
+<div id="terminal"><div class="terminalbox"><h2>REMOTE ACCESS TERMINAL</h2><p>CONNECTION LOST. A REMOTE LOCATION IS STILL RESPONDING.<br>ENTER THE ACCESS PHRASE TO ESTABLISH A LINK.</p><input id="code" autocomplete="off" placeholder="ACCESS PHRASE"><button id="connect">CONNECT</button><button id="closeTerm">CANCEL</button></div></div>
+<div id="pause" style="display:none"><div class="panel"><div class="sub">SESSION PAUSED</div><h1>MEMORY</h1><button id="resume">RETURN</button><button id="leave">LEAVE EXPERIENCE</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x858585);scene.fog=new THREE.FogExp2(0x777777,.025);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x353535,2.1));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-20,35,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grey=mat(0x777777),dark=mat(0x242526),white=mat(0xd0d0d0),black=mat(0x111111),snow=mat(0xe4e4e4),ice=mat(0x858d91),wood=mat(0x565656),glass=new THREE.MeshStandardMaterial({color:0xbfc4c6,transparent:true,opacity:.22,roughness:.2});
+const box=(x,y,z,sx,sy,sz,m,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
+const sphere=(x,y,z,r,m,parent=scene)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o};
+const floor=box(0,-.35,0,180,.7,180,grey);let zone='home',active=false,terminalOpen=false,bridgeOn=false,clock=8,clockSpeed=1.5;
+const player=new THREE.Group();scene.add(player);const avatar= new THREE.Group();player.add(avatar);
+box(0,1.05,0,.72,.95,.42,white,avatar);box(0,1.78,0,.68,.68,.68,white,avatar);box(0,1.83,-.35,.72,.34,.08,black,avatar);box(-.19,1.82,-.4,.07,.07,.035,white,avatar);box(.19,1.82,-.4,.07,.07,.035,white,avatar);
+box(-.23,.35,0,.24,.7,.25,black,avatar);box(.23,.35,0,.24,.7,.25,black,avatar);box(-.48,1.08,0,.2,.9,.22,white,avatar);box(.48,1.08,0,.2,.9,.22,white,avatar);
+player.position.set(0,0,5);
+const cameraOffset=new THREE.Vector3(0,3.0,6.8);let yaw=0,pitch=-.12,keys={},near=null,moveX=0,moveY=0,last=performance.now(),lookTouch=null;
+function resetWorld(){
+ // Quiet grayscale house / starting room
+ box(0,-.05,-10,28,.25,26,wood);box(0,5,-22,28,10,.5,dark);box(-14,5,-10,.5,10,24,dark);box(14,5,-10,.5,10,24,dark);box(0,10,-10,28,.3,24,dark);
+ for(let i=0;i<5;i++){box(-10+i*5,3,-21.7,2.2,3.4,.15,grey);box(-10+i*5,3,-21.55,1.7,2.8,.05,glass)}
+ // computer desk
+ box(-5,1.1,-7,4,.25,2,black);box(-6.3,.5,-7,.2,1.2,.2,dark);box(-3.7,.5,-7,.2,1.2,.2,dark);box(-5,2,-7,1.8,1.1,.16,black);box(-5,2,-6.88,1.55,.82,.04,grey);box(-5,1.52,-6.7,.5,.08,.4,dark);
+ // entrance
+ box(0,2.4,2,3.5,4.8,.35,dark);box(0,2.2,2.22,2.8,4.2,.12,grey);
+ for(let i=0;i<6;i++)box(-11+i*4,.02,-14,2,.08,2,mat(0x555555));
+}
+resetWorld();
+function buildSnow(){
+ const island=new THREE.Group();scene.add(island);island.position.set(220,0,0);
+ const ground=new THREE.Mesh(new THREE.CylinderGeometry(33,38,5,64),snow);ground.position.y=-2.6;ground.receiveShadow=true;island.add(ground);
+ const top=new THREE.Mesh(new THREE.CircleGeometry(33,64),snow);top.rotation.x=-Math.PI/2;top.position.y=-.05;top.receiveShadow=true;island.add(top);
+ for(let i=0;i<30;i++){const a=i*2.399,r=10+(i%7)*3;const h=4+(i%5)*2;const p=new THREE.Mesh(new THREE.ConeGeometry(2+(i%3),h,6),i%2?snow:ice);p.position.set(Math.cos(a)*r,h/2-.1,Math.sin(a)*r);p.castShadow=true;island.add(p)}
+ // broken bridge and far arch
+ for(let i=0;i<16;i++){const z=-10-i*2.3;const x=(i<8?0:(i-8)*.8);box(x,-.1,z,3.2,.35,1.8,grey,island)}
+ box(0,3,-48,1,6,1,white,island);box(-5,5,-48,1,10,1,white,island);box(0,9,-48,12,.5,1,dark,island);
+ // bridge console
+ box(5,1,-7,2.2,2,1.4,dark,island);box(5,2.1,-7,.9,.15,.1,white,island);box(5,2.3,-7,.5,.2,.12,ice,island);
+ // cable pylons and suspended line
+ for(let i=0;i<3;i++){box(-7,3,-15-i*12,.35,6,.35,black,island);box(7,3,-15-i*12,.35,6,.35,black,island)}
+ const cable= new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,35,8),dark);cable.position.set(0,5,-32);cable.rotation.x=Math.PI/2;island.add(cable);
+ // mist layers
+ for(let i=0;i<18;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(4+(i%4)*2,12,8),new THREE.MeshBasicMaterial({color:0xd9dfe1,transparent:true,opacity:.12,depthWrite:false}));cloud.position.set(Math.sin(i*9)*25,1+(i%4)*1.3,-i*4);island.add(cloud)}
+ return island;
+}
+const snowWorld=buildSnow();
+function showZone(z){zone=z;if(z==='snow'){player.position.set(220,0,9);scene.background.set(0xb9c0c2);scene.fog=new THREE.FogExp2(0xc8cdcf,.035);$('hint').textContent='WINTERFALL · THE ISLAND REMEMBERS';}else{player.position.set(0,0,5);scene.background.set(0x858585);scene.fog=new THREE.FogExp2(0x777777,.025);$('hint').textContent='A QUIET PLACE BETWEEN MEMORIES';}near=null}
+function dist(a,b){return a.distanceTo(b)}
+function findNear(){near=null;const targets=zone==='home'?[{p:new THREE.Vector3(-5,1.5,-7),t:'COMPUTER',f:()=>{$('terminal').style.display='flex';terminalOpen=true}}]:[{p:new THREE.Vector3(225,0,-7),t:bridgeOn?'BRIDGE POWERED':'BRIDGE CONTROL',f:()=>{bridgeOn=true;$('prompt').textContent='THE BRIDGE HUMS TO LIFE. SOMETHING MOVED IN THE FOG.';setTimeout(()=>$('prompt').style.display='none',4500)}}];let best=5;for(const t of targets){const d=dist(player.position,t.p);if(d<best){best=d;near=t}}$('prompt').style.display=near?'block':'none';if(near)$('prompt').textContent='[ E ]  '+near.t}
+function action(){if(terminalOpen)return;if(near)near.f();else if(zone==='snow'&&player.position.z<-44&&bridgeOn){$('prompt').style.display='block';$('prompt').textContent='THE BRIDGE IS OPEN — BUT THE OTHER SIDE IS STILL WAITING.'}}
+function teleport(){terminalOpen=false;$('terminal').style.display='none';$('fade').style.opacity='1';setTimeout(()=>{showZone(zone==='home'?'snow':'home');$('fade').style.opacity='0'},900)}
+$('connect').onclick=()=>{const v=$('code').value.trim().toLowerCase();if(['winterfall','memory','aurora','rendezvous'].includes(v)){teleport()}else{$('code').value='';$('code').placeholder='ACCESS DENIED — TRY AGAIN'}};$('closeTerm').onclick=()=>{$('terminal').style.display='none';terminalOpen=false};
+$('start').onclick=()=>{active=true;$('menu').style.display='none';player.position.set(0,0,5);last=performance.now()};$('menuBtn').onclick=()=>{if(!active)return;$('pause').style.display='flex';active=false};$('resume').onclick=()=>{$('pause').style.display='none';active=true;last=performance.now()};$('leave').onclick=()=>{$('pause').style.display='none';$('menu').style.display='flex';active=false;showZone('home')};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')action();if(e.key==='Escape'&&active)$('menuBtn').click()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const touch=$('touch'),nub=$('nub');let joyId=null;touch.addEventListener('pointerdown',e=>{joyId=e.pointerId;touch.setPointerCapture(joyId);joy(e)});touch.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joy(e)});function joy(e){const r=touch.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);nub.style.left=(36+Math.cos(a)*len)+'px';nub.style.top=(36+Math.sin(a)*len)+'px';moveX=Math.cos(a)*len/42;moveY=Math.sin(a)*len/42}function endJoy(){joyId=null;moveX=moveY=0;nub.style.left='36px';nub.style.top='36px'}touch.addEventListener('pointerup',endJoy);touch.addEventListener('pointercancel',endJoy);$('act').onclick=action;
+$('look').addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY,id:e.pointerId};$('look').setPointerCapture(e.pointerId)});$('look').addEventListener('pointermove',e=>{if(!lookTouch||lookTouch.id!==e.pointerId)return;const dx=e.clientX-lookTouch.x,dy=e.clientY-lookTouch.y;yaw-=dx*.006;pitch=Math.max(-.55,Math.min(.3,pitch-dy*.004));lookTouch={x:e.clientX,y:e.clientY,id:e.pointerId}});$('look').addEventListener('pointerup',()=>lookTouch=null);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;if(active&&!terminalOpen){clock=(clock+dt*clockSpeed)%24;const hour=Math.floor(clock),minute=Math.floor((clock%1)*60);$('clock').textContent='DAY 01 · '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');const daylight=Math.max(.15,Math.sin((clock-6)/24*Math.PI*2)*.5+.5);sun.intensity=.45+daylight*2;scene.traverse(o=>{if(o.isMesh&&o.material===grey)o.material.color.setScalar(.42+daylight*.5)});
+let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+(-moveY),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;const l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=7;player.position.x+=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;player.position.z+=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;if(zone==='home'){player.position.x=THREE.MathUtils.clamp(player.position.x,-12,12);player.position.z=THREE.MathUtils.clamp(player.position.z,-18,8)}else{player.position.x=THREE.MathUtils.clamp(player.position.x,195,245);player.position.z=THREE.MathUtils.clamp(player.position.z,-58,22)}avatar.rotation.y=yaw;findNear()}
+const target=new THREE.Vector3(player.position.x,1.2,player.position.z);const offset=new THREE.Vector3(Math.sin(yaw)*cameraOffset.z, cameraOffset.y+pitch*4, Math.cos(yaw)*cameraOffset.z);camera.position.lerp(target.clone().add(offset),.13);camera.lookAt(target);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+</script></body></html>
