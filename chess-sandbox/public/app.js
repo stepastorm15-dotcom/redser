@@ -241,7 +241,7 @@ function restaurantTile(index){
   let actor;
   if(["cook","manager","boss"].includes(occupant.type)){actor=document.createElement("span");actor.className="restaurant-actor actor-"+occupant.type;actor.setAttribute("aria-label",occupant.type)}
   else{actor=document.createElement("span");actor.className="piece piece-"+occupant.type+(occupant.type==="levi"?" levi-piece":"")+" "+occupant.team;if(occupant.type==="levi")actor.innerHTML='<img src="https://i.ibb.co/0yjj9PM6/Evil-Gotham-Chess-Bot-Icon-No-BG.png" alt="Леви">';else actor.textContent=symbols[occupant.team]?.[occupant.type]||"";actor.setAttribute("aria-label",occupant.type)}
-  if(occupant.hp!=null)actor.title=occupant.hp+" HP";el.append(actor)
+  if(occupant.hp!=null){actor.title=occupant.hp+" HP";actor.dataset.hp=String(occupant.hp);actor.style.setProperty("--hp",Math.max(0,Math.min(100,occupant.hp))+"%")}el.append(actor)
  }
  const label=occupant?(occupant.type==="cook"?"Повар":occupant.type==="boss"?"Директор":occupant.type==="manager"?"Управляющий":occupant.type):guard?"Охрана":details.join(", ")||"Клетка ресторана";
  el.setAttribute("role","gridcell");el.setAttribute("aria-label",label+(occupant?.hp?" · "+occupant.hp+" HP":""));el.onclick=()=>restaurantCellClick(index);return el
