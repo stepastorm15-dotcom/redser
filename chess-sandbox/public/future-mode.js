@@ -2,20 +2,19 @@
 "use strict";
 const $=s=>document.querySelector(s),SIZE=10,COUNT=100;
 let units=Array(COUNT).fill(null),selected=-1,turn="mafia",active=false,ended=false,ability="",winnerColor="white",forward={x:0,y:1},tapCount=0,tapTimer=0,hintTimer=0,turnNo=0,backupCooldown=0,history=[];
-const assets={businessman:"https://mint.gg/free-3d-models/png/low-poly-businessman-character.png?v=2026-12-18",woman:"https://mint.gg/free-3d-models/png/low-poly-young-woman.png?v=2026-12-09",police:"https://mint.gg/free-3d-models/png/low-poly-police-officer.png?v=2026-12-09",swat:"https://mint.gg/free-3d-models/png/low-poly-swat-officer.png?v=2026-12-18"};
 const defs={
- boss:{name:"Босс мафии",asset:"businessman",team:"mafia",move:"king",ability:"Пистолет · выстрел вперёд"},
- wife:{name:"Жена босса",asset:"woman",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
- fixer:{name:"Помощник по отмыванию",asset:"businessman",team:"mafia",move:"rook",ability:"Выстрел / телепортация"},
+ boss:{name:"Босс мафии",team:"mafia",move:"king",ability:"Пистолет · выстрел вперёд"},
+ wife:{name:"Жена босса",team:"mafia",move:"queen",ability:"Подкрепление · 4 нажатия"},
+ fixer:{name:"Помощник по отмыванию",team:"mafia",move:"rook",ability:"Выстрел / телепортация"},
  truck:{name:"Бронированный грузовик",vehicle:"armored",team:"mafia",move:"bishop",ability:"Пулемёт по прямой"},
- agent:{name:"Спецагент мафии",asset:"swat",team:"mafia",move:"knight",ability:"Обмен местами"},
- thug:{name:"Боец мафии",asset:"businessman",team:"mafia",move:"pawn",ability:"Выстрел до 3 клеток"},
- commander:{name:"Командир полиции",asset:"police",team:"police",move:"king",ability:"Только обычный ход короля"},
+ agent:{name:"Спецагент мафии",team:"mafia",move:"knight",ability:"Обмен местами"},
+ thug:{name:"Боец мафии",team:"mafia",move:"pawn",ability:"Выстрел до 3 клеток"},
+ commander:{name:"Командир полиции",team:"police",move:"king",ability:"Только обычный ход короля"},
  policeTruck:{name:"Броневик полиции с миниганом",vehicle:"police",team:"police",move:"queen",ability:"Миниган по прямой"},
- swat:{name:"Боец SWAT",asset:"swat",team:"police",move:"bishop",ability:"Тактический выстрел по диагонали"},
- cityCop:{name:"Городской полицейский",asset:"police",team:"police",move:"knight",ability:"Задержание"},
- pistolCop:{name:"Полицейский с пистолетом",asset:"police",team:"police",move:"rook",ability:"Выстрел до 2 клеток"},
- officer:{name:"Полицейский",asset:"police",team:"police",move:"pawn",ability:"Обычный ход"}
+ swat:{name:"Боец SWAT",team:"police",move:"bishop",ability:"Тактический выстрел по диагонали"},
+ cityCop:{name:"Городской полицейский",team:"police",move:"knight",ability:"Задержание"},
+ pistolCop:{name:"Полицейский с пистолетом",team:"police",move:"rook",ability:"Выстрел до 2 клеток"},
+ officer:{name:"Полицейский",team:"police",move:"pawn",ability:"Обычный ход"}
 };
 function idx(x,y){return y*SIZE+x}function xy(i){return{x:i%SIZE,y:Math.floor(i/SIZE)}}function inside(x,y){return x>=0&&x<SIZE&&y>=0&&y<SIZE}
 function makeUnit(role,extra={}){return {role,team:defs[role].team,hp:1,...extra}}
@@ -82,21 +81,44 @@ function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMater
 function box(parent,x,y,z,w,h,d,material,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cyl(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+
 function buildHuman(role,team){
- const g=new THREE.Group(),police=team==="police",skin=mat(0xe4b994),dark=mat(police?0x182b3c:0x17191c),shirt=mat(police?0x285783:0x20242a),pants=mat(police?0x182d42:0x17191d),gold=mat(0xd7ae5e,.45,.45),badge=mat(0xe6d7a4,.35,.3);
- // Chunky stylized low-poly body with readable uniform silhouette.
- box(g,0,.78,0,.52,.62,.3,shirt);box(g,0,.39,0,.22,.2,.24,dark);
- box(g,-.16,.22,0,.17,.42,.19,pants);box(g,.16,.22,0,.17,.42,.19,pants);
- box(g,-.34,.78,0,.16,.48,.18,shirt,0,0,-.12);box(g,.34,.78,0,.16,.48,.18,shirt,0,0,.12);
- sphere(g,0,1.25,0,.22,skin);
- if(police){box(g,0,1.43,0,.42,.11,.4,mat(0x244d72));box(g,0,1.49,.02,.28,.05,.27,mat(0x152f4b));box(g,.12,1.02,.16,.09,.11,.025,badge)}
- else{box(g,0,1.48,0,.52,.07,.5,mat(0x101214));box(g,0,1.39,-.02,.36,.08,.36,mat(0x17191c));box(g,0,.94,.157,.075,.32,.025,gold)}
- if(role==="boss"){box(g,0,1.54,0,.58,.07,.54,mat(0x0b0d10));box(g,0,1.12,.17,.07,.2,.025,gold)}
- if(role==="wife"){box(g,0,.75,0,.58,.66,.34,mat(0x651e30));cyl(g,0,.43,0,.25,.3,.22,mat(0x651e30));sphere(g,0,1.27,0,.22,skin);box(g,0,1.47,0,.45,.08,.43,mat(0x23151b))}
- if(role==="swat"||role==="agent"){box(g,0,1.42,0,.47,.16,.45,mat(0x172b32));box(g,0,.88,.17,.36,.28,.035,mat(0x344c50))}
- if(role==="commander"){box(g,0,1.47,0,.46,.12,.43,mat(0x102d50));box(g,.14,1.02,.17,.1,.1,.025,gold)}
- // Small sidearm / rifle silhouette.
- if(["boss","fixer","pistolCop","swat","agent"].includes(role)){const gun=mat(0x262b30,.35,.55);box(g,.34,.78,.08,.1,.09,.38,gun,-.15,0,-.25);box(g,.34,.7,.08,.055,.16,.07,gun)}
+ const g=new THREE.Group(),police=team==="police";
+ const skin=mat(0xe4b994),black=mat(0x171a1d),dark=mat(police?0x172b3c:0x242326),shirt=mat(police?0x24527a:0x292a2d),pants=mat(police?0x1b3045:0x17191d),gold=mat(0xd8b65f,.4,.4),silver=mat(0x9ca8aa,.35,.65),red=mat(0x8e2530),blue=mat(0x397ec2);
+ const torso=role==="wife"?red:shirt;
+ box(g,0,.78,0,.55,.62,.34,torso);
+ box(g,-.16,.22,0,.18,.48,.22,pants);box(g,.16,.22,0,.18,.48,.22,pants);
+ box(g,-.36,.79,0,.17,.48,.2,shirt,0,0,-.14);box(g,.36,.79,0,.17,.48,.2,shirt,0,0,.14);
+ sphere(g,0,1.25,0,.225,skin);
+ const face=mat(0x27201d);box(g,0,1.22,.205,.12,.035,.025,face);
+ if(role==="boss"||role==="fixer"||role==="thug"){
+   box(g,0,1.48,0,.55,.09,.48,black);box(g,0,1.4,-.01,.36,.1,.34,black);
+   if(role==="boss"){box(g,0,1.0,.18,.075,.36,.035,gold);box(g,0,.91,.205,.22,.07,.03,gold)}
+   if(role==="fixer"){box(g,0,1.43,0,.4,.1,.38,mat(0x4c555b));box(g,.18,.83,.18,.12,.22,.04,silver)}
+   if(role==="thug"){box(g,0,1.4,0,.42,.12,.4,mat(0x4b4c4e));box(g,-.22,.95,.18,.12,.18,.04,black)}
+ }
+ if(role==="wife"){
+   // Distinct silhouette, long coat and stylized hair/hat.
+   box(g,0,.67,0,.68,.78,.39,red);box(g,0,1.47,-.07,.47,.12,.46,black);
+   sphere(g,-.2,1.23,-.02,.16,black);sphere(g,.2,1.23,-.02,.16,black);
+   box(g,0,.96,.21,.08,.28,.035,gold);cyl(g,0,.43,0,.25,.31,.2,red);
+ }
+ if(role==="commander"||role==="cityCop"||role==="pistolCop"||role==="swat"||role==="agent"){
+   const helmet=role==="swat"||role==="agent"||role==="commander";
+   if(helmet){sphere(g,0,1.43,0,.255,dark);box(g,0,1.43,.2,.4,.06,.12,black)}
+   else{box(g,0,1.43,0,.45,.12,.42,mat(0x1a3551));box(g,0,1.49,.04,.3,.04,.28,blue)}
+   box(g,.16,1.0,.178,.105,.12,.03,gold);
+   if(role==="commander"){box(g,0,.78,.18,.28,.36,.035,blue);box(g,0,.83,.205,.09,.12,.025,gold)}
+   if(role==="swat"||role==="agent"){box(g,0,.9,.2,.38,.3,.07,dark);box(g,-.22,.8,.2,.12,.2,.1,black);box(g,.22,.8,.2,.12,.2,.1,black)}
+   if(role==="cityCop"){box(g,0,.82,.18,.32,.28,.04,blue);box(g,-.3,.52,.02,.1,.17,.12,silver)}
+   if(role==="pistolCop"){box(g,0,.82,.18,.34,.3,.04,mat(0x263e53));box(g,.25,.55,.18,.1,.17,.1,black)}
+ }
+ // Each human role carries a visibly modeled weapon/tool where appropriate.
+ if(["boss","fixer","thug","pistolCop","swat","agent"].includes(role)){
+   const gun=mat(0x242a2e,.32,.6);box(g,.38,.78,.1,.1,.1,.42,gun,-.12,0,-.2);box(g,.38,.68,.12,.065,.17,.08,gun);
+   if(role==="swat"||role==="agent")box(g,.35,.85,.1,.12,.12,.65,gun);
+ }
+ if(role==="commander"){const radio=mat(0x202c32);box(g,-.34,.9,.18,.13,.22,.08,radio);box(g,-.34,1.04,.18,.03,.12,.03,silver)}
  g.userData.bob=Math.random()*6.28;return g;
 }
 function buildVehicle(team){const g=new THREE.Group(),police=team==="police",body=mat(police?0x1d4e78:0x465247,.55,.22),glass=mat(0x8db5c4,.2,.35),black=mat(0x111820,.8),metal=mat(0x9ca8a7,.4,.65);
