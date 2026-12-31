@@ -510,3 +510,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .cat-laser-flash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;overflow:visible}
 .cat-laser-beam{stroke:#39ff63;stroke-width:.075;stroke-linecap:round;filter:drop-shadow(0 0 .08px #aaffb8) drop-shadow(0 0 .14px #22ff55);animation:catLaserPulse .6s ease-out both}
 @keyframes catLaserPulse{0%{opacity:1;stroke-width:.11}100%{opacity:.15;stroke-width:.025}}
+
+/* Levi flight: visibly elevated and slightly enlarged while hovering. */
+.sq.levi-flying{position:relative;z-index:4;overflow:visible}
+.sq.levi-flying .levi-piece{position:relative;z-index:8;transform:translateY(-13%) scale(1.2);filter:drop-shadow(0 7px 5px #000b) drop-shadow(0 0 7px #ff3030);animation:leviHover 1.15s ease-in-out infinite alternate}
+.sq.levi-flying .levi-piece img{transform:scale(1.08)}
+.sq.levi-flying::after{content:"";position:absolute;left:28%;right:28%;bottom:8%;height:7%;border-radius:50%;background:#0007;filter:blur(4px);pointer-events:none}
+@keyframes leviHover{from{translate:0 0}to{translate:0 -5px}}
