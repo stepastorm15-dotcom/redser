@@ -133,6 +133,11 @@ function createPiece(u){const d=defs[u.role],g=d.vehicle?buildVehicle(u.team):bu
 function addCity(){
  const ground=mat(0x252e31),roadA=mat(0x343b3e),roadB=mat(0x41494b),sidewalk=mat(0x858780),line=mat(0xd9d3b8),window=mat(0x8db4c4,.28,.25),buildingMats=[0x4a5961,0x606a6b,0x515e66,0x6a6259].map(c=>mat(c));
  box(scene3d,0,-.42,0,30,.4,30,ground);
+ const curb=mat(0x9ba09a),edge=mat(0x333b3d);
+ box(scene3d,0,-.24,0,10.55,.28,10.55,edge);
+ box(scene3d,0,-.08,-5.18,10.7,.18,.28,curb);box(scene3d,0,-.08,5.18,10.7,.18,.28,curb);
+ box(scene3d,-5.18,-.08,0,.28,.18,10.7,curb);box(scene3d,5.18,-.08,0,.28,.18,10.7,curb);
+
  for(let y=-5;y<5;y++)for(let x=-5;x<5;x++){const road=(x%4===0||y%4===0),m=new THREE.Mesh(new THREE.BoxGeometry(1.96,.08,1.96),road?((x+y)%2?roadA:roadB):sidewalk);m.position.set(x,-.18,y);m.receiveShadow=true;scene3d.add(m);boardObjects.push(m);if(road&&(x%4===0||y%4===0)){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.48),line);stripe.position.set(x,-.125,y);scene3d.add(stripe)}}
  for(let i=0;i<14;i++){const angle=i/14*Math.PI*2,dist=10+Math.random()*2,x=Math.cos(angle)*dist,z=Math.sin(angle)*dist,h=3+Math.random()*7,w=1.6+Math.random()*2,d=1.6+Math.random()*2,b=box(scene3d,x,h/2-.2,z,w,h,d,buildingMats[i%buildingMats.length]);b.castShadow=true;for(let yy=1;yy<h-.6;yy+=1.15)for(let xx=-w/2+.35;xx<w/2-.2;xx+=.65){const win=new THREE.Mesh(new THREE.BoxGeometry(.28,.35,.025),window);win.position.set(x+xx,yy,z-d/2-.02);scene3d.add(win)}}
  for(let x=-5;x<=5;x+=5)for(let z=-5;z<=5;z+=5){cyl(scene3d,x,.8,z,.055,.07,1.8,mat(0x252b2d));box(scene3d,x,1.75,z,.45,.07,.18,mat(0xe6d69c))}
