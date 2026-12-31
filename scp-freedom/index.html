@@ -12,7 +12,7 @@
 <button id="cry096" class="cry-control">ПЛАКАТЬ</button><button id="hit096" class="hit-control">УДАРИТЬ</button><div id="notice" class="notice hidden"></div><div id="dialog" class="panel dialog hidden"><h3 id="eventTitle"></h3><p id="eventText"></p><div id="actions" class="actions"></div></div>
 <div id="joystick" class="move hidden"><div class="nub"></div></div><div id="hint" class="hint hidden">Проводи пальцем по кругу или используй WASD</div>
 <script>
-const $=id=>document.getElementById(id);let canvas,ctx,player={x:0,z:0,dir:0},keys={},joy={x:0,y:0},state=null,storyIndex=0,worldReady=false,cinemaActive=false,cinemaClock=0,lastFrame=0,walkPhase=0,arrivalTime=0,guestVisible=false,guestKind='D-class',eventWaiting=false,guestLeaving=false,leavingTime=0,heliPhase=0,rageUntil=0,cry096Until=0,hit096Used=false,encounter096Timer=0;
+const $=id=>document.getElementById(id);let canvas,ctx,player={x:0,z:0,dir:0},keys={},joy={x:0,y:0},state=null,storyIndex=0,worldReady=false,cinemaActive=false,cinemaClock=0,lastFrame=0,walkPhase=0,arrivalTime=0,guestVisible=false,guestKind='D-class',eventWaiting=false,guestLeaving=false,leavingTime=0,heliPhase=0,rageUntil=0,cry096Until=0,hit096Used=false,encounter096Timer=0,npcHitUntil=0;
 const defs={
 '096':{name:'Скромник',icon:'😢',room:'Бетонная камера без окон',intro:[['⛰️','Холодные горы','Ты сидишь среди камней и тихо плачешь. В небе появляется вертолёт. Люди в защитных костюмах замечают тебя и забирают в Фонд.'],['🚁','Перевозка','Двери захлопываются. Впереди — неизвестная камера. Ты слышишь, как учёные спорят о протоколе содержания.']],events:[['В камеру вводят SCP-999','Маленькое оранжевое существо тянется к тебе. Что сделаешь?',['Осторожно погладить','Отойти в угол','Резко ударить','Сесть и ждать']],['За стеклом сотрудник','Он случайно смотрит прямо на твоё лицо. Ты чувствуешь знакомую ярость.',['Закрыть лицо руками','Отвернуться','Броситься на дверь']]]},
 '173':{name:'Статуя',icon:'🗿',room:'Просторная бетонная камера без окон',intro:[['🏚️','Заброшенное здание','Группа исследователей осматривает пустое здание. Человек перед тобой моргает. В следующий миг ты уже за его спиной.'],['🚪','Новый объект','Сотрудники Фонда доставляют тебя в просторную бетонную камеру. Здесь нельзя терять ни секунды чужого взгляда.']],events:[['В камеру входит D-класс','Он смотрит на тебя и боится моргнуть. Ты можешь двигаться только когда он не смотрит.',['Замереть','Телепортироваться за спину','Медленно сдвинуться','Постучать по стене']]]},
@@ -35,7 +35,7 @@ function person(c,x,y,kind,dir=0,phase=0,scale=1){
  const is096=kind==='player'&&id==='096',is173=kind==='player'&&id==='173',is049=kind==='player'&&id==='049',is035=kind==='player'&&id==='035';
  const human=kind!=='player',guard=kind==='guard',is096Crying=is096&&performance.now()<cry096Until&&performance.now()>=rageUntil,is096Raging=is096&&performance.now()<rageUntil,walk=is096Crying?Math.sin(performance.now()/75)*1.1:Math.sin(phase)*5;
  const skin=guard?'#c99a78':human?'#bd8e70':is096?'#e7e5df':is173?'#aaa99e':is049?'#252d2a':'#c6a18a';
- const cloth=guard?'#43584e':human?'#b18b67':is096?'#e4e1d9':is173?'#999b91':is049?'#202c2b':'#78413e';
+ const cloth=guard?'#43584e':kind==='D-class'?'#e87524':human?'#b18b67':is096?'#e4e1d9':is173?'#999b91':is049?'#202c2b':'#78413e';
  const shade=(col)=>col;
  c.fillStyle='#111b1755';c.beginPath();c.ellipse(0,10,19,10,0,0,Math.PI*2);c.fill();
  // SCP-096: emaciated torso, long hanging arms and narrow legs.
@@ -52,7 +52,7 @@ function person(c,x,y,kind,dir=0,phase=0,scale=1){
    const grad=c.createLinearGradient(-13,-10,13,18);grad.addColorStop(0,cloth);grad.addColorStop(1,guard?'#263c34':human?'#7d604a':is049?'#101b1b':'#492b2b');
    rr(c,-12,-9,24,29,7,grad,'#25352c');
    if(guard){c.fillStyle='#d5cbb4';c.fillRect(-2,-6,4,13);c.fillStyle='#293d34';c.fillRect(-9,-7,18,3)}
-   if(human){c.fillStyle='#d7c6a7';c.fillRect(-8,3,16,2)}
+   if(kind==='D-class'){c.fillStyle='#f6c18a';c.fillRect(-8,-5,16,2);c.fillStyle='#252b27';c.fillRect(-5,5,10,5);c.fillStyle='#f4d0a6';c.fillRect(-3,-1,6,3)}else if(human){c.fillStyle='#d7c6a7';c.fillRect(-8,3,16,2)}
  }
  // arms, hands and fingers
  for(const side of [-1,1]){
@@ -117,6 +117,23 @@ function roomDecal(c,x,y,type='drain'){
  else{c.fillStyle='#59635b';c.fillRect(x-15,y-9,30,18);c.strokeStyle='#9da395';c.strokeRect(x-15,y-9,30,18);c.fillStyle='#242d28';c.fillRect(x-10,y-4,20,8)}
  c.restore();
 }
+function drawGuest(c,x,y,kind,phase=0,scale=1){
+ const now=performance.now(),hit=now<npcHitUntil,elapsed=hit?(1800-(npcHitUntil-now)):0;
+ c.save();
+ if(hit){const p=clamp(elapsed/1800,0,1);c.translate(Math.sin(p*18)*9,Math.sin(p*10)*5);c.rotate(Math.sin(p*12)*.18+(p>.45?.9:0));}
+ if(kind==='D-class'){person(c,x,y,'D-class',0,phase,scale);c.restore();return;}
+ c.translate(x,y);c.scale(scale,scale);
+ if(kind==='SCP-999'){
+   c.shadowColor='#ff9b27aa';c.shadowBlur=15;c.fillStyle='#f28a20';c.beginPath();c.moveTo(-20,4);c.quadraticCurveTo(-26,-13,-10,-20);c.quadraticCurveTo(0,-29,12,-18);c.quadraticCurveTo(28,-9,20,7);c.quadraticCurveTo(15,22,-4,20);c.quadraticCurveTo(-21,19,-20,4);c.fill();c.shadowBlur=0;c.fillStyle='#35251a';c.beginPath();c.arc(-7,-6,2.2,0,6.3);c.arc(8,-6,2.2,0,6.3);c.fill();c.strokeStyle='#6b3017';c.lineWidth=2;c.beginPath();c.arc(0,0,8,.2,2.9);c.stroke();
+ }else if(kind==='SCP-173'){
+   rr(c,-13,-9,26,28,8,'#aaa99e','#4d554e');c.fillStyle='#c2c0b5';c.beginPath();c.moveTo(-10,-16);c.quadraticCurveTo(-12,-34,0,-34);c.quadraticCurveTo(12,-33,10,-16);c.closePath();c.fill();c.fillStyle='#292d29';c.fillRect(-6,-23,4,5);c.fillRect(3,-23,4,5);c.strokeStyle='#8c3029';c.lineWidth=2;c.beginPath();c.moveTo(-5,-12);c.lineTo(0,-8);c.lineTo(5,-12);c.stroke();for(let i=0;i<9;i++){c.fillStyle=i%2?'#555d55':'#d7d1c2';c.fillRect((i*13)%22-11,(i*7)%27-12,2,2)}
+ }else if(kind==='SCP-049'){
+   rr(c,-13,-8,26,29,7,'#202a27','#0d1512');c.fillStyle='#171d1b';c.beginPath();c.moveTo(-12,-19);c.lineTo(-8,-34);c.lineTo(8,-34);c.lineTo(12,-19);c.closePath();c.fill();c.fillStyle='#d8cfb9';c.beginPath();c.moveTo(-8,-22);c.lineTo(8,-22);c.lineTo(3,-12);c.lineTo(0,-3);c.lineTo(-3,-12);c.closePath();c.fill();c.strokeStyle='#9b927f';c.stroke();
+ }else{
+   c.fillStyle='#742d29';c.beginPath();c.ellipse(0,0,23,13,0,0,6.3);c.fill();c.fillStyle='#a84a3b';c.beginPath();c.ellipse(10,-10,13,10,-.3,0,6.3);c.fill();c.fillStyle='#f0d7b0';c.beginPath();c.arc(14,-12,2,0,6.3);c.fill();c.strokeStyle='#3a201e';c.lineWidth=3;c.beginPath();c.moveTo(-14,4);c.lineTo(-24,14);c.moveTo(6,8);c.lineTo(17,17);c.stroke();
+ }
+ c.restore();
+}
 function drawRoom(c,w,h){
  concreteBackdrop(c,w,h);let m=30;
  c.save();c.beginPath();c.rect(m+17,m+17,w-2*(m+17),h-2*(m+17));c.clip();floor(c,w,h);c.restore();
@@ -149,9 +166,9 @@ function drawRoom(c,w,h){
   // Two guards escort the new arrival through the open blast door, flanking and steering them inward.
   person(c,px-27,py-5,'guard',Math.PI,walkPhase+1.1,1.02);
   person(c,px+27,py-5,'guard',Math.PI,walkPhase+2.1,1.02);
-  person(c,px,py+8,guestKind,Math.PI,walkPhase+.2,1.18);
+  drawGuest(c,px,py+8,guestKind,walkPhase+.2,1.18);
   
- }else if(guestLeaving){leavingTime+=0;const t=clamp(leavingTime/6,0,1),py=h*.52-(h*.52-(m+45))*t,px=w*.58+(w/2-w*.58)*t;person(c,px-27,py-5,'guard',Math.PI,walkPhase+1.1,1.02);person(c,px+27,py-5,'guard',Math.PI,walkPhase+2.1,1.02);person(c,px,py+8,guestKind,Math.PI,walkPhase+.2,1.18)}else if(guestVisible){person(c,w*.58,h*.52,guestKind,0,walkPhase,1.22)}
+ }else if(guestLeaving){leavingTime+=0;const t=clamp(leavingTime/6,0,1),py=h*.52-(h*.52-(m+45))*t,px=w*.58+(w/2-w*.58)*t;person(c,px-27,py-5,'guard',Math.PI,walkPhase+1.1,1.02);person(c,px+27,py-5,'guard',Math.PI,walkPhase+2.1,1.02);drawGuest(c,px,py+8,guestKind,walkPhase+.2,1.18)}else if(guestVisible){drawGuest(c,w*.58+(performance.now()<npcHitUntil?Math.sin(performance.now()/55)*9:0),h*.52,guestKind,walkPhase,1.22)}
  person(c,w/2+player.x*30,h/2+player.z*30,'player',player.dir,state.scp==='096'&&performance.now()<cry096Until&&performance.now()>=rageUntil?0:walkPhase,1.15);
 }
 function drawHelicopter(c,x,y,scale=1,phase=0){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='#1c2925';c.strokeStyle='#111b18';c.lineWidth=2; c.beginPath();c.moveTo(-43,0);c.quadraticCurveTo(-35,-15,-8,-16);c.lineTo(25,-12);c.quadraticCurveTo(42,-8,44,0);c.lineTo(25,10);c.lineTo(-25,10);c.closePath();c.fill();c.stroke();c.fillStyle='#9eafa5';c.beginPath();c.moveTo(-18,-12);c.lineTo(5,-11);c.lineTo(16,-2);c.lineTo(-22,-2);c.closePath();c.fill();c.fillStyle='#364b42';c.fillRect(40,-3,43,5);c.beginPath();c.moveTo(82,-3);c.lineTo(91,-13);c.lineTo(88,0);c.lineTo(91,13);c.lineTo(82,4);c.closePath();c.fill();c.strokeStyle='#1b2420';c.lineWidth=3;c.beginPath();c.moveTo(0,-16);c.lineTo(0,-22);c.moveTo(-58,-22);c.lineTo(58,-22);c.stroke();c.save();c.translate(0,-22);c.rotate(phase*5);c.fillStyle='#1b2420';c.fillRect(-57,-2,114,4);c.fillRect(-2,-8,4,16);c.restore();c.strokeStyle='#1b2420';c.lineWidth=2;c.beginPath();c.moveTo(-20,11);c.lineTo(-15,17);c.lineTo(20,17);c.lineTo(25,11);c.stroke();c.restore()}
@@ -185,8 +202,8 @@ function begin(id){$('hit096').style.display='none';state={scp:id,level:1,xp:0,t
 
 function save(){if(state)localStorage.setItem('scp-freedom-save',JSON.stringify(state))}
 function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').textContent=state.level;$('xpbar').style.width=(state.xp/100*100)+'%';$('objective').textContent=state.level>=10?'Цель: найти выход из комплекса':'Цель: повысить уровень и найти выход';$('hit096').style.display=state.scp==='096'&&worldReady?'block':'none';$('cry096').style.display=state.scp==='096'&&worldReady?'block':'none'}
-function showEvent(){if(!state||state.escaped||eventWaiting||guestLeaving)return;eventWaiting=true;guestKind='D-class';arrivalTime=.01;}
-function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestVisible=true;guestLeaving=false;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';
+function showEvent(){if(!state||state.escaped||eventWaiting||guestLeaving)return;eventWaiting=true;const r=Math.random();guestKind=r<.10?'SCP-999':r<.15?'SCP-173':r<.19?'SCP-049':r<.22?'SCP-939':'D-class';arrivalTime=.01;}
+function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestVisible=true;guestLeaving=false;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];if(guestKind!=='D-class'){$('eventTitle').textContent='В камеру доставлен '+guestKind;$('eventText').textContent='Охрана привела аномальный объект для временного взаимодействия. Он находится перед тобой — попробуй подойти или ударить.';} $('actions').innerHTML='';
  if(state.scp==='096'){
   hit096Used=false;cry096Until=performance.now()+14000;
   $('eventTitle').textContent='Человек в камере';
@@ -204,8 +221,8 @@ function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestV
 function scheduleNextEvent(delay=22000){guestLeaving=true;leavingTime=0;guestVisible=false;const started=performance.now();const tick=()=>{if(!guestLeaving)return;leavingTime=(performance.now()-started)/1000;if(leavingTime>=6){guestLeaving=false;guestVisible=false;setTimeout(showEvent,delay)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function scp096CryAutomatically(){if(!state||state.scp!=='096'||hit096Used)return;clearTimeout(encounter096Timer);state.xp=Math.min(100,state.xp+12);state.trust=Math.min(100,state.trust+10);state.events++;$('eventTitle').textContent='Скромник продолжает плакать';$('eventText').textContent='Ты не стал нападать. Скромник постепенно успокаивается, а сотрудники отмечают, что ситуация прошла без агрессии.';$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Ты не ударил — доверие Фонда немного выросло.</div>';updateHud();save();setTimeout(()=>{scheduleNextEvent(8000)},8000)}
 function scp096Cry(){if(!state||state.scp!=='096'||!worldReady||performance.now()<rageUntil)return;cry096Until=performance.now()+5200;}
-function scp096Hit(){if(!state||state.scp!=='096'||hit096Used||!guestVisible)return;hit096Used=true;cry096Until=0;clearTimeout(encounter096Timer);rageUntil=performance.now()+4200;state.xp=Math.min(100,state.xp+8);state.trust=Math.max(-50,state.trust-18);state.events++;$('eventTitle').textContent='SCP-096: приступ ярости';$('eventText').textContent='Ты ударил. Скромник резко вскакивает и кричит, охрана отступает и фиксирует агрессивное поведение. Доверие Фонда снижается.';$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Агрессивное действие записано. Доверие уменьшено.</div>';updateHud();save();setTimeout(()=>{scheduleNextEvent(8000)},8000)}
-function scpHitAction(){if(!state||state.escaped)return;if(state.scp==='096')return scp096Hit();const id=state.scp;let msg='';if(id==='173'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-18);msg='Статуя резко ударяет по сотруднику. Охрана в панике отступает и вызывает подкрепление.'}else if(id==='049'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-15);msg='Чумной доктор наносит резкий удар. Сотрудники немедленно оттаскивают пациента.'}else if(id==='035'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-12);msg='Ты заставляешь носителя маски ударить сотрудника. Охрана повышает уровень тревоги.'}else{return scp096Action('hit')}state.events++;$('dialog').classList.add('hidden');updateHud();save();scheduleNextEvent(24000)}
+function scp096Hit(){if(!state||state.scp!=='096'||hit096Used||!guestVisible)return;hit096Used=true;cry096Until=0;clearTimeout(encounter096Timer);npcHitUntil=performance.now()+1800;rageUntil=performance.now()+4200;state.xp=Math.min(100,state.xp+8);state.trust=Math.max(-50,state.trust-18);state.events++;$('eventTitle').textContent='SCP-096: приступ ярости';$('eventText').textContent='Ты ударил. Скромник резко вскакивает и кричит, охрана отступает и фиксирует агрессивное поведение. Доверие Фонда снижается.';$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Агрессивное действие записано. Доверие уменьшено.</div>';updateHud();save();setTimeout(()=>{scheduleNextEvent(8000)},8000)}
+function scpHitAction(){if(!state||state.escaped)return;if(state.scp==='096')return scp096Hit();if(!guestVisible)return;npcHitUntil=performance.now()+1800;const id=state.scp;let msg='';if(id==='173'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-18);msg='Статуя резко ударяет по '+(guestKind==='D-class'?'сотруднику D-класса':guestKind)+'. Тот отшатывается и падает, охрана в панике отступает.'}else if(id==='049'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-15);msg='Чумной доктор наносит резкий удар. '+(guestKind==='D-class'?'D-класс отшатывается и падает.':'Аномалия резко отскакивает от удара.')+' Сотрудники немедленно реагируют.'}else if(id==='035'){state.xp=Math.min(100,state.xp+10);state.trust=Math.max(-50,state.trust-12);msg='Ты заставляешь носителя маски ударить '+(guestKind==='D-class'?'сотрудника D-класса':guestKind)+'. Цель отшатывается, охрана повышает уровень тревоги.'}else{return scp096Action('hit')}state.events++;$('eventText').textContent=msg;$('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Удар попал: цель заметно отшатнулась и упала. Охрана реагирует.</div>';updateHud();save();setTimeout(()=>scheduleNextEvent(12000),1800)}
 function autoSCPAction(){if(!state||state.escaped)return;const id=state.scp;let msg='';if(id==='173'){const blink=Math.random()<.75; if(blink){player.x=clamp(player.x+(Math.random()-.5)*2,-5,5);player.z=clamp(player.z+(Math.random()-.5)*2,-5,5);state.xp=Math.min(100,state.xp+16);state.trust=Math.max(-50,state.trust-3);msg='D-класс моргнул! Пока его глаза закрыты, Статуя мгновенно переместилась ближе. Он в ужасе отступает.'}else{state.xp=Math.min(100,state.xp+8);state.trust=Math.min(100,state.trust+5);msg='D-класс не отводит взгляд. Статуя замирает и медленно поворачивает голову.'}}
  if(id==='049'){const cured=Math.random()<.65;state.xp=Math.min(100,state.xp+(cured?18:8));state.trust=Math.min(100,state.trust+(cured?15:-6));msg=cured?'Ты самостоятельно осматриваешь пациента и проводишь лечение. Его состояние стабилизируется.':'Ты замечаешь признаки заразы, но пациент пугается и отшатывается.'}
  if(id==='035'){state.xp=Math.min(100,state.xp+12);state.trust=Math.min(100,state.trust+8);msg='Ты шепчешь носителю спокойные слова. Он начинает доверять голосу из маски.'}
