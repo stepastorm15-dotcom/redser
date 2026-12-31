@@ -11,126 +11,28 @@
 <div id="hud" class="hud hidden"><div class="panel stats"><b id="scpName">SCP</b><div>Уровень <strong id="level">1</strong>/10 · Доверие <strong id="trust">0</strong></div><div class="bar"><i id="xpbar"></i></div><div class="small" id="objective">Цель: заслужить доверие</div></div><button id="back" class="topbtn">☰</button></div>
 <div id="notice" class="notice hidden"></div><div id="dialog" class="panel dialog hidden"><h3 id="eventTitle"></h3><p id="eventText"></p><div id="actions" class="actions"></div></div>
 <div id="joystick" class="move hidden"><div class="nub"></div></div><div id="hint" class="hint hidden">Проводи пальцем по кругу или используй WASD</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
-const $=id=>document.getElementById(id);let renderer,scene,camera,clock,player,keys={},joy={x:0,y:0},state=null,storyIndex=0,storyLines=[],eventTimer=0,people=[],worldReady=false,cinemaActive=false,cinemaClock=0,cinemaActors=[];
+<script>
+const $=id=>document.getElementById(id);let canvas,ctx,player={x:0,z:0,dir:0},keys={},joy={x:0,y:0},state=null,storyIndex=0,worldReady=false,cinemaActive=false,cinemaClock=0,lastFrame=0,walkPhase=0;
 const defs={
 '096':{name:'Скромник',icon:'😢',room:'Бетонная камера без окон',intro:[['⛰️','Холодные горы','Ты сидишь среди камней и тихо плачешь. В небе появляется вертолёт. Люди в защитных костюмах замечают тебя и забирают в Фонд.'],['🚁','Перевозка','Двери захлопываются. Впереди — неизвестная камера. Ты слышишь, как учёные спорят о протоколе содержания.']],events:[['В камеру вводят SCP-999','Маленькое оранжевое существо тянется к тебе. Что сделаешь?',['Осторожно погладить','Отойти в угол','Резко ударить','Сесть и ждать']],['За стеклом сотрудник','Он случайно смотрит прямо на твоё лицо. Ты чувствуешь знакомую ярость.',['Закрыть лицо руками','Отвернуться','Броситься на дверь']]]},
 '173':{name:'Статуя',icon:'🗿',room:'Просторная бетонная камера без окон',intro:[['🏚️','Заброшенное здание','Группа исследователей осматривает пустое здание. Человек перед тобой моргает. В следующий миг ты уже за его спиной.'],['🚪','Новый объект','Сотрудники Фонда доставляют тебя в просторную бетонную камеру. Здесь нельзя терять ни секунды чужого взгляда.']],events:[['В камеру входит D-класс','Он смотрит на тебя и боится моргнуть. Ты можешь двигаться только когда он не смотрит.',['Замереть','Телепортироваться за спину','Медленно сдвинуться','Постучать по стене']]]},
 '049':{name:'Чумной доктор',icon:'🩺',room:'Комната с кроватью, тумбочкой и шкафом',intro:[['🪧','Уличный лекарь','Ты развешиваешь плакаты: «Лечу от заразы». Только ты видишь чёрные щупальца болезни вокруг людей.'],['🚐','Задержание','Сотрудники Фонда окружают тебя и увозят на обследование. Тебе выделяют комнату и пациентов.']],events:[['Пациент из D-класса','Из его плеч пробиваются чёрные щупальца. Ты можешь прикоснуться к нему или провести аккуратное лечение.',['Осмотреть щупальца','Прикоснуться (заразить)','Провести лечение','Отправить на карантин']]]},
 '035':{name:'Маска',icon:'🎭',room:'Витрина музея и камера наблюдения',intro:[['🏛️','Ночная выставка','Ты лежишь за стеклом музея. Посетитель надевает тебя. Теперь ты видишь мир его глазами и можешь шептать ему мысли.'],['🚨','Изъятие','Сирены. Люди в форме SCP Foundation забирают носителя вместе с тобой. В камере тебя помещают на отдельную витрину.']],events:[['Новый носитель','Сотрудник предлагает D-классу надеть тебя. Ты можешь помочь ему или сопротивляться.',['Шептать спокойно','Показать видение','Подчинить носителя','Отказаться']]]}
 };
-function init3d(){try{scene=new THREE.Scene();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',13,32);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;$('scene').appendChild(renderer.domElement);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xffe7c2,0x59645b,2));const light=new THREE.DirectionalLight(0xffdfad,2.1);light.position.set(5,11,4);light.castShadow=true;light.shadow.mapSize.set(1536,1536);light.shadow.camera.left=-15;light.shadow.camera.right=15;light.shadow.camera.top=15;light.shadow.camera.bottom=-15;scene.add(light);window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});animate()}catch(err){const box=document.createElement('div');box.className='panel';box.style.cssText='position:fixed;inset:20px;z-index:20;height:max-content;margin:auto;max-width:520px';box.textContent='Не удалось запустить 3D-графику. Открой игру в Chrome и обнови страницу. Ошибка: '+err.message;document.body.appendChild(box);console.error(err)}}
-function mat(color,rough=.88,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
-function block(w,h,d,color,x,y,z,round=.08){const geo=new RoundedBoxGeometry(w,h,d,3,Math.min(round,Math.min(w,h,d)*.22));const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-function addMesh(parent,geo,color,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function human(x,z,color='#b5a58b',kind='person'){
- const g=new THREE.Group(),id=state?.scp;
- const playerKind=kind==='player';
- const skin=playerKind?(id==='173'?'#aaa99d':id==='096'?'#e4e0d7':id==='049'?'#273b39':'#b28e72'):'#d5b28e';
- const outfit=playerKind?(id==='049'?'#263c3a':id==='173'?'#a6a69c':id==='096'?'#d8d6cf':'#594b49'):color;
- const limbMat=new THREE.MeshStandardMaterial({color:outfit,roughness:.72});
- const skinMat=new THREE.MeshStandardMaterial({color:skin,roughness:.82});
- function part(parent,geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
- function rounded(parent,w,h,d,material,x,y,z,r=.1){return part(parent,new RoundedBoxGeometry(w,h,d,5,Math.min(r,w*.2,h*.2,d*.2)),material,x,y,z)}
- // torso, collar and belt
- rounded(g,.78,.88,.43,limbMat,0,1.14,0,.13);
- rounded(g,.48,.15,.46,limbMat,0,1.61,0,.06);
- rounded(g,.72,.12,.45,mat('#353a35'),0,.73,0,.04);
- // articulated arms with elbow joints and oversized hands
- const limbs={};
- for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.47,1.48,0);g.add(arm);
-  rounded(arm,.27,.48,.29,limbMat,0,-.22,0,.08);
-  const elbow=new THREE.Group();elbow.position.set(0,-.43,0);arm.add(elbow);
-  rounded(elbow,.24,.37,.26,limbMat,0,-.17,0,.07);
-  rounded(elbow,.25,.19,.27,skinMat,0,-.42,.015,.07);
-  limbs['arm'+side]=arm;limbs['elbow'+side]=elbow;
- }
- // blocky legs, separate hip pivots and boots
- for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.2,.68,0);g.add(leg);
-  rounded(leg,.3,.48,.32,mat(playerKind&&id==='049'?'#171f20':'#41463f'),0,-.2,0,.07);
-  const knee=new THREE.Group();knee.position.set(0,-.42,0);leg.add(knee);
-  rounded(knee,.29,.32,.31,mat('#3b403b'),0,-.13,0,.07);
-  rounded(knee,.33,.16,.43,mat('#292e2b'),0,-.31,.045,.06);
-  limbs['leg'+side]=leg;limbs['knee'+side]=knee;
- }
- // large rounded-square head
- const head=new THREE.Group();head.position.set(0,1.98,0);g.add(head);
- rounded(head,.88,.84,.72,skinMat,0,0,0,.19);
- const hairColor=playerKind?(id==='096'?'#e7e5df':id==='049'?'#151d1d':id==='173'?'#85877e':'#493a36'):'#4a4038';
- if(playerKind&&id==='049'){
-  rounded(head,.94,.18,.78,mat('#111b1b'),0,.37,0,.07);
-  const beak=part(head,new THREE.ConeGeometry(.15,.55,6),mat('#ddd5bc'),0,-.02,.42);beak.rotation.x=Math.PI/2;
-  rounded(head,.5,.1,.12,mat('#b8b09c'),0,-.23,.38,.03);
- }else if(playerKind&&id==='035'){
-  rounded(head,.91,.9,.13,mat('#e7dfd0'),0,0,.4,.18);
-  for(const ex of [-.19,.19])rounded(head,.17,.3,.055,mat('#332c2c'),ex,.08,.48,.05);
-  rounded(head,.25,.06,.05,mat('#8c3430'),0,-.22,.49,.02);
-  rounded(head,.98,.12,.78,mat('#6a2928'),0,.42,0,.05);
- }else if(playerKind&&id==='173'){
-  rounded(head,.94,.16,.78,mat('#777a70'),0,.4,0,.06);
-  for(const ex of [-.18,.18])rounded(head,.12,.24,.05,mat('#373a34'),ex,.04,.37,.03);
-  rounded(head,.32,.055,.05,mat('#9a4239'),0,-.22,.38,.02);
- }else{
-  // hair cap and side locks
-  rounded(head,.94,.23,.78,mat(hairColor),0,.38,-.015,.09);
-  for(const side of [-1,1])rounded(head,.2,.3,.42,mat(hairColor),side*.37,.2,-.035,.07);
-  // vertical cartoon eyes, eyebrows and smile
-  for(const ex of [-.19,.19]){
-   rounded(head,.085,.23,.055,mat('#f9f4e9'),ex,.04,.37,.025);
-   rounded(head,.035,.15,.025,mat('#202824'),ex,.035,.405,.012);
-   rounded(head,.13,.045,.04,mat(hairColor),ex,.2,.37,.018);
-  }
-  const smile=part(head,new THREE.TorusGeometry(.105,.018,6,16,Math.PI),mat('#6f4840'),0,-.2,.38);smile.rotation.z=Math.PI;
- }
- // signature visual details per character
- if(playerKind&&id==='096'){
-  rounded(head,.9,.12,.78,mat('#e8e5de'),0,.34,-.03,.04);
-  for(const ex of [-.2,.2])rounded(head,.04,.28,.035,mat('#9d3837'),ex,-.02,.39,.015);
- }else if(playerKind&&id==='173'){
-  for(let n=0;n<3;n++)rounded(g,.12,.06,.035,mat('#9b453c'),-.2+n*.2,1.05,.23,.015);
- }
- g.position.set(x,0,z);g.userData.kind=kind;g.userData.limbs=limbs;g.userData.walking=false;g.userData.animOffset=Math.random()*6.28;scene.add(g);people.push(g);return g
-}
-function clearWorld(){for(const o of [...scene.children])if(o.isMesh||o.isGroup)scene.remove(o);people=[]}
-function buildRoom(){
- clearWorld();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',18,42);
- // seamless room shell, detailed floor and ceiling lights
- block(18,.45,18,'#777d70',0,-.25,0,.04);
- for(let i=-8;i<=8;i+=2)block(.025,.012,17,'#9b9b88',i,.0,0,.005);
- block(18,6,.45,'#858d82',0,2.8,-9, .06);block(18,6,.45,'#858d82',0,2.8,9,.06);
- block(.45,6,18,'#858d82',-9,2.8,0,.06);block(.45,6,18,'#858d82',9,2.8,0,.06);
- // wall panels and reinforced observation door
- for(let x=-7;x<=7;x+=2){block(1.7,3.8,.12,'#9ba092',x,2.5,-8.73,.04);block(1.7,3.8,.12,'#9ba092',x,2.5,8.73,.04)}
- block(2.6,3.8,.24,'#35443e',0,1.9,-8.63,.08);block(1.9,3.1,.12,'#53645a',0,1.9,-8.46,.06);
- block(.18,.5,.18,'#d7bd86',.72,1.8,-8.34,.04);
- block(2.4,.16,1.2,'#d2c8aa',0,5.55,-1,.06);
- const lamp= new THREE.PointLight(0xffdfb0,18,13);lamp.position.set(0,5.2,0);scene.add(lamp);
- const id=state.scp;
- if(id==='049'){
-  block(2.4,.35,1.3,'#816c59',-5,.15,-5,.12);block(1.1,.78,.85,'#a18a70',-5,.68,-5,.12);block(.8,1.7,.7,'#6b5547',5,.85,-5,.1);
-  block(1.3,.12,.9,'#d8cbb0',-5,1.1,-5,.05);block(.6,.9,.08,'#b8a58d',-5,.6,-5.42,.04);
- }else if(id==='035'){
-  block(2.5,.18,1.7,'#927a59',0,.95,-5,.08);block(2.1,.1,1.35,'#d0c4a4',0,1.6,-5,.06);
-  block(2.4,.1,1.7,'#9eacaa',0,2.45,-5,.06);
- }else if(id==='173'){
-  block(2.4,.55,2.2,'#6e746c',-5,.15,4,.12);
-  block(2,.12,1.8,'#b9b6a4',-5,.48,4,.06);
- }else{
-  block(1.8,.2,1.4,'#777e78',0,.1,5,.08);
-  block(1.1,.12,.8,'#c2bca9',0,.26,5,.05);
- }
- player=human(0,2,id==='096'?'#d4d0c4':id==='173'?'#aaa89c':id==='049'?'#343d38':'#a98c70','player');
- if(id==='096'){player.position.y=-.48;player.rotation.x=-.12;player.userData.seated=true}
- const d=human(-3,-2,'#b7a58d','D-class');const guard=human(3,-1,'#69766c','guard');
- // soft cinematic camera, start looking toward the closed door
- camera.position.set(0,3.5,8.8);camera.lookAt(0,1.3,-1.5);worldReady=true
-}
-function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05);if(cinemaActive&&state){cinemaClock+=dt;const t=cinemaClock;const id=state.scp;if(player){player.position.y+=((id==='096'?-.42:0)-player.position.y)*Math.min(1,dt*2);if(id==='173'){player.position.x=Math.sin(t*.7)*.35;player.rotation.y=Math.sin(t*.45)*.25}else if(id==='096'){player.rotation.z=Math.sin(t*1.4)*.025}else{player.rotation.y=Math.sin(t*.55)*.12}}cinemaActors.forEach((a,i)=>{a.position.x+=Math.sin(t*.7+i)*dt*.12;a.rotation.y=Math.sin(t*.6+i)*.15;a.userData.walking=Math.sin(t*.7+i)>.2;if(a.userData.limbs){const L=a.userData.limbs,walk=Math.sin(t*5+i)*.24;for(const side of [-1,1]){L['leg'+side].rotation.x=walk*(side===1?1:-1);L['arm'+side].rotation.x=-walk*(side===1?1:-1)*.7}}});camera.position.x+=Math.sin(t*.25)*dt*.5;camera.position.y+=Math.sin(t*.35)*dt*.12;camera.lookAt(player?player.position.x:0,1,player?player.position.z:0)}if(worldReady&&state&&!$('dialog').classList.contains('hidden')){}else if(worldReady&&state){const speed=state.scp==='173'?.48:2.2;let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,dz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y;const len=Math.hypot(dx,dz)||1;player.position.x=THREE.MathUtils.clamp(player.position.x+dx/len*speed*dt,-7,7);player.position.z=THREE.MathUtils.clamp(player.position.z+dz/len*speed*dt,-7,7);camera.position.lerp(new THREE.Vector3(player.position.x,4.2,player.position.z+6),.06);camera.lookAt(player.position.x,1,player.position.z);player.rotation.y=Math.atan2(dx,dz);player.userData.walking=Math.hypot(dx,dz)>.08}if(player&&player.userData.limbs){const t=clock.elapsedTime*8+player.userData.animOffset,amp=player.userData.walking?.62:0;const L=player.userData.limbs;for(const side of [-1,1]){L['leg'+side].rotation.x=Math.sin(t+(side===1?Math.PI:0))*amp;L['arm'+side].rotation.x=-Math.sin(t+(side===1?Math.PI:0))*amp*.8;L['elbow'+side].rotation.x=-.12+amp*.12;L['knee'+side].rotation.x=Math.max(0,Math.sin(t+(side===1?Math.PI:0)))*amp*.65}}renderer.render(scene,camera)}
+function init3d(){canvas=document.createElement('canvas');canvas.style.cssText='width:100%;height:100%;display:block';$('scene').appendChild(canvas);ctx=canvas.getContext('2d');function resize(){const d=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*d;canvas.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0)}window.addEventListener('resize',resize);resize();requestAnimationFrame(animate)}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rr(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
+function floor(c,w,h,type='room'){c.fillStyle=type==='outside'?'#718073':type==='museum'?'#907e68':'#777f74';c.fillRect(0,0,w,h);let t=56;for(let y=0;y<h;y+=t)for(let x=0;x<w;x+=t){c.fillStyle=(x/t+y/t)%2?'#ffffff0b':'#18271b0b';c.fillRect(x,y,t,t);c.strokeStyle='#25382b30';c.strokeRect(x,y,t,t)}}
+function prop(c,x,y,w,h,color,label=''){c.save();c.shadowColor='#17251b66';c.shadowBlur=8;c.shadowOffsetY=4;rr(c,x,y,w,h,7,color,'#25352b99');c.restore();if(label){c.fillStyle='#f4ead6';c.font='bold 10px system-ui';c.textAlign='center';c.fillText(label,x+w/2,y+h/2+3)}}
+function wall(c,x,y,w,h){rr(c,x,y,w,h,5,'#a8aa98','#515c51');rr(c,x+4,y+4,w-8,h-8,3,'#858d80')}
+function person(c,x,y,kind,dir=0,phase=0,scale=1){c.save();c.translate(x,y+Math.sin(phase)*2);c.rotate(dir);c.scale(scale,scale);let id=kind==='player'?(state?.scp||'096'):'human',coat=kind==='guard'?'#53695d':kind==='D-class'?'#b18c68':id==='096'?'#dedbd2':id==='173'?'#999b91':id==='049'?'#263c3a':'#743d3b',skin=id==='173'?'#b9b8ad':id==='096'?'#e7e2d9':id==='049'?'#202a29':'#c99b79';c.fillStyle='#18251c55';c.beginPath();c.ellipse(0,10,19,12,0,0,7);c.fill();rr(c,-13,-13,26,32,8,coat,'#1c2a22');rr(c,-17,-5,7,18,3,coat);rr(c,10,-5,7,18,3,coat);c.beginPath();c.arc(0,-14,12,0,7);c.fillStyle=skin;c.fill();c.strokeStyle='#25352b';c.stroke();if(kind==='player'&&id==='049'){c.fillStyle='#e2d7bf';c.beginPath();c.moveTo(-5,-21);c.lineTo(0,-36);c.lineTo(5,-21);c.fill();c.fillStyle='#151d1c';c.fillRect(-10,-27,20,6)}else if(kind==='player'&&id==='035'){c.fillStyle='#e8dfd0';c.beginPath();c.arc(0,-14,12,0,7);c.fill();c.fillStyle='#372c2a';c.fillRect(-7,-18,4,8);c.fillRect(3,-18,4,8);c.fillStyle='#a53b36';c.fillRect(-3,-8,6,2)}else if(kind==='player'&&id==='173'){c.fillStyle='#777b70';c.beginPath();c.arc(0,-14,13,0,7);c.fill();c.fillStyle='#343a33';c.fillRect(-7,-18,4,7);c.fillRect(3,-18,4,7);c.fillStyle='#a9443b';c.fillRect(-4,-7,8,2)}else{c.fillStyle=kind==='player'?'#eeeae1':'#4a4038';c.beginPath();c.arc(0,-19,12,Math.PI,Math.PI*2);c.fill();c.fillStyle='#f7f1e7';c.fillRect(-6,-17,4,6);c.fillRect(2,-17,4,6);c.fillStyle='#202a25';c.fillRect(-5,-16,2,4);c.fillRect(3,-16,2,4);c.strokeStyle='#714a40';c.beginPath();c.arc(0,-8,4,.1,Math.PI-.1);c.stroke()}if(kind==='player'&&id==='096'){c.strokeStyle='#9d3434';c.lineWidth=2;c.beginPath();c.moveTo(-5,-16);c.lineTo(-5,-8);c.moveTo(5,-16);c.lineTo(5,-8);c.stroke()}c.restore()}
+function drawRoom(c,w,h){floor(c,w,h);let m=30;wall(c,m,m,w-2*m,17);wall(c,m,h-m-17,w-2*m,17);wall(c,m,m,17,h-2*m);wall(c,w-m-17,m,17,h-2*m);prop(c,w*.43,m-1,w*.14,22,'#42574b','ДВЕРЬ');c.fillStyle='#e0c47e';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('SCP FOUNDATION · CONTAINMENT',w/2,m+45);if(state.scp==='049'){prop(c,w*.16,h*.24,112,58,'#806d58','КРОВАТЬ');prop(c,w*.34,h*.25,42,38,'#9b876c','ТУМБА');prop(c,w*.72,h*.2,72,100,'#594e43','ШКАФ')}else if(state.scp==='035'){prop(c,w*.4,h*.2,120,58,'#6e5945','ВИТРИНА');prop(c,w*.43,h*.18,64,28,'#c7c1ad','МАСКА')}else if(state.scp==='173'){prop(c,w*.17,h*.68,112,72,'#696f68','БЕТОННЫЙ БЛОК');prop(c,w*.72,h*.68,90,54,'#5e675f','КАМЕРА')}else{prop(c,w*.2,h*.7,92,55,'#727a72','ЛАВКА');prop(c,w*.72,h*.22,90,58,'#53645a','НАБЛЮДЕНИЕ')}person(c,w/2+player.x*30,h/2+player.z*30,'player',player.dir,walkPhase,1.15);person(c,w*.35,h*.48,'D-class',.3,walkPhase+.8,.95);person(c,w*.66,h*.42,'guard',-.4,walkPhase+1.6,.95)}
+function drawIntro(c,w,h){let id=state.scp,stage=storyIndex;floor(c,w,h,id==='035'?'museum':'outside');if(id==='096'){for(let n=0;n<11;n++){let x=(n*137+23)%w,y=(n*71+40)%(h*.65);c.fillStyle=n%2?'#536d61':'#667c70';c.beginPath();c.moveTo(x-90,y+80);c.lineTo(x,y-85-(n%3)*20);c.lineTo(x+95,y+80);c.fill()}c.fillStyle='#d8d8ca';c.beginPath();c.moveTo(0,h*.72);c.quadraticCurveTo(w*.4,h*.55,w,h*.75);c.lineTo(w,h);c.lineTo(0,h);c.fill();if(!stage){person(c,w*.42,h*.68,'player',0,walkPhase,1.35);prop(c,w*.73,h*.25,100,35,'#36443f','ВЕРТОЛЁТ')}else{prop(c,w*.2,h*.2,120,45,'#3b4d45','ТРАНСПОРТ');person(c,w*.47,h*.62,'player',0,walkPhase,1.3);person(c,w*.62,h*.6,'guard',-.3,walkPhase+.7,1.1)}}else if(id==='173'){for(let n=0;n<6;n++)wall(c,n*w/6,h*.16,12,h*.58);for(let n=0;n<22;n++)prop(c,(n*83+19)%w,(n*47+30)%(h*.8),20,16,'#68665b');person(c,w*.48,h*.53,'player',0,walkPhase,1.35);person(c,w*.58,h*.52,'D-class',1,walkPhase+.6,1.1)}else if(id==='049'){c.fillStyle='#5e6d5f';c.fillRect(0,h*.18,w,h*.13);c.fillStyle='#77766b';c.fillRect(0,h*.34,w,h*.4);c.fillStyle='#c2b89e';c.fillRect(0,h*.75,w,h*.25);for(let n=0;n<5;n++)prop(c,n*w/5+12,h*.2,42,55,'#b7aa8d','ЛЕЧУ');person(c,w*.45,h*.55,'player',0,walkPhase,1.3);person(c,w*.7,h*.52,'D-class',-1,walkPhase+.7,1.05)}else{for(let n=0;n<5;n++)prop(c,n*w/5+15,h*.13,40,h*.65,'#645744');prop(c,w*.34,h*.32,w*.32,h*.27,'#91a7a0','СТЕКЛЯННАЯ ВИТРИНА');person(c,w*.5,h*.45,'player',0,walkPhase,1.15);person(c,w*.72,h*.67,'D-class',-1,walkPhase+.8,1.05)}let g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.15,w/2,h/2,Math.max(w,h)*.72);g.addColorStop(0,'#00000000');g.addColorStop(1,'#101b1855');c.fillStyle=g;c.fillRect(0,0,w,h)}
+function animate(ts=0){requestAnimationFrame(animate);if(!ctx)return;let dt=Math.min((ts-lastFrame)/1000||0,.05);lastFrame=ts;walkPhase+=dt*8;let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);if(cinemaActive&&state){cinemaClock+=dt;drawIntro(ctx,w,h)}else if(worldReady&&state){if($('dialog').classList.contains('hidden')){let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,dz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y,len=Math.hypot(dx,dz)||1,speed=state.scp==='173'?.7:3;player.x=clamp(player.x+dx/len*speed*dt,-5.7,5.7);player.z=clamp(player.z+dz/len*speed*dt,-5.7,5.7);if(Math.hypot(dx,dz)>.05)player.dir=Math.atan2(dx,-dz)}drawRoom(ctx,w,h)}else{floor(ctx,w,h,'museum');ctx.fillStyle='#f0e5ce';ctx.textAlign='center';ctx.font='bold 24px system-ui';ctx.fillText('SCP FOUNDATION',w/2,h*.35);ctx.font='14px system-ui';ctx.fillText('Выбери объект содержания',w/2,h*.35+28)}}
+function cinematicText(){let line=defs[state.scp].intro[storyIndex];$('cinemaCount').textContent='2D · ВИД СВЕРХУ · '+(storyIndex+1)+'/'+defs[state.scp].intro.length;$('cinemaTitle').textContent=line[1];$('cinemaText').textContent=line[2];$('cinemaNext').textContent=storyIndex===defs[state.scp].intro.length-1?'Перейти в камеру':'Следующий эпизод'}
+function buildIntroStage(){cinemaActive=true;cinemaClock=0;worldReady=false;player={x:0,z:0,dir:0};cinematicText();$('cinema').classList.remove('hidden')}
+function begin(id){state={scp:id,level:1,xp:0,trust:0,events:0,escaped:false};storyIndex=0;$('select').classList.add('hidden');$('hud').classList.add('hidden');$('dialog').classList.add('hidden');buildIntroStage();save()}
+function storyAdvance(){storyIndex++;if(storyIndex<defs[state.scp].intro.length){buildIntroStage()}else{cinemaActive=false;$('cinema').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');player={x:0,z:0,dir:0};worldReady=true;updateHud();$('notice').textContent='Ты остаёшься один в камере. Осмотрись и привыкни к месту.';$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),4200);setTimeout(showEvent,18000);save()}}
 function save(){if(state)localStorage.setItem('scp-freedom-save',JSON.stringify(state))}
 function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').textContent=state.level;$('trust').textContent=state.trust;$('xpbar').style.width=(state.xp/100*100)+'%';$('objective').textContent=state.level>=10?'Цель: найти выход из комплекса':'Цель: заслужить доверие и повысить уровень'}
 function cinematicText(){const line=defs[state.scp].intro[storyIndex];$('cinemaCount').textContent='3D-КАТСЦЕНА · '+(storyIndex+1)+'/'+defs[state.scp].intro.length;$('cinemaTitle').textContent=line[1];$('cinemaText').textContent=line[2];$('cinemaNext').textContent=storyIndex===defs[state.scp].intro.length-1?'Перейти в камеру':'Следующий эпизод'}
@@ -189,7 +91,7 @@ if(id==='049'){if(i===0){gain=10;trust=8;msg='Ты замечаешь зараж
 if(id==='035'){if(i===0){gain=14;trust=16;msg='Ты успокаиваешь носителя и помогаешь ему сотрудничать.'}else if(i===1){gain=12;trust=8;msg='Видение помогает носителю понять опасность.'}else if(i===2){gain=7;trust=-15;msg='Носитель теряет контроль. Содержание ужесточают.'}else{gain=10;trust=10;msg='Ты отказываешься от носителя. Это считают безопасным.'}}
 state.xp=Math.min(100,state.xp+gain);state.trust=Math.max(-50,Math.min(100,state.trust+trust));state.events++;if(state.xp>=100&&state.level<10){state.level++;state.xp=0;msg+=' Новый уровень: '+state.level+'!'}$('dialog').classList.add('hidden');$('notice').textContent=msg;$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),3200);updateHud();save();if(state.level>=10&&state.trust>=65){setTimeout(offerEscape,1200)}else if(state.events%2===0){setTimeout(showEvent,5000)}}
 function offerEscape(){if(!state||state.escaped)return;$('eventTitle').textContent='Последняя проверка';$('eventText').textContent='Ты достиг максимального уровня. Доверие Фонда достаточно высокое. Сотрудники предлагают сопровождение за пределы комплекса.';$('actions').innerHTML='';for(const [label,yes] of [['Согласиться и выйти',true],['Остаться и изучить комплекс',false]]){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>{if(yes){state.escaped=true;save();$('eventTitle').textContent='Свобода!';$('eventText').textContent='Ты покидаешь комплекс как признанный и контролируемый член общества. История завершена.';$('actions').innerHTML='<button class="action" onclick="location.reload()">В меню</button>'}else{$('dialog').classList.add('hidden');state.trust=Math.min(100,state.trust+5);save()}};$('actions').appendChild(b)}$('dialog').classList.remove('hidden')}
-function resume(){try{const s=JSON.parse(localStorage.getItem('scp-freedom-save'));if(!s||!defs[s.scp])return false;state=s;storyIndex=defs[s.scp].intro.length-1;$('select').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');buildRoom();updateHud();if(state.level>=10&&state.trust>=65)offerEscape();else showEvent();return true}catch{return false}}
+function resume(){try{const s=JSON.parse(localStorage.getItem('scp-freedom-save'));if(!s||!defs[s.scp])return false;state=s;storyIndex=defs[s.scp].intro.length-1;$('select').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');player={x:0,z:0,dir:0};worldReady=true;cinemaActive=false;updateHud();if(state.level>=10&&state.trust>=65)offerEscape();else showEvent();return true}catch{return false}}
 document.querySelectorAll('[data-scp]').forEach(b=>b.onclick=()=>begin(b.dataset.scp));$('cinemaNext').onclick=storyAdvance;$('continue').onclick=()=>{if(!resume()){$('notice').textContent='Сохранение пока не найдено.';$('notice').classList.remove('hidden')}};$('reset').onclick=()=>{localStorage.removeItem('scp-freedom-save');state=null;$('notice').textContent='Сохранение сброшено.';$('notice').classList.remove('hidden')};$('back').onclick=()=>{save();$('select').classList.remove('hidden');$('hud').classList.add('hidden');$('dialog').classList.add('hidden');$('joystick').classList.add('hidden');worldReady=false};
 window.addEventListener('keydown',e=>keys[e.code]=true);window.addEventListener('keyup',e=>keys[e.code]=false);const stick=$('joystick'),nub=stick.querySelector('.nub');let drag=false;stick.addEventListener('pointerdown',e=>{drag=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(drag)moveJoy(e)});function moveJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy)||1,m=Math.min(34,l);joy.x=dx/l*m/34;joy.y=dy/l*m/34;nub.style.transform='translate('+joy.x*34+'px,'+joy.y*34+'px)'}function stopJoy(){drag=false;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',stopJoy);stick.addEventListener('pointercancel',stopJoy);
 init3d();
