@@ -481,6 +481,15 @@ function legal(a,b,p){
   return (!hasKing||!inCheck(next,p.team))&&(p.type!=="king"||Math.abs(b-a)!==2||canCastle(a,b,p));
 }
 let futureMateStarted=false;
+window.addEventListener("future-era-request",()=>{
+  let eraBoard=board.map(p=>p?{...p}:null);
+  let kingTeams=[...new Set(eraBoard.filter(p=>p?.type==="king").map(p=>p.team))];
+  if(kingTeams.length<2){eraBoard=initial();kingTeams=["white","black"]}
+  const winner=kingTeams.includes("white")?"white":kingTeams[0];
+  const loser=kingTeams.find(t=>t!==winner)||"black";
+  const capturedIndex=eraBoard.findIndex(p=>p?.type==="king"&&p.team===loser);
+  window.dispatchEvent(new CustomEvent("chess-checkmate",{detail:{board:eraBoard,winner,capturedIndex:capturedIndex>=0?capturedIndex:4,loser}}));
+});
 function startFutureAfterMate(loser){
   if(mode!=="chess"||futureMateStarted||restaurantEnabled)return;
   const kingIndex=board.findIndex(p=>p?.type==="king"&&p.team===loser);
