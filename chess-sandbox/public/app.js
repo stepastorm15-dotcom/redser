@@ -642,6 +642,28 @@ function restaurantBotTurn(){
  },450);
  return true;
 }
+function botUseSpecialAbility(){
+ const xy=i=>[i%8,Math.floor(i/8)],clear=(a,b)=>{const [x,y]=xy(a),[u,v]=xy(b),dx=Math.sign(u-x),dy=Math.sign(v-y);if(x!==u&&y!==v)return false;for(let cx=x+dx,cy=y+dy;cx!==u||cy!==v;cx+=dx,cy+=dy)if(board[cy*8+cx])return false;return true};
+ const enemy=board.map((p,i)=>p?.team==="white"?i:-1).filter(i=>i>=0),ally=board.map((p,i)=>p?.team==="black"?i:-1).filter(i=>i>=0);
+ const actions=[];
+ for(const from of ally){const p=board[from],[x,y]=xy(from),adj=ally.filter(i=>i!==from&&Math.max(Math.abs(i%8-x),Math.abs(Math.floor(i/8)-y))===1);
+  if(p.type==="trident")for(const to of enemy)if(clear(from,to)&&Math.abs(to%8-x)+Math.abs(Math.floor(to/8)-y)<=2&&board[to].type!=="king")actions.push({from,to,score:(pieceValue[board[to].type]||180)+60,kind:"trident"});
+  if(p.type==="potion"||p.type==="eye")for(const to of enemy)if(clear(from,to)&&Math.abs(to%8-x)+Math.abs(Math.floor(to/8)-y)<=(p.type==="eye"?4:3)&&!board[to].frozen)actions.push({from,to,score:(pieceValue[board[to].type]||100)*.7+80,kind:p.type});
+  if(p.type==="tower"&&adj.some(i=>!board[i].shieldSpent))actions.push({from,to:from,score:0,kind:"tower"});
+  if((p.type==="crown"||p.type==="horn")&&adj.some(i=>!board[i].boost&&!board[i].crownAura))actions.push({from,to:from,score:adj.length*35,kind:p.type});
+  if(p.type==="flower"&&capturedPieces.some(q=>q.team==="black"&&!["king","flower"].includes(q.type))&&Array.from({length:64},(_,i)=>i).some(i=>!board[i]&&Math.max(Math.abs(i%8-x),Math.abs(Math.floor(i/8)-y))===1))actions.push({from,to:from,score:220,kind:"flower"});
+  if(p.type==="scales"&&adj.some(i=>(pieceValue[p.type]||0)<(pieceValue[board[i].type]||0)))actions.push({from,to:adj.sort((a,b)=>(pieceValue[board[b].type]||0)-(pieceValue[board[a].type]||0))[0],score:100,kind:"scales"});
+ }
+ actions.sort((a,b)=>b.score-a.score);const best=actions[0],level=$("#botLevel")?.value||"genius",chance={genius:1,strong:.72,human:.2}[level]??1;if(!best||best.score<100||Math.random()>chance)return false;
+ saveUndo();const p=board[best.from];
+ if(best.kind==="trident"){capturedPieces.push({...board[best.to]});board[best.to]=null;$("#status").textContent="Бот атакует трезубцем на расстоянии!";}
+ else if(best.kind==="eye"||best.kind==="potion"){board[best.to].frozen=1;$("#status").textContent=best.kind==="eye"?"Око бота оглушило твою фигуру!":"Бот бросил зелье — фигура оглушена!";}
+ else if(best.kind==="scales"){const q=board[best.to];board[best.to]=p;board[best.from]=q;$("#status").textContent="Весы бота поменяли союзные фигуры местами.";}
+ else if(best.kind==="flower"){const [x,y]=xy(best.from);let spot=-1;for(let i=0;i<64;i++)if(!board[i]&&Math.max(Math.abs(i%8-x),Math.abs(Math.floor(i/8)-y))===1){spot=i;break}const n=capturedPieces.findIndex(q=>q.team==="black"&&!["king","flower"].includes(q.type));if(spot>=0&&n>=0)board[spot]={...capturedPieces.splice(n,1)[0]};$("#status").textContent="Цветок бота вернул союзную фигуру!";}
+ else if(best.kind==="crown"||best.kind==="horn"){for(const i of ally)if(i!==best.from&&Math.max(Math.abs(i%8-best.from%8),Math.abs(Math.floor(i/8)-Math.floor(best.from/8)))===1)board[i][best.kind==="crown"?"crownAura":"boost"]=1;$("#status").textContent=best.kind==="crown"?"Корона бота усилила соседей!":"Рог бота ускорил соседей!";}
+ else return false;
+ active="white";botThinking=false;sync();renderCaptured();render();finishTurn();return true;
+}
 function botMove(){
   if(!botEnabled||mode!=="chess"||active!=="black"||botThinking||gameOver)return;
   if(restaurantBotTurn())return;
@@ -659,6 +681,7 @@ function botMove(){
     const levelNow=$("#botLevel")?.value||"genius",chance={genius:1,strong:.7,human:.18}[levelNow]??1;
     if(Math.random()<chance){fireLeviLaser(leviShots[0].from,leviShots[0].to);return}
   }
+  if(botUseSpecialAbility())return;
   botThinking=true;const level=$("#botLevel")?.value||"genius",settings={genius:{depth:3,blunder:0},strong:{depth:2,blunder:.13},human:{depth:1,blunder:.82}}[level]||{depth:3,blunder:.01};
   const root={board:board.slice(),epTarget,castleRights:{...castleRights}},moves=movesFor(root.board,"black",root.epTarget,root.castleRights),ranked=[];moves.sort((a,b)=>moveOrderScore(root.board,b)-moveOrderScore(root.board,a));let rootAlpha=-Infinity;
   for(const m of moves){const state=applyBotMove(root,m);let score=search(state,settings.depth-1,m.kind==="shoot"?"black":"white",rootAlpha,Infinity);if(restaurantEnabled&&restaurantTeam==="white"){const entryDist=pos=>{let best=99;for(let i=0;i<64;i++)if(pos[i]?.team==="black")for(const e of [35,36])best=Math.min(best,Math.max(Math.abs(i%8-e%8),Math.abs(Math.floor(i/8)-Math.floor(e/8))));return best};score+=(entryDist(root.board)-entryDist(state.board))*120;if(root.board[m.from]?.team==="black"&&(m.to===35||m.to===36))score+=1200;}ranked.push({m,state,score});rootAlpha=Math.max(rootAlpha,score)}
