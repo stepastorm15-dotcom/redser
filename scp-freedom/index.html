@@ -27,6 +27,7 @@ function prop(c,x,y,w,h,color,label=''){c.save();c.shadowColor='#17251b66';c.sha
 function wall(c,x,y,w,h){rr(c,x,y,w,h,5,'#a8aa98','#515c51');rr(c,x+4,y+4,w-8,h-8,3,'#858d80')}
 function person(c,x,y,kind,dir=0,phase=0,scale=1){
  c.save();c.translate(x,y);
+ if(kind==='D-class'){const glow=c.createRadialGradient(0,-5,4,0,-5,34);glow.addColorStop(0,'#f3d9a955');glow.addColorStop(1,'#f3d9a900');c.fillStyle=glow;c.beginPath();c.ellipse(0,-5,34,43,0,0,Math.PI*2);c.fill();}
  if(kind==='player'&&state?.scp==='096'){const now=performance.now();if(now<rageUntil)c.translate(Math.sin(now/38)*5,-Math.abs(Math.sin(now/75))*4);else if(now<cry096Until)c.translate(Math.sin(now/80)*1.4,Math.sin(now/95)*1.2+1.5);}
  // Персонажи сохраняют постоянную ориентацию при ходьбе и телепортации.
  c.scale(scale,scale);
@@ -151,7 +152,7 @@ function drawRoom(c,w,h){
   person(c,px,py+8,guestKind,Math.PI,walkPhase+.2,1.18);
   
  }else if(guestLeaving){leavingTime+=0;const t=clamp(leavingTime/6,0,1),py=h*.52-(h*.52-(m+45))*t,px=w*.58+(w/2-w*.58)*t;person(c,px-27,py-5,'guard',Math.PI,walkPhase+1.1,1.02);person(c,px+27,py-5,'guard',Math.PI,walkPhase+2.1,1.02);person(c,px,py+8,guestKind,Math.PI,walkPhase+.2,1.18)}else if(guestVisible){person(c,w*.58,h*.52,guestKind,0,walkPhase,1.22)}
- person(c,w/2+player.x*30,h/2+player.z*30,'player',player.dir,walkPhase,1.15);
+ person(c,w/2+player.x*30,h/2+player.z*30,'player',player.dir,state.scp==='096'&&performance.now()<cry096Until&&performance.now()>=rageUntil?0:walkPhase,1.15);
 }
 function drawHelicopter(c,x,y,scale=1,phase=0){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='#1c2925';c.strokeStyle='#111b18';c.lineWidth=2; c.beginPath();c.moveTo(-43,0);c.quadraticCurveTo(-35,-15,-8,-16);c.lineTo(25,-12);c.quadraticCurveTo(42,-8,44,0);c.lineTo(25,10);c.lineTo(-25,10);c.closePath();c.fill();c.stroke();c.fillStyle='#9eafa5';c.beginPath();c.moveTo(-18,-12);c.lineTo(5,-11);c.lineTo(16,-2);c.lineTo(-22,-2);c.closePath();c.fill();c.fillStyle='#364b42';c.fillRect(40,-3,43,5);c.beginPath();c.moveTo(82,-3);c.lineTo(91,-13);c.lineTo(88,0);c.lineTo(91,13);c.lineTo(82,4);c.closePath();c.fill();c.strokeStyle='#1b2420';c.lineWidth=3;c.beginPath();c.moveTo(0,-16);c.lineTo(0,-22);c.moveTo(-58,-22);c.lineTo(58,-22);c.stroke();c.save();c.translate(0,-22);c.rotate(phase*5);c.fillStyle='#1b2420';c.fillRect(-57,-2,114,4);c.fillRect(-2,-8,4,16);c.restore();c.strokeStyle='#1b2420';c.lineWidth=2;c.beginPath();c.moveTo(-20,11);c.lineTo(-15,17);c.lineTo(20,17);c.lineTo(25,11);c.stroke();c.restore()}
 function drawIntro(c,w,h){
@@ -187,7 +188,7 @@ function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').te
 function showEvent(){if(!state||state.escaped||eventWaiting||guestLeaving)return;eventWaiting=true;guestKind='D-class';arrivalTime=.01;}
 function revealEvent(){if(!state||state.escaped)return;eventWaiting=false;guestVisible=true;guestLeaving=false;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';
  if(state.scp==='096'){
-  hit096Used=false;
+  hit096Used=false;cry096Until=performance.now()+14000;
   $('eventTitle').textContent='Человек в камере';
   $('eventText').textContent='Скромник опускает голову и начинает тихо плакать. Ты можешь вмешаться кнопкой «Ударить» или ничего не делать.';
   $('actions').innerHTML='<div class="small" style="grid-column:1/-1;text-align:center">Наблюдай за происходящим. Реакция на твои действия учитывается автоматически.</div>';
