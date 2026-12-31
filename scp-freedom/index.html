@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#263a34"><title>SCP: Свобода</title><style>
-:root{--bg:#253a33;--panel:#344b42;--cream:#f3e8d1;--gold:#e4bd76;--muted:#c5c6ad}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font-family:system-ui,-apple-system,sans-serif;overflow:hidden}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.shade{position:fixed;inset:0;background:linear-gradient(180deg,#172820aa,transparent 35%,#172820bb);pointer-events:none}.panel{background:#263b34ee;border:1px solid #ffffff25;border-radius:22px;padding:18px;box-shadow:0 12px 40px #101c1880;backdrop-filter:blur(10px)}.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}.hidden{display:none!important}.menu{width:min(720px,100%);max-height:94vh;overflow:auto}.title{font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:-1px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pick{background:#3a5147;border:1px solid #ffffff20;border-radius:16px;padding:14px;text-align:left;color:var(--cream);min-height:110px}.pick b{display:block;font-size:18px}.pick span{font-size:13px;color:var(--muted)}.pick:active,.action:active{transform:scale(.98)}button{font:inherit;cursor:pointer}.primary{background:#d9b675;color:#26342e;border:0;border-radius:14px;padding:13px 18px;font-weight:800;width:100%;margin-top:14px}.hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}.hud>*{pointer-events:auto}.stats{font-size:13px;line-height:1.55}.bar{height:7px;background:#ffffff20;border-radius:9px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#dfbd7d;width:0}.dialog{position:fixed;left:12px;right:12px;bottom:12px;max-width:760px;margin:auto}.dialog h3{margin:0 0 5px}.dialog p{margin:0 0 12px;color:#e3ddca}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.action{border:1px solid #ffffff25;background:#455d51;color:var(--cream);border-radius:13px;padding:11px;font-size:14px}.action:disabled{opacity:.4}.topbtn{border:1px solid #ffffff30;background:#253a33d9;color:var(--cream);border-radius:12px;padding:9px 12px}.move{position:fixed;bottom:190px;left:18px;width:118px;height:118px;border-radius:50%;border:1px solid #ffffff35;background:#263b3477;touch-action:none}.nub{position:absolute;width:44px;height:44px;left:36px;top:36px;border-radius:50%;background:#e5c181bb;pointer-events:none}.hint{position:fixed;bottom:142px;left:12px;font-size:12px;color:#fff9;text-shadow:0 2px 3px #000}.notice{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#253a33e8;padding:10px 14px;border-radius:12px;font-size:13px;max-width:90%;text-align:center}.story{max-width:520px;text-align:center}.story p{line-height:1.6;color:#e1ddcd}.small{font-size:12px;color:var(--muted)}@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.pick{padding:10px;min-height:100px}.dialog{bottom:8px}.move{bottom:205px;width:105px;height:105px}.nub{left:30px;top:30px}.hint{bottom:165px}.stats{font-size:12px}}
+:root{--bg:#253a33;--panel:#344b42;--cream:#f3e8d1;--gold:#e4bd76;--muted:#c5c6ad}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font-family:system-ui,-apple-system,sans-serif;overflow:hidden}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.shade{position:fixed;inset:0;background:linear-gradient(180deg,#17282035,transparent 38%,#17282045);pointer-events:none}.panel{background:#263b34ee;border:1px solid #ffffff25;border-radius:22px;padding:18px;box-shadow:0 12px 40px #101c1880;backdrop-filter:blur(10px)}.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}.hidden{display:none!important}.menu{width:min(720px,100%);max-height:94vh;overflow:auto}.title{font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:-1px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pick{background:#3a5147;border:1px solid #ffffff20;border-radius:16px;padding:14px;text-align:left;color:var(--cream);min-height:110px}.pick b{display:block;font-size:18px}.pick span{font-size:13px;color:var(--muted)}.pick:active,.action:active{transform:scale(.98)}button{font:inherit;cursor:pointer}.primary{background:#d9b675;color:#26342e;border:0;border-radius:14px;padding:13px 18px;font-weight:800;width:100%;margin-top:14px}.hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}.hud>*{pointer-events:auto}.stats{font-size:13px;line-height:1.55}.bar{height:7px;background:#ffffff20;border-radius:9px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#dfbd7d;width:0}.dialog{position:fixed;left:12px;right:12px;bottom:12px;max-width:760px;margin:auto}.dialog h3{margin:0 0 5px}.dialog p{margin:0 0 12px;color:#e3ddca}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.action{border:1px solid #ffffff25;background:#455d51;color:var(--cream);border-radius:13px;padding:11px;font-size:14px}.action:disabled{opacity:.4}.topbtn{border:1px solid #ffffff30;background:#253a33d9;color:var(--cream);border-radius:12px;padding:9px 12px}.move{position:fixed;bottom:190px;left:18px;width:118px;height:118px;border-radius:50%;border:1px solid #ffffff35;background:#263b3477;touch-action:none}.nub{position:absolute;width:44px;height:44px;left:36px;top:36px;border-radius:50%;background:#e5c181bb;pointer-events:none}.hint{position:fixed;bottom:142px;left:12px;font-size:12px;color:#fff9;text-shadow:0 2px 3px #000}.notice{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#253a33e8;padding:10px 14px;border-radius:12px;font-size:13px;max-width:90%;text-align:center}.story{max-width:520px;text-align:center}.story p{line-height:1.6;color:#e1ddcd}.small{font-size:12px;color:var(--muted)}@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.pick{padding:10px;min-height:100px}.dialog{bottom:8px}.move{bottom:205px;width:105px;height:105px}.nub{left:30px;top:30px}.hint{bottom:165px}.stats{font-size:12px}}
 </style></head><body><div id="scene"></div><div class="shade"></div>
 <div id="select" class="screen"><div class="panel menu"><h1 class="title">SCP: Свобода</h1><p class="sub">Стань аномалией. Вырасти в уровне. Завоюй свободу.</p><div class="cards">
 <button class="pick" data-scp="096"><b>😢 Скромник · SCP-096</b><span>Горная спасательная операция. Сила и страх.</span></button>
@@ -13,6 +13,7 @@
 <div id="joystick" class="move hidden"><div class="nub"></div></div><div id="hint" class="hint hidden">Проводи пальцем по кругу или используй WASD</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 const $=id=>document.getElementById(id);let renderer,scene,camera,clock,player,keys={},joy={x:0,y:0},state=null,storyIndex=0,storyLines=[],eventTimer=0,people=[],worldReady=false;
 const defs={
 '096':{name:'Скромник',icon:'😢',room:'Бетонная камера без окон',intro:[['⛰️','Холодные горы','Ты сидишь среди камней и тихо плачешь. В небе появляется вертолёт. Люди в защитных костюмах замечают тебя и забирают в Фонд.'],['🚁','Перевозка','Двери захлопываются. Впереди — неизвестная камера. Ты слышишь, как учёные спорят о протоколе содержания.']],events:[['В камеру вводят SCP-999','Маленькое оранжевое существо тянется к тебе. Что сделаешь?',['Осторожно погладить','Отойти в угол','Резко ударить','Сесть и ждать']],['За стеклом сотрудник','Он случайно смотрит прямо на твоё лицо. Ты чувствуешь знакомую ярость.',['Закрыть лицо руками','Отвернуться','Броситься на дверь']]]},
@@ -20,20 +21,87 @@ const defs={
 '049':{name:'Чумной доктор',icon:'🩺',room:'Комната с кроватью, тумбочкой и шкафом',intro:[['🪧','Уличный лекарь','Ты развешиваешь плакаты: «Лечу от заразы». Только ты видишь чёрные щупальца болезни вокруг людей.'],['🚐','Задержание','Сотрудники Фонда окружают тебя и увозят на обследование. Тебе выделяют комнату и пациентов.']],events:[['Пациент из D-класса','Из его плеч пробиваются чёрные щупальца. Ты можешь прикоснуться к нему или провести аккуратное лечение.',['Осмотреть щупальца','Прикоснуться (заразить)','Провести лечение','Отправить на карантин']]]},
 '035':{name:'Маска',icon:'🎭',room:'Витрина музея и камера наблюдения',intro:[['🏛️','Ночная выставка','Ты лежишь за стеклом музея. Посетитель надевает тебя. Теперь ты видишь мир его глазами и можешь шептать ему мысли.'],['🚨','Изъятие','Сирены. Люди в форме SCP Foundation забирают носителя вместе с тобой. В камере тебя помещают на отдельную витрину.']],events:[['Новый носитель','Сотрудник предлагает D-классу надеть тебя. Ты можешь помочь ему или сопротивляться.',['Шептать спокойно','Показать видение','Подчинить носителя','Отказаться']]]}
 };
-function init3d(){scene=new THREE.Scene();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',13,32);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('scene').appendChild(renderer.domElement);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xffe7c2,0x59645b,2));const light=new THREE.DirectionalLight(0xffdfad,2.1);light.position.set(5,9,4);light.castShadow=true;scene.add(light);window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});animate()}
-function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough})}
-function block(w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-function human(x,z,color='#b5a58b',kind='person'){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.3),mat(color));body.position.y=.95;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.4),mat('#d9b99a'));head.position.y=1.55;g.add(head);const eyeMat=mat('#343b36');for(const ex of [-.09,.09]){const e=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.02),eyeMat);e.position.set(ex,1.6,.211);g.add(e)}const mouth=new THREE.Mesh(new THREE.BoxGeometry(.12,.018,.02),mat('#805e52'));mouth.position.set(0,1.48,.215);g.add(mouth);for(const sx of [-.3,.3]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.55,.18),mat('#4b5148'));leg.position.set(sx*.7,.28,0);g.add(leg)}g.position.set(x,0,z);g.userData.kind=kind;scene.add(g);people.push(g);return g}
+function init3d(){scene=new THREE.Scene();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',13,32);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('scene').appendChild(renderer.domElement);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xffe7c2,0x59645b,2));const light=new THREE.DirectionalLight(0xffdfad,2.1);light.position.set(5,9,4);light.castShadow=true;scene.add(light);window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});animate()}
+function mat(color,rough=.88,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function block(w,h,d,color,x,y,z,round=.08){const geo=new RoundedBoxGeometry(w,h,d,3,Math.min(round,Math.min(w,h,d)*.22));const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function addMesh(parent,geo,color,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function human(x,z,color='#b5a58b',kind='person'){
+ const g=new THREE.Group(),id=state?.scp,skin=kind==='player'?(id==='173'?'#aaa99d':id==='096'?'#d8d5ca':id==='049'?'#293b39':'#b28e72'):'#c5a98b';
+ const torso=kind==='player'?(id==='049'?'#263c3a':id==='173'?'#a6a69c':id==='096'?'#d8d6cf':'#594b49'):color;
+ addMesh(g,new RoundedBoxGeometry(.72,.83,.43,5,.12),torso,0,1.08,0);
+ // shoulders and articulated arms
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.43,1.37,0);
+  addMesh(arm,new RoundedBoxGeometry(.24,.62,.27,4,.1),torso,0,-.22,0,0,0,side*-.12);
+  addMesh(arm,new RoundedBoxGeometry(.23,.2,.24,4,.08),skin,0,-.56,.025);
+  g.add(arm);g.userData['arm'+side]=arm;
+  addMesh(g,new RoundedBoxGeometry(.28,.65,.3,4,.09),kind==='player'&&id==='049'?'#171f20':'#41463f',side*.2,.36,0);
+  addMesh(g,new RoundedBoxGeometry(.31,.16,.4,4,.07),'#393b36',side*.2,.08,.04);
+ }
+ // oversized softly rounded head, hair/hood and stylized vertical eyes
+ addMesh(g,new RoundedBoxGeometry(.78,.82,.68,6,.17),skin,0,1.92,0);
+ const hairColor=kind==='player'?(id==='096'?'#e7e5df':id==='049'?'#151d1d':id==='173'?'#85877e':'#493a36'):'#4a4038';
+ if(kind==='player'&&id==='049'){
+  addMesh(g,new RoundedBoxGeometry(.82,.18,.72,5,.07),'#111b1b',0,2.32,0);
+  addMesh(g,new THREE.ConeGeometry(.15,.55,5), '#ddd5bc',0,1.88,.43,Math.PI/2);
+  addMesh(g,new RoundedBoxGeometry(.48,.12,.14,4,.04),'#b8b09c',0,1.72,.38);
+ }else if(kind==='player'&&id==='035'){
+  addMesh(g,new RoundedBoxGeometry(.8,.86,.12,6,.14),'#e7dfd0',0,1.94,.37);
+  addMesh(g,new RoundedBoxGeometry(.16,.3,.06,4,.05),'#332c2c',-.17,2.03,.45);
+  addMesh(g,new RoundedBoxGeometry(.16,.3,.06,4,.05),'#332c2c',.17,2.03,.45);
+  addMesh(g,new RoundedBoxGeometry(.22,.06,.05,4,.02),'#8c3430',0,1.75,.45);
+ }else if(kind==='player'&&id==='173'){
+  addMesh(g,new RoundedBoxGeometry(.82,.16,.72,5,.06),'#777a70',0,2.31,-.01);
+  addMesh(g,new RoundedBoxGeometry(.13,.25,.04,3,.03),'#373a34',-.17,2.03,.35);
+  addMesh(g,new RoundedBoxGeometry(.13,.25,.04,3,.03),'#373a34',.17,2.03,.35);
+ }else{
+  addMesh(g,new RoundedBoxGeometry(.84,.24,.74,5,.1),hairColor,0,2.29,-.01);
+  for(const side of [-1,1])addMesh(g,new RoundedBoxGeometry(.18,.22,.38,4,.06),hairColor,side*.34,2.17,-.03);
+  for(const ex of [-.17,.17])addMesh(g,new RoundedBoxGeometry(.075,.22,.045,4,.03),'#252c29',ex,2.02,.345);
+  addMesh(g,new RoundedBoxGeometry(.22,.045,.04,4,.015),'#805e52',0,1.78,.35);
+ }
+ g.position.set(x,0,z);g.userData.kind=kind;scene.add(g);people.push(g);return g
+}
 function clearWorld(){for(const o of [...scene.children])if(o.isMesh||o.isGroup)scene.remove(o);people=[]}
-function buildRoom(){clearWorld();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',13,32);block(18,.4,18,'#8e907e',0,-.25,0);block(18,5,.4,'#aaa99a',0,2.3,-9);block(18,5,.4,'#aaa99a',0,2.3,9);block(.4,5,18,'#aaa99a',-9,2.3,0);block(.4,5,18,'#aaa99a',9,2.3,0);block(2.2,3,.18,'#46534b',0,1.5,-8.77);block(.5,.8,.2,'#d7bd86',0,1.1,-8.65);
-const id=state.scp;if(id==='049'){block(2,.35,1.2,'#856d58',-5,.15,-5);block(1,.7,.7,'#9b8064',-5,.65,-5);block(.8,1.6,.6,'#735d4d',5,.8,-5)}if(id==='035'){block(2,.2,1.4,'#9a815e',0,1,-5);block(1.7,.08,1.1,'#c7b98e',0,1.8,-5)}if(id==='173'){block(2,.5,2,'#777c70',-5,.1,4)}if(id==='096'){block(1.4,.15,1.2,'#7c8079',0,.1,5)}
-player=human(0,2,id==='096'?'#d4d0c4':id==='173'?'#aaa89c':id==='049'?'#343d38':'#a98c70','player');player.scale.setScalar(id==='173'?.95:1);human(-3,-2,'#b7a58d','D-class');human(3,-1,'#69766c','guard');camera.position.set(0,4,8);camera.lookAt(0,1,0);worldReady=true}
+function buildRoom(){
+ clearWorld();scene.background=new THREE.Color('#a9a58e');scene.fog=new THREE.Fog('#a9a58e',18,42);
+ // seamless room shell, detailed floor and ceiling lights
+ block(18,.45,18,'#777d70',0,-.25,0,.04);
+ for(let i=-8;i<=8;i+=2)block(.025,.012,17,'#9b9b88',i,.0,0,.005);
+ block(18,6,.45,'#858d82',0,2.8,-9, .06);block(18,6,.45,'#858d82',0,2.8,9,.06);
+ block(.45,6,18,'#858d82',-9,2.8,0,.06);block(.45,6,18,'#858d82',9,2.8,0,.06);
+ // wall panels and reinforced observation door
+ for(let x=-7;x<=7;x+=2){block(1.7,3.8,.12,'#9ba092',x,2.5,-8.73,.04);block(1.7,3.8,.12,'#9ba092',x,2.5,8.73,.04)}
+ block(2.6,3.8,.24,'#35443e',0,1.9,-8.63,.08);block(1.9,3.1,.12,'#53645a',0,1.9,-8.46,.06);
+ block(.18,.5,.18,'#d7bd86',.72,1.8,-8.34,.04);
+ block(2.4,.16,1.2,'#d2c8aa',0,5.55,-1,.06);
+ const lamp= new THREE.PointLight(0xffdfb0,18,13);lamp.position.set(0,5.2,0);scene.add(lamp);
+ const id=state.scp;
+ if(id==='049'){
+  block(2.4,.35,1.3,'#816c59',-5,.15,-5,.12);block(1.1,.78,.85,'#a18a70',-5,.68,-5,.12);block(.8,1.7,.7,'#6b5547',5,.85,-5,.1);
+  block(1.3,.12,.9,'#d8cbb0',-5,1.1,-5,.05);block(.6,.9,.08,'#b8a58d',-5,.6,-5.42,.04);
+ }else if(id==='035'){
+  block(2.5,.18,1.7,'#927a59',0,.95,-5,.08);block(2.1,.1,1.35,'#d0c4a4',0,1.6,-5,.06);
+  block(2.4,.1,1.7,'#9eacaa',0,2.45,-5,.06);
+ }else if(id==='173'){
+  block(2.4,.55,2.2,'#6e746c',-5,.15,4,.12);
+  block(2,.12,1.8,'#b9b6a4',-5,.48,4,.06);
+ }else{
+  block(1.8,.2,1.4,'#777e78',0,.1,5,.08);
+  block(1.1,.12,.8,'#c2bca9',0,.26,5,.05);
+ }
+ player=human(0,2,id==='096'?'#d4d0c4':id==='173'?'#aaa89c':id==='049'?'#343d38':'#a98c70','player');
+ if(id==='096'){player.position.y=-.48;player.rotation.x=-.12;player.userData.seated=true}
+ const d=human(-3,-2,'#b7a58d','D-class');const guard=human(3,-1,'#69766c','guard');
+ // soft cinematic camera, start looking toward the closed door
+ camera.position.set(0,3.5,8.8);camera.lookAt(0,1.3,-1.5);worldReady=true
+}
 function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05);if(worldReady&&state&&!$('dialog').classList.contains('hidden')){}else if(worldReady&&state){const speed=state.scp==='173'?.48:2.2;let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,dz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y;const len=Math.hypot(dx,dz)||1;player.position.x=THREE.MathUtils.clamp(player.position.x+dx/len*speed*dt,-7,7);player.position.z=THREE.MathUtils.clamp(player.position.z+dz/len*speed*dt,-7,7);camera.position.lerp(new THREE.Vector3(player.position.x,4.2,player.position.z+6),.06);camera.lookAt(player.position.x,1,player.position.z);player.rotation.y=Math.atan2(dx,dz)}renderer.render(scene,camera)}
 function save(){if(state)localStorage.setItem('scp-freedom-save',JSON.stringify(state))}
 function updateHud(){$('scpName').textContent=defs[state.scp].name;$('level').textContent=state.level;$('trust').textContent=state.trust;$('xpbar').style.width=(state.xp/100*100)+'%';$('objective').textContent=state.level>=10?'Цель: найти выход из комплекса':'Цель: заслужить доверие и повысить уровень'}
 function showStory(){const lines=defs[state.scp].intro;const line=lines[storyIndex];$('storyIcon').textContent=line[0];$('storyTitle').textContent=line[1];$('storyText').textContent=line[2];$('story').classList.remove('hidden')}
 function begin(id){state={scp:id,level:1,xp:0,trust:0,events:0,escaped:false};storyIndex=0;showStory();$('select').classList.add('hidden')}
-function storyAdvance(){storyIndex++;if(storyIndex<defs[state.scp].intro.length)showStory();else{$('story').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');buildRoom();updateHud();setTimeout(showEvent,1800);save()}}
+function storyAdvance(){storyIndex++;if(storyIndex<defs[state.scp].intro.length)showStory();else{$('story').classList.add('hidden');$('hud').classList.remove('hidden');$('joystick').classList.remove('hidden');$('hint').classList.remove('hidden');buildRoom();updateHud();$('notice').textContent='Ты остаёшься один в камере. Осмотрись и привыкни к месту.';$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),4200);setTimeout(showEvent,18000);save()}}
 function showEvent(){if(!state||state.escaped)return;const ev=defs[state.scp].events[state.events%defs[state.scp].events.length];$('eventTitle').textContent=ev[0];$('eventText').textContent=ev[1];$('actions').innerHTML='';ev[2].forEach((label,i)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>choose(i,label);$('actions').appendChild(b)});$('dialog').classList.remove('hidden')}
 function choose(i,label){let gain=0,trust=0,msg='';const id=state.scp;
 if(id==='096'){if(i===0){gain=12;trust=12;msg='Ты прячешь лицо. Сотрудники отмечают снижение риска.'}else if(i===1){gain=8;trust=8;msg='Ты отходишь от сотрудника. Напряжение спадает.'}else if(i===2){gain=5;trust=-15;msg='Охрана применяет усиленные меры содержания.'}else{gain=10;trust=10;msg='Спокойное ожидание повышает доверие.'}}
