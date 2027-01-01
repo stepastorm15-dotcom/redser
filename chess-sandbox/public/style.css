@@ -753,3 +753,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .piece-sprite.toymaker.black,.piece-sprite.chameleon.black,.piece-sprite.tower.black{--piece-main:#30343b;--piece-main-dark:#11151a;--piece-main-light:#68717c}
 .piece-sprite.toymaker.red,.piece-sprite.chameleon.red,.piece-sprite.tower.red{--piece-main:#c9363d;--piece-main-dark:#741c27;--piece-main-light:#ff8580}
 .piece-sprite.toymaker.green,.piece-sprite.chameleon.green,.piece-sprite.tower.green{--piece-main:#23934f;--piece-main-dark:#10552d;--piece-main-light:#79d99a}
+
+
+/* Portal Mage team-colored artwork */
+.piece-sprite.portalMage{display:block;width:100%;height:100%;min-width:0;min-height:0;background-position:center;background-repeat:no-repeat;background-size:contain;filter:drop-shadow(0 2px 2px #0008);}
+.piece-sprite.portalMage.white{background-image:url("portal-mage-white.webp");}
+.piece-sprite.portalMage.black{background-image:url("portal-mage-black.webp");}
+.piece-sprite.portalMage.red{background-image:url("portal-mage-red.webp");}
+.piece-sprite.portalMage.green{background-image:url("portal-mage-green.webp");}
+.captured-piece.piece-sprite.portalMage{width:30px;height:30px;flex:0 0 30px;}
