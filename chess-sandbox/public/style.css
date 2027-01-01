@@ -630,3 +630,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .piece-sprite.golem{background-image:none!important;position:relative;border-radius:20%;background:linear-gradient(135deg,#a4aaa0,#555f5a 65%,#303b37)!important;box-shadow:inset 0 0 0 2px #d0d5c9,0 4px 6px #000b}
 .piece-sprite.golem:before{content:"";position:absolute;left:20%;top:12%;width:60%;height:38%;border-radius:25%;background:radial-gradient(circle at 30% 55%,#f4d36b 0 8%,transparent 10%),radial-gradient(circle at 70% 55%,#f4d36b 0 8%,transparent 10%),linear-gradient(#87938b,#414d47)}
 .piece-sprite.golem:after{content:"";position:absolute;left:12%;bottom:8%;width:76%;height:28%;border-radius:8px;background:repeating-linear-gradient(90deg,#64716a 0 7px,#9ca69c 7px 11px)}
+
+/* Toymaker's 5x5 duel */
+.toy-duel-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:#050a08e8;backdrop-filter:blur(7px)}
+.toy-duel-overlay.hidden{display:none!important}
+.toy-duel-panel{width:min(94vw,520px);padding:18px;border:1px solid #9a6d9d;border-radius:20px;background:linear-gradient(145deg,#241a2a,#101914);color:#f4eee8;box-shadow:0 20px 70px #000b}
+.toy-duel-head small{color:#e5c27b;font-weight:900;letter-spacing:.16em}.toy-duel-head h2{margin:5px 0;color:#e8c67d;font-size:clamp(20px,5vw,28px)}.toy-duel-head p{margin:5px 0 14px;color:#d4dfd4;font-weight:700}
+.toy-duel-board{width:min(100%,390px);aspect-ratio:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px;margin:0 auto;padding:5px;border-radius:12px;background:#111713;border:1px solid #68766d}
+.toy-duel-cell{min-width:0;min-height:0;padding:0;border:1px solid #ffffff16;border-radius:5px;display:grid;place-items:center;font-size:clamp(22px,7vw,42px);font-weight:900;color:#f6f1e8}
+.toy-duel-cell.light{background:#b4a58c;color:#29241f}.toy-duel-cell.dark{background:#53685c;color:#f4f1e8}.toy-duel-cell.toy{background:#755078;box-shadow:inset 0 0 0 2px #e6c27c}.toy-duel-cell.attacker{background:#355d77;box-shadow:inset 0 0 0 2px #a8d7e8}.toy-duel-cell.selected{outline:3px solid #f3d16f;outline-offset:-3px}
+.toy-duel-foot{margin-top:12px;text-align:center;color:#bdcbbf;font-size:13px}
+@media(max-width:480px){.toy-duel-panel{padding:12px}.toy-duel-board{gap:2px;padding:3px}.toy-duel-cell{border-radius:3px}}
