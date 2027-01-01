@@ -29,7 +29,7 @@ function build(d){
  // Keep the winning king as the mafia boss; the captured king returns as the police commander in the modern era.
  if(!units.some(u=>u?.role==="boss")){const spot=findFreeNear(5,8);if(spot>=0)units[spot]=makeUnit("boss")}
  if(!units.some(u=>u?.role==="commander")){const spot=findFreeNear(5,2);if(spot>=0)units[spot]=makeUnit("commander")}
- active=true;show();render();const intro=$("#futureIntro");if(intro){intro.classList.remove("hidden");setTimeout(()=>intro.classList.add("hidden"),3200)}
+ active=true;show();render();setCameraView("back");const intro=$("#futureIntro");if(intro){intro.classList.remove("hidden");setTimeout(()=>intro.classList.add("hidden"),3200)}
 }
 function findFreeNear(x,y){for(let r=0;r<5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const xx=x+dx,yy=y+dy;if(inside(xx,yy)&&!units[idx(xx,yy)])return idx(xx,yy)}return -1}
 function show(){document.querySelector(".game")?.classList.add("hidden");document.querySelector(".learn")?.classList.add("hidden");document.querySelector(".history")?.classList.add("hidden");$("#futureMode")?.classList.remove("hidden");$("#futureToggle")?.classList.add("active")}
