@@ -619,3 +619,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .piece-sprite.potion.green{background-position:71.4286% 100.0000%}
 .piece-sprite.trident.green{background-position:85.7143% 100.0000%}
 .piece-sprite.horn.green{background-position:100.0000% 100.0000%}
+
+/* Новые персонажи */
+.piece-sprite.toymaker{background-image:none!important;position:relative;border-radius:22% 22% 35% 35%;background:linear-gradient(90deg,#4a244f,#9a5c9d 45%,#3b2148)!important;box-shadow:inset 0 0 0 2px #e8c77d,0 3px 5px #0009}
+.piece-sprite.toymaker:before{content:"";position:absolute;left:25%;top:7%;width:50%;height:34%;border-radius:50% 50% 35% 35%;background:radial-gradient(circle at 35% 40%,#fff 0 7%,transparent 8%),radial-gradient(circle at 65% 40%,#fff 0 7%,transparent 8%),linear-gradient(#e9c79d,#bd8b69);box-shadow:0 -5px 0 2px #28202d}
+.piece-sprite.toymaker:after{content:"";position:absolute;left:38%;top:45%;width:24%;height:30%;border-radius:3px;background:repeating-linear-gradient(0deg,#e7c56e 0 4px,#6d3b77 4px 8px)}
+.piece-sprite.chameleon{background-image:none!important;position:relative;border-radius:50%;background:radial-gradient(ellipse at 48% 55%,#a7ed76 0 32%,#397e45 34% 64%,#183d2a 66%)!important;box-shadow:inset 0 0 0 2px #d5f3a5,0 3px 5px #0009}
+.piece-sprite.chameleon:before{content:"";position:absolute;left:18%;top:26%;width:64%;height:34%;border-radius:50%;background:radial-gradient(circle at 25% 48%,#101b13 0 7%,#fff 8% 15%,transparent 16%),radial-gradient(circle at 75% 48%,#101b13 0 7%,#fff 8% 15%,transparent 16%),#7ecb62}
+.piece-sprite.chameleon:after{content:"";position:absolute;right:-5%;top:40%;width:28%;height:12%;border-radius:50%;background:#c9ef7d;transform:rotate(-25deg)}
+.piece-sprite.golem{background-image:none!important;position:relative;border-radius:20%;background:linear-gradient(135deg,#a4aaa0,#555f5a 65%,#303b37)!important;box-shadow:inset 0 0 0 2px #d0d5c9,0 4px 6px #000b}
+.piece-sprite.golem:before{content:"";position:absolute;left:20%;top:12%;width:60%;height:38%;border-radius:25%;background:radial-gradient(circle at 30% 55%,#f4d36b 0 8%,transparent 10%),radial-gradient(circle at 70% 55%,#f4d36b 0 8%,transparent 10%),linear-gradient(#87938b,#414d47)}
+.piece-sprite.golem:after{content:"";position:absolute;left:12%;bottom:8%;width:76%;height:28%;border-radius:8px;background:repeating-linear-gradient(90deg,#64716a 0 7px,#9ca69c 7px 11px)}
