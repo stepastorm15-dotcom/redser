@@ -341,6 +341,55 @@ function scp096AfterMove(){
   }
  }
 }
+
+function toyMiniCanMove(from,to,piece,side,cells){
+ if(from===to||cells[to]?.side===side)return false;
+ const fx=from%5,fy=Math.floor(from/5),tx=to%5,ty=Math.floor(to/5),dx=tx-fx,dy=ty-fy,ax=Math.abs(dx),ay=Math.abs(dy);
+ const type=side==="toy"?"queen":piece.type;
+ const clear=()=>{const sx=Math.sign(dx),sy=Math.sign(dy);let x=fx+sx,y=fy+sy;while(x!==tx||y!==ty){if(cells[y*5+x])return false;x+=sx;y+=sy}return true};
+ if(["queen","toymaker","darkKnight","scp096"].includes(type))return (dx===0||dy===0||ax===ay)&&clear();
+ if(["rook","levi","cat"].includes(type))return (dx===0||dy===0)&&clear();
+ if(type==="bishop")return ax===ay&&clear();
+ if(type==="knight")return ax*ay===2;
+ if(["king","eye","tower","golem"].includes(type))return Math.max(ax,ay)===1;
+ if(["pawn","archer","rider"].includes(type))return ax+ay===1;
+ return Math.max(ax,ay)===1;
+}
+function startToyDuel(from,to){
+ const attacker={...board[from]},toy={...board[to]};
+ toyDuel={from,to,attacker,toy,cells:Array(25).fill(null),turn:"toy",toyMoves:0,attackerMoves:0,selected:-1};
+ toyDuel.cells[4]={side:"toy",piece:toy};toyDuel.cells[20]={side:"attacker",piece:attacker};
+ saveUndo();
+ let modal=$("#toyDuelModal");
+ if(!modal){modal=document.createElement("section");modal.id="toyDuelModal";modal.className="toy-duel-overlay";modal.innerHTML='<div class="toy-duel-panel"><div class="toy-duel-head"><div><small>МИНИ-БИТВА · 5 × 5</small><h2>Игрушечник против нападающего</h2><p id="toyDuelStatus"></p></div></div><div id="toyDuelBoard" class="toy-duel-board" role="grid"></div><div class="toy-duel-foot">У каждого по три хода. Игрушечник ходит как ферзь.</div></div>';document.body.append(modal)}
+ modal.classList.remove("hidden");renderToyDuel();
+}
+function renderToyDuel(){
+ if(!toyDuel)return;const boardEl=$("#toyDuelBoard"),status=$("#toyDuelStatus");if(!boardEl)return;
+ status.textContent=(toyDuel.turn==="toy"?"Ход Игрушечника":"Ход нападающего")+" · Игрушечник "+toyDuel.toyMoves+"/3 · Нападающий "+toyDuel.attackerMoves+"/3";
+ boardEl.replaceChildren();
+ toyDuel.cells.forEach((cell,i)=>{const b=document.createElement("button");b.type="button";b.className="toy-duel-cell "+((Math.floor(i/5)+i%5)%2?"dark":"light")+(toyDuel.selected===i?" selected":"");if(cell){const mark=cell.side==="toy"?"♛":({king:"♚",queen:"♛",rook:"♜",bishop:"♝",knight:"♞",pawn:"♟",rider:"⚔",archer:"➶",toymaker:"♛",chameleon:"◈",golem:"♟",scp096:"S",levi:"L",cat:"C",darkKnight:"♞"}[cell.piece.type]||"●");b.textContent=mark;b.classList.add(cell.side)}b.onclick=()=>toyDuelClick(i);boardEl.append(b)});
+}
+function toyDuelClick(i){
+ if(!toyDuel)return;const d=toyDuel,cell=d.cells[i],side=d.turn;
+ if(d.selected<0){if(cell&&cell.side===side){d.selected=i;renderToyDuel()}return}
+ if(d.selected===i){d.selected=-1;renderToyDuel();return}
+ const from=d.selected,moving=d.cells[from];if(!moving||moving.side!==side)return;
+ if(!toyMiniCanMove(from,i,moving.piece,side,d.cells)){d.selected=-1;renderToyDuel();return}
+ const victim=d.cells[i];d.cells[i]=moving;d.cells[from]=null;d.selected=-1;
+ if(victim){finishToyDuel(side);return}
+ if(side==="toy")d.toyMoves++;else d.attackerMoves++;
+ if(d.toyMoves>=3&&d.attackerMoves>=3){finishToyDuel("draw");return}
+ d.turn=side==="toy"?"attacker":"toy";renderToyDuel();
+}
+function finishToyDuel(winner){
+ const d=toyDuel;if(!d)return;
+ if(winner==="toy"){capturedPieces.push({...d.attacker});board[d.from]=null;board[d.to]=d.toy;$("#status").textContent="Игрушечник победил в мини-битве и отбил нападение!"}
+ else if(winner==="attacker"){capturedPieces.push({...d.toy});board[d.from]=d.attacker;board[d.to]=null;$("#status").textContent="Нападающий победил: Игрушечник взят!"}
+ else{$("#status").textContent="Мини-битва закончилась ничьей. Обе фигуры остались на местах."}
+ const acting=d.attacker.team;toyDuel=null;$("#toyDuelModal")?.classList.add("hidden");selected=-1;active=nextOccupiedTeam(acting);renderCaptured();sync();render();if(mode==="chess"&&botEnabled&&active==="black")setTimeout(botMove,350);
+}
+
 function specialAbilityTarget(to){
  const from=selected,p=board[from],type=p?.type;if(!p||!specialAim)return false;
  const x=i=>i%8,y=i=>Math.floor(i/8),line=(a,b)=>{if(x(a)!==x(b)&&y(a)!==y(b))return false;const dx=Math.sign(x(b)-x(a)),dy=Math.sign(y(b)-y(a));for(let cx=x(a)+dx,cy=y(a)+dy;cx!==x(b)||cy!==y(b);cx+=dx,cy+=dy)if(board[cy*8+cx])return false;return true};
