@@ -4,7 +4,7 @@
 
 .level{position:absolute;right:13px;bottom:62px;padding:6px 9px;background:#101713d9;border:1px solid #6c644a;color:#f0d98f;font:10px monospace;pointer-events:none}
 #minimap{position:absolute;right:12px;top:52px;width:104px;height:104px;border:1px solid #8a805d;background:#111713c9;image-rendering:pixelated;opacity:.9;pointer-events:none}
-.modal{position:fixed;inset:0;z-index:20;background:#050806c9;display:grid;place-items:center;padding:18px}.modal-card{width:min(100%,520px);max-height:85dvh;overflow:auto;padding:17px;background:#1a231c;border:1px solid #a18b55;box-shadow:0 20px 70px #000b}.modal-card p,.modal-card li{font:13px/1.7 monospace;color:#d0ceb9}.modal-card ul{padding-left:20px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.modal-actions button{flex:1;min-width:120px}.actions button{min-height:42px}
+.modal{position:fixed;inset:0;z-index:20;background:#050806c9;display:grid;place-items:center;padding:18px}.modal-card{width:min(100%,520px);max-height:85dvh;overflow:auto;padding:17px;background:#1a231c;border:1px solid #a18b55;box-shadow:0 20px 70px #000b}.modal-card p,.modal-card li{font:13px/1.7 monospace;color:#d0ceb9}.modal-card ul{padding-left:20px}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.modal-actions button{flex:1;min-width:120px}.actions button{min-height:42px}.actions button:active,.dpad button:active{filter:brightness(1.35);transform:translateY(1px)}
 @media(max-width:520px){#minimap{width:80px;height:80px;top:46px}.level{bottom:62px}.modal-card{padding:13px}.modal-actions button{min-width:100%}}
 
 /* Levi Rosenman encounter */
