@@ -301,15 +301,15 @@ function scp096AfterMove(){
   if(target<0){
    hunter.targetId=null;
    const [dx,dy]=dirs[hunter.team]||[0,-1];
-   for(let x=from%8+dx,y=Math.floor(from/8)+dy;x>=0&&x<8&&y>=0&&y<8;x+=dx,y+=dy){
-    const at=y*8+x,p=board[at];
-    if(!p)continue;
-    if(p.team!==hunter.team){
-     p.huntId=p.huntId||("scp096-target-"+hunter.team+"-"+from+"-"+Date.now());
-     hunter.targetId=p.huntId;target=at;
-    }
-    break;
+   let best=Infinity;
+   for(let at=0;at<64;at++){
+    const p=board[at];if(!p||p.team===hunter.team)continue;
+    const vx=at%8-from%8,vy=Math.floor(at/8)-Math.floor(from/8),forward=vx*dx+vy*dy,side=Math.abs(vx*dy-vy*dx);
+    if(forward<=0||side>forward)continue;
+    const distance=Math.max(Math.abs(vx),Math.abs(vy));
+    if(distance<best){best=distance;target=at}
    }
+   if(target>=0){const p=board[target];p.huntId=p.huntId||("scp096-target-"+hunter.team+"-"+from+"-"+Date.now());hunter.targetId=p.huntId}
   }
   if(target<0)continue;
   const tx=target%8,ty=Math.floor(target/8),queue=[from],came=new Map([[from,-1]]);
