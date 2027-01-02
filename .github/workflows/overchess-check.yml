@@ -16,6 +16,7 @@ jobs:
         run: |
           node --check overchess/game.js
           node --check overchess/academy.js
+          node --check overchess/world.js
       - name: Check required game files
         run: |
           test -s overchess/index.html
@@ -25,6 +26,12 @@ jobs:
           test -s overchess/academy.html
           test -s overchess/academy.css
           test -s overchess/academy.js
+          test -s overchess/world.html
+          test -s overchess/world.css
+          test -s overchess/world.js
+          grep -q '1048' overchess/world.js
+          grep -q 'world.html' overchess/index.html
+          grep -q 'world.js' overchess/sw.js
           grep -q 'academy.html' overchess/sw.js
           grep -q 'id="world"' overchess/index.html
           grep -q 'id="minimap"' overchess/index.html
