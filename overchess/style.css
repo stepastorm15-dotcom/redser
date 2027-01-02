@@ -9,3 +9,5 @@
 
 /* Levi Rosenman encounter */
 .levi-scene{text-align:center;padding:8px 4px;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#66534b 0,#171719 58%,#08090c 100%);color:#f5eee0;border:1px solid #8e7765;position:relative}.levi-face{margin:8px auto 14px;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff 0 8%,#e6d9bb 10% 22%,#332b2a 24% 100%);box-shadow:0 0 12px #fff,0 0 32px #ff5b35,0 0 58px #e33b2d;font-size:30px;color:#a52c22;animation:levi-pulse .7s infinite alternate}.levi-name{font-weight:900;letter-spacing:3px;color:#f0d7b4}.levi-laser{color:#ffb6a0;text-shadow:0 0 8px #f33}.zero{font-size:clamp(42px,12vw,76px);letter-spacing:8px;margin:12px 0;color:#fff;text-shadow:0 0 8px #fff,0 0 22px #f33,0 0 44px #e22;animation:zero-shake .12s infinite alternate}@keyframes levi-pulse{to{transform:scale(1.12);box-shadow:0 0 22px #fff,0 0 48px #ff3b22}}@keyframes zero-shake{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+
+.dpad-hint{text-align:center;padding:0 8px 8px;background:#171e19;color:#9da58e;font:10px/1.4 monospace;letter-spacing:.04em}
