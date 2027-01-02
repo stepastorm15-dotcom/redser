@@ -43,3 +43,5 @@ li{margin:8px 0}
 .taken-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;color:#a7b6aa;font-size:14px}.taken-pieces{display:flex;align-items:center;gap:3px;min-height:30px}.taken-pieces img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}.empty-taken{opacity:.45}
 
 .king-warning{position:absolute;z-index:4;top:3px;right:3px;width:clamp(17px,28%,25px);height:clamp(17px,28%,25px);display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e53935;color:#fff;font:bold 16px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0009;pointer-events:none}
+
+.square-coordinate{position:absolute;left:3px;bottom:1px;z-index:3;font:700 clamp(8px,1.35vw,11px)/1 system-ui,sans-serif;color:#243b2b;text-shadow:0 1px 1px #fff9;pointer-events:none;opacity:.8}.sq.dark .square-coordinate{color:#f4f1d8;text-shadow:0 1px 2px #17251b}
