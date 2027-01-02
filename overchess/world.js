@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const S=1048,VW=27,VH=19,STORE='chessling-open-world-v1',G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
-const $=id=>document.getElementById(id),c=$('field'),ctx=c.getContext('2d'),m=$('map').getContext('2d');let s=null;const tileA=new Image(),tileB=new Image(),pawnImg=new Image();tileA.src='assets/tile-light.webp';tileB.src='assets/tile-dark.webp';pawnImg.src='assets/pawn.png';
+const $=id=>document.getElementById(id),c=$('field'),ctx=c.getContext('2d'),m=$('map').getContext('2d');let s=null;const tileA=new Image(),tileB=new Image(),pawnImg=new Image();tileA.src='assets/tile-light.webp?v=46';tileB.src='assets/tile-dark.webp?v=46';pawnImg.src='assets/pawn-player.svg?v=46';
 const rnd=n=>Math.floor(Math.random()*n),key=(x,y)=>x+','+y;
 function save(){try{localStorage.setItem(STORE,JSON.stringify(s))}catch(e){}}
 function fresh(){s={x:524,y:524,turn:0,won:false,caught:false,exit:{x:rnd(S),y:rnd(S)},units:[],seen:{}};let types=['p','p','p','n','b','r','q'];for(let i=0;i<190;i++){let x=rnd(S),y=rnd(S);if(Math.abs(x-524)+Math.abs(y-524)<18||x===s.exit.x&&y===s.exit.y){i--;continue}s.units.push({x,y,t:types[rnd(types.length)]})}s.seen[key(524,524)]=1;$('worldIntro').classList.add('hidden');$('worldGame').classList.remove('hidden');$('result').classList.add('hidden');save();draw()}
