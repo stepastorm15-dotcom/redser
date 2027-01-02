@@ -37,3 +37,5 @@ li{margin:8px 0}
 #history{max-height:210px;overflow:auto;padding-left:22px;font-size:14px}
 @media(max-width:760px){main{padding:14px}.layout{flex-direction:column;align-items:stretch}.board-wrap{width:100%;max-width:640px;margin:0 auto}aside{width:100%}header{align-items:flex-start;gap:12px}header>button{flex:0 0 auto;padding:10px 12px}}
 @media(max-width:390px){header{flex-direction:column}header>button{align-self:flex-start}}
+
+.sq.last-move{box-shadow:inset 0 0 0 3px #ffd45a88}
