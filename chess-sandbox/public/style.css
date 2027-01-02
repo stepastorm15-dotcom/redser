@@ -766,3 +766,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .captured-piece.piece-sprite.portalMage{width:30px;height:30px;flex:0 0 30px;}
 
 .piece-sprite.tree{position:relative;display:block;width:78%;height:88%;margin:auto;background:linear-gradient(90deg,transparent 43%,#090d0b 44% 56%,transparent 57%);filter:drop-shadow(0 1px 1px #0008)}.piece-sprite.tree:before{content:"";position:absolute;inset:8% 7% 15%;background:radial-gradient(circle at 23% 29%,#f4e7a0 0 5%,transparent 6%),radial-gradient(circle at 76% 22%,#fff0ad 0 5%,transparent 6%),radial-gradient(circle at 40% 49%,#f4e7a0 0 5%,transparent 6%),radial-gradient(circle at 70% 55%,#fff0ad 0 5%,transparent 6%),radial-gradient(ellipse at 50% 45%,#080b09 0 34%,transparent 36%);clip-path:polygon(50% 0,62% 24%,91% 18%,75% 43%,100% 58%,64% 59%,57% 100%,43% 100%,37% 61%,0 66%,25% 43%,9% 25%,39% 27%)}.piece-sprite.tree:after{content:"";position:absolute;left:45%;bottom:4%;width:10%;height:34%;background:#090c0a;border-radius:3px}
+
+/* Crisp sprite rendering and captured-square marks for the inheritance chess variant. */
+.piece-sprite{image-rendering:pixelated;image-rendering:crisp-edges;}
+.sq.captured-mark{background-image:radial-gradient(circle at 50% 50%,rgba(226,45,45,.78) 0 15%,rgba(226,45,45,.42) 16% 39%,rgba(226,45,45,.12) 40% 67%,transparent 68%)!important;background-blend-mode:multiply;}
+.sq.light.captured-mark{background-color:#d7dfca;}.sq.dark.captured-mark{background-color:#728c77;}
+.pawn-power-badge{position:absolute;right:3px;bottom:2px;z-index:4;padding:1px 3px;border-radius:4px;background:#17231de8;color:#f5dc8c;font-size:clamp(9px,1.8vw,13px);line-height:1.15;letter-spacing:-1px;pointer-events:none;}
