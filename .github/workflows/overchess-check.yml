@@ -13,13 +13,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check JavaScript syntax
-        run: node --check overchess/game.js
+        run: |
+          node --check overchess/game.js
+          node --check overchess/academy.js
       - name: Check required game files
         run: |
           test -s overchess/index.html
           test -s overchess/style.css
           test -s overchess/manifest.webmanifest
           test -s overchess/sw.js
+          test -s overchess/academy.html
+          test -s overchess/academy.css
+          test -s overchess/academy.js
+          grep -q 'academy.html' overchess/sw.js
           grep -q 'id="world"' overchess/index.html
           grep -q 'id="minimap"' overchess/index.html
           grep -q 'function openQuests' overchess/game.js
