@@ -14,8 +14,8 @@ button{background:#b9e769;color:#142016;border:0;border-radius:9px;padding:11px 
 .sq{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;appearance:none;-webkit-appearance:none;aspect-ratio:auto;line-height:1;overflow:hidden}
 .sq.light{background-color:#d4d4e0;background-image:url('assets/tile-light.svg?v=4');background-position:center;background-size:100% 100%;background-repeat:no-repeat}
 .sq.dark{background-color:#a6e67e;background-image:url('assets/tile-green.svg?v=4');background-position:center;background-size:100% 100%;background-repeat:no-repeat}
-.sq.light.captured{background:#d4d4e0 url('assets/tile-light-mark.png') center/100% 100% no-repeat}
-.sq.dark.captured{background:#a6e67e url('assets/tile-green-mark.png') center/100% 100% no-repeat}
+.sq.light.captured{background:#d4d4e0 url('assets/light-mark.svg?v=1') center/100% 100% no-repeat}
+.sq.dark.captured{background:#a6e67e url('assets/green-mark.svg?v=1') center/100% 100% no-repeat}
 .sq.selected{outline:3px solid #ffd45a;outline-offset:-3px;z-index:3}
 .sq.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#213b2d88;pointer-events:none}
 .piece{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
