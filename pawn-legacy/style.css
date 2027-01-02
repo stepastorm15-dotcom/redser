@@ -16,6 +16,16 @@ button{background:#b9e769;color:#142016;border:0;border-radius:9px;padding:11px 
 .sq.dark{background-color:#a6e67e;background-image:url('assets/tile-green.svg?v=4');background-position:center;background-size:100% 100%;background-repeat:no-repeat}
 .sq.light.captured{background:#d4d4e0 url('assets/light-mark.svg?v=1') center/100% 100% no-repeat}
 .sq.dark.captured{background:#a6e67e url('assets/green-mark.svg?v=1') center/100% 100% no-repeat}
+.sq.captured.join-left::after,.sq.captured.join-right::after,.sq.captured.join-top::after,.sq.captured.join-bottom::after{content:"";position:absolute;z-index:1;background:#e36956;pointer-events:none}
+.sq.captured.join-left::after{left:0;top:38%;width:30%;height:24%}
+.sq.captured.join-right::after{right:0;top:38%;width:30%;height:24%}
+.sq.captured.join-top::after{top:0;left:38%;height:30%;width:24%}
+.sq.captured.join-bottom::after{bottom:0;left:38%;height:30%;width:24%}
+.sq.captured.big-mark{background-image:url('assets/connected-mark.svg?v=1');background-size:200% 200%;background-repeat:no-repeat}
+.sq.captured.big-mark.mark-left{background-position-x:left}
+.sq.captured.big-mark.mark-right{background-position-x:right}
+.sq.captured.big-mark.mark-top{background-position-y:top}
+.sq.captured.big-mark.mark-bottom{background-position-y:bottom}
 .sq.selected{outline:3px solid #ffd45a;outline-offset:-3px;z-index:3}
 .sq.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#213b2d88;pointer-events:none}
 .piece{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
