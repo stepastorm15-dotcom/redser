@@ -33,3 +33,6 @@ jobs:
           grep -q 'data.draws' overchess/academy.js
           grep -q 'id="profileLosses"' overchess/academy.html
           grep -q 'id="profileDraws"' overchess/academy.html
+          grep -q 'function finishPlayerMove' overchess/academy.js
+          grep -q 'data-promote' overchess/academy.html
+          grep -q 'id="promotionCancel"' overchess/academy.html
